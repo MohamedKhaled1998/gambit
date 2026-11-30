@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type PublicGuest } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
-import { rejoinLink } from "./connection";
+import { forgetSeat, rejoinLink } from "./connection";
 import { Caption } from "./caption";
 import { useSound } from "./audio";
 import { WeaveScreen } from "./weave";
@@ -58,59 +58,96 @@ export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
   );
 }
 
-/** The secret phase: a tile keyboard that says why a secret is invalid before it can be submitted. */
-function SecretPhase({ view, now, act }: { view: CipherView; now: number; act: Act }) {
-  const [tiles, setTiles] = useState<string[]>([]);
-  if (view.submitted && view.secret) {
-    return (
-      <>
-        <p className="kicker">Your secret</p>
-        <p className="secret" aria-label="Your secret">{view.secret.join(" ")}</p>
-        <p role="status">{view.ready} of 2 ready</p>
-      </>
-    );
-  }
-  const check = checkSecret(tiles);
-  const left = view.deadline === null ? 0 : Math.max(0, Math.ceil((view.deadline - now) / 1000));
-  return (
-    <>
-      <p className="kicker">Build your secret · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
-      <p className="secret" aria-label="Your tiles">{tiles.length ? tiles.join(" ") : "…"}</p>
-      <p role="status" className={check.ok ? "valid" : "invalid"}>{check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}</p>
-      <div className="keyboard">
-        {view.tiles.map((t) => (
-          <button key={t} disabled={tiles.length >= view.secretLength} onClick={() => setTiles([...tiles, t])}>{t}</button>
-        ))}
-      </div>
-      <p>
-        <button disabled={tiles.length === 0} onClick={() => setTiles(tiles.slice(0, -1))}>Undo</button>{" "}
-        <button disabled={!check.ok} onClick={() => act({ type: "submitSecret", tiles })}>Submit (final)</button>
-      </p>
-      {view.ready > 0 && <p role="status">{view.ready} of 2 ready</p>}
-    </>
-  );
-}
+/** The Cipher's guests: you on the left, your opponent on the right. Outside a game (the Prelude), Ana and Ben. */
+type Pair = { me: PublicGuest; them: PublicGuest };
 
-const clock = (view: CipherView, now: number) => {
-  const left = view.deadline === null ? 0 : Math.max(0, Math.ceil((view.deadline - now) / 1000));
+const clockText = (deadline: number | null, now: number) => {
+  const left = deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000));
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 };
 
-/** One row of a board: every tile sits under the matching secret tile, with its clue as colour and mark. */
-function BoardRow({ row, length, typing, label }: { row: ClueRow | null; length: number; typing?: string[]; label: string }) {
-  const tiles = row ? row.tiles : typing ?? [];
+/** The match header: both masks with their series pips, the phase and the clock between them. */
+function CipherHead({ pair, wins, phase, deadline, now }: { pair: Pair; wins: Record<string, number>; phase: string; deadline: number | null; now: number }) {
+  const low = deadline !== null && deadline - now < 30_000;
   return (
-    <div className={`row${typing ? " typing" : ""}`} role="row" aria-label={label}>
+    <div className="weave-head cipher-head">
+      {[pair.me, pair.them].map((g, i) => (
+        <div key={g.id} className={`weave-who${i === 1 ? " right" : ""}`}>
+          <MaskIcon mask={g.mask} size={34} />
+          <div>
+            <div>{i === 0 ? "You" : g.name}</div>
+            <div className="weave-pips" aria-label={`${wins[g.id] ?? 0} of 2 matches`}>
+              {[0, 1].map((j) => <span key={j} className={`weave-pip${(wins[g.id] ?? 0) > j ? " on" : ""}`} />)}
+            </div>
+          </div>
+        </div>
+      ))}
+      <div className="weave-mid">
+        <div className="weave-phase">{phase}</div>
+        {deadline !== null && <div className={`weave-clock${low ? " low" : ""}`} role="timer">{clockText(deadline, now)}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** A row of paper tiles. A revealed row flips in, tile by tile; `cursor` outlines the next tile to type. */
+function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label }: { tiles: readonly (string | null)[]; clues?: readonly (Clue | null)[] | undefined; length: number; hidden?: boolean | undefined; flip?: boolean | undefined; cursor?: number | undefined; small?: boolean | undefined; label: string }) {
+  return (
+    <div className={`tiles${small ? " sm" : ""}`} role="row" aria-label={label}>
       {Array.from({ length }, (_, i) => {
-        const clue: Clue | undefined = row?.clues[i];
+        const t = tiles[i] || null;
+        const clue = clues?.[i] ?? null;
+        const kind = t === null ? (hidden ? " hidden" : " blank") : clue ? ` ${clue}` : "";
         return (
-          <span key={i} role="cell" className={`tile${clue ? ` ${clue}` : ""}`}>
-            {tiles[i] ?? ""}
-            {clue && <small aria-label={clue}>{CLUE_MARKS[clue]}</small>}
+          <span key={i} role="cell" className={`t${kind}${flip && clue ? " flip" : ""}${cursor === i ? " cur" : ""}`} style={flip && clue ? { animationDelay: `${i * 70}ms` } : undefined}>
+            {t ?? ""}
+            {t !== null && clue && <i aria-label={clue}>{CLUE_MARKS[clue]}</i>}
           </span>
         );
       })}
     </div>
+  );
+}
+
+/** The tile keyboard, docked at the bottom of the screen so the submit button is always in reach. */
+function Dock({ tiles, length, keys, status, statusClass, submit, canSubmit, onType, onDelete, onSubmit }: { tiles: string[]; length: number; keys: string[]; status: string; statusClass?: string | undefined; submit: string; canSubmit: boolean; onType: (t: string) => void; onDelete: () => void; onSubmit: () => void }) {
+  return (
+    <div className="dock">
+      <p className={`check${statusClass ? ` ${statusClass}` : ""}`} role="status">{status}</p>
+      <div className="kb">
+        {keys.map((t) => <button key={t} disabled={tiles.length >= length} onClick={() => onType(t)}>{t}</button>)}
+        <button className="wide" disabled={tiles.length === 0} onClick={onDelete}>⌫ Delete</button>
+        <button className="wide submit" disabled={!canSubmit} onClick={onSubmit}>{submit}</button>
+      </div>
+    </div>
+  );
+}
+
+/** The secret phase: your secret as paper tiles, checked as you build it, with the keyboard docked below. */
+function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: number; act: Act; pair: Pair; wins: Record<string, number> }) {
+  const [tiles, setTiles] = useState<string[]>([]);
+  const n = view.secretLength;
+  const sealed = view.submitted && view.secret;
+  const check = checkSecret(tiles);
+  return (
+    <>
+      <CipherHead pair={pair} wins={wins} phase="Build your secret" deadline={view.deadline} now={now} />
+      <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>
+      <div className="panel">
+        <div className="panel-label"><MaskIcon mask={pair.them.mask} size={24} /> {pair.them.name}'s secret · {view.ready > (sealed ? 1 : 0) ? "sealed" : "building…"}</div>
+        <Tiles tiles={[]} length={n} hidden label={`${pair.them.name}'s secret`} />
+      </div>
+      <div className="panel">
+        <div className="panel-label">{sealed ? "Your secret · sealed" : "Your secret"}</div>
+        <Tiles tiles={sealed ? view.secret! : tiles} length={n} cursor={sealed || tiles.length >= n ? undefined : tiles.length} label="Your secret" />
+      </div>
+      {!sealed && (
+        <Dock tiles={tiles} length={n} keys={view.tiles} submit="Seal my secret" canSubmit={check.ok}
+          status={tiles.length === 0 ? "Build a true 9-tile equation." : check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}
+          statusClass={tiles.length === 0 ? undefined : check.ok ? "ok" : "bad"}
+          onType={(t) => setTiles([...tiles, t])} onDelete={() => setTiles(tiles.slice(0, -1))} onSubmit={() => act({ type: "submitSecret", tiles })} />
+      )}
+    </>
   );
 }
 
@@ -122,57 +159,70 @@ function secretRow(rows: ClueRow[], full: string[] | null, length: number): stri
   return pinned;
 }
 
-/** Facing boards: your guesses against their secret on the left, theirs against yours on the right. */
-function Boards({ view, typing }: { view: CipherView; typing: string[] | null }) {
+/** One numbered line of a board: the turn number (or a lock for the secret), then the tiles. */
+function Line({ n, children, className }: { n: string | number; children: React.ReactNode; className?: string }) {
+  return <div className={`line${className ? ` ${className}` : ""}`}><span className="tn">{n}</span>{children}</div>;
+}
+
+/** Facing boards: your guesses against their secret on the left, theirs against yours on the right, every tile under its secret tile. */
+function Boards({ view, typing, pair, flip }: { view: CipherView; typing: string[] | null; pair: Pair; flip: boolean }) {
   const n = view.secretLength;
   const mine = view.turns.map((t) => t.mine);
   const theirs = view.turns.map((t) => t.theirs);
   const current = view.step === "turns";
   const opponentSecret = secretRow(mine, view.opponentSecret, n);
+  const row = (r: ClueRow | null, i: number, who: string) =>
+    r && r.tiles.length ? <Tiles tiles={r.tiles} clues={r.clues} length={n} small flip={flip} label={`${who} guess ${i + 1}`} /> : <div className="emptyrow">No guess</div>;
   return (
     <div className="boards">
       <section className="board" aria-label="Your guesses">
-        <p className="kicker">Your guesses</p>
-        <div className="row secret-row" role="row" aria-label="Their secret">
-          {opponentSecret.map((t, i) => <span key={i} role="cell" className={`tile secret${t ? " green" : ""}`}>{t || "?"}</span>)}
-        </div>
-        {mine.map((r, i) => <BoardRow key={i} row={r} length={n} label={`Your guess ${i + 1}`} />)}
-        {current && (view.guess ? <BoardRow row={{ tiles: view.guess, clues: [] }} length={n} label="Your guess, waiting" /> : <BoardRow row={null} length={n} typing={typing ?? []} label="Your guess" />)}
+        <h3 className="board-who"><MaskIcon mask={pair.me.mask} size={26} /> Your guesses</h3>
+        <div className="board-sub">against {pair.them.name}'s secret</div>
+        <Line n="🔒" className="secretline">
+          <Tiles tiles={opponentSecret} clues={view.opponentSecret ? undefined : opponentSecret.map((t) => (t ? "green" : null))} length={n} small hidden label={`${pair.them.name}'s secret`} />
+        </Line>
+        {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, "Your")}</Line>)}
+        {current && (
+          <Line n={mine.length + 1} className={view.guess ? "locked" : "drafting"}>
+            <Tiles tiles={view.guess ?? typing ?? []} length={n} small cursor={view.guess || (typing ?? []).length >= n ? undefined : (typing ?? []).length} label="Your guess" />
+          </Line>
+        )}
+        {current && <div className="board-note">{view.guess ? `Locked in. Waiting for ${pair.them.name}.` : "Your guess for this turn"}</div>}
       </section>
-      <section className="board" aria-label="Their guesses">
-        <p className="kicker">Their guesses</p>
-        <div className="row secret-row" role="row" aria-label="Your secret">
-          {(view.secret ?? []).map((t, i) => <span key={i} role="cell" className="tile secret">{t}</span>)}
-        </div>
-        {theirs.map((r, i) => <BoardRow key={i} row={r} length={n} label={`Their guess ${i + 1}`} />)}
-        {current && <p className="hint" role="status">{view.opponentGuessed ? "They have guessed" : "They haven't guessed yet"}</p>}
+      <section className="board" aria-label={`${pair.them.name}'s guesses`}>
+        <h3 className="board-who"><MaskIcon mask={pair.them.mask} size={26} /> {pair.them.name}'s guesses</h3>
+        <div className="board-sub">against your secret</div>
+        <Line n="🔒" className="secretline"><Tiles tiles={view.secret ?? []} length={n} small label="Your secret" /></Line>
+        {theirs.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, `${pair.them.name}'s`)}</Line>)}
+        {current && (
+          <Line n={theirs.length + 1}><Tiles tiles={[]} length={n} small hidden={view.opponentGuessed} label={`${pair.them.name}'s guess`} /></Line>
+        )}
+        {current && <div className="board-note" role="status">{view.opponentGuessed ? `${pair.them.name} has guessed.` : `${pair.them.name} is guessing…`}</div>}
       </section>
     </div>
   );
 }
 
-/** The turns: the boards, with the tile keyboard below them. */
-function TurnsPhase({ view, now, act }: { view: CipherView; now: number; act: Act }) {
+/** The turns: the header, the facing boards, and the tile keyboard docked below them. */
+function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView; now: number; act: Act; pair: Pair; wins: Record<string, number>; matchNo: number }) {
   const [tiles, setTiles] = useState<string[]>([]);
   const guessing = view.step === "turns" && !view.guess;
+  const n = view.secretLength;
   // A new turn starts with an empty row.
   useEffect(() => { if (!view.guess) setTiles([]); }, [view.turns.length, view.guess]);
   return (
     <>
-      {view.step === "turns" && <p className="kicker">Turn {view.turns.length + 1} · {clock(view, now)} · {view.ready} of 2 ready</p>}
-      <Boards view={view} typing={guessing ? tiles : null} />
-      {guessing && (
+      {view.step === "turns" && (
         <>
-          <div className="keyboard">
-            {view.tiles.map((t) => (
-              <button key={t} disabled={tiles.length >= view.secretLength} onClick={() => setTiles([...tiles, t])}>{t}</button>
-            ))}
-          </div>
-          <p>
-            <button disabled={tiles.length === 0} onClick={() => setTiles(tiles.slice(0, -1))}>Undo</button>{" "}
-            <button disabled={tiles.length !== view.secretLength} onClick={() => act({ type: "submitGuess", tiles })}>Guess (final)</button>
-          </p>
+          <CipherHead pair={pair} wins={wins} phase={`Match ${matchNo} · Turn ${view.turns.length + 1}`} deadline={view.deadline} now={now} />
+          <p className="ready"><b>{view.ready} of 2</b> guessed</p>
         </>
+      )}
+      <Boards view={view} typing={guessing ? tiles : null} pair={pair} flip />
+      {guessing && (
+        <Dock tiles={tiles} length={n} keys={view.tiles} submit="Submit guess" canSubmit={tiles.length === n}
+          status={tiles.length === n ? "Any 9 tiles. It doesn't have to be true." : `${tiles.length} of ${n} tiles`}
+          onType={(t) => setTiles([...tiles, t])} onDelete={() => setTiles(tiles.slice(0, -1))} onSubmit={() => act({ type: "submitGuess", tiles })} />
       )}
     </>
   );
@@ -184,18 +234,18 @@ const SCENE_CLUES: Partial<Record<PreludeScene, Clue[]>> = { green: ["green"], y
 function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: PreludeScene | undefined; beat: number }) {
   const picture = prelude.pictures[beat];
   const quad = prelude.quadrilles[beat];
-  if (quad) return <div className="prelude-quadrille" style={{ pointerEvents: "none" }} aria-live="off"><QuadrilleScreen view={quad.view} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} lit={quad.light} /></div>;
+  if (quad) return <div className="prelude-quadrille" style={{ pointerEvents: "none" }} aria-live="off"><QuadrilleScreen view={quad.view} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} lit={quad.light} demo /></div>;
   // The Weave's Prelude draws the match's real screen from the picture the engine built, for Ana to watch Ben.
-  if (picture) return <div className="prelude-weave" style={{ pointerEvents: "none" }} aria-live="off"><WeaveScreen view={picture} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} /></div>;
+  if (picture) return <div className="prelude-weave" style={{ pointerEvents: "none" }} aria-live="off"><WeaveScreen view={picture} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} demo /></div>;
   const ex = prelude.example;
   if (!ex) return null;
   const n = prelude.secretLength;
-  if (scene === "title") return <h1>{PRELUDE_GUESTS.map((g) => g.name).join(" and ")} play…</h1>;
+  if (scene === "title") return <p className="prelude-cast">{PRELUDE_GUESTS.map((g) => <span key={g.id}><MaskIcon mask={g.mask} size={44} /> {g.name}</span>)}</p>;
   if (scene === "tiles" || scene === "rules") {
     return (
       <>
-        <div className="keyboard" aria-label="The tiles">{prelude.tiles.map((t) => <button key={t} disabled>{t}</button>)}</div>
-        {scene === "rules" && <p className="secret" aria-label="Ana's secret">{ex.anaSecret.join(" ")}</p>}
+        <div className="symbols" aria-label="The tiles">{prelude.tiles.map((t, i) => <span key={t} className="t" style={{ animationDelay: `${i * 80}ms` }}>{t}</span>)}</div>
+        {scene === "rules" && <Tiles tiles={ex.anaSecret} length={n} label="Ana's secret" />}
       </>
     );
   }
@@ -208,28 +258,47 @@ function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: 
     turns: scene === "guesses" || !guessed ? [] : [{ mine: row(ex.turn.mine), theirs: row(ex.turn.theirs) }],
     guess: null, opponentGuessed: false,
   };
-  return <Boards view={{ ...view, step: "done" }} typing={null} />;
+  return <Boards view={{ ...view, step: "done" }} typing={null} pair={{ me: PRELUDE_GUESTS[0]!, them: PRELUDE_GUESTS[1]! }} flip />;
 }
 
-/** The Prelude, then think time: both phones read the same beat off the game's clock. */
-function IntroPhase({ intro, now, act }: { intro: IntroView; now: number; act: Act }) {
+/** The Prelude, then think time: a full-screen card, with both phones reading the same beat off the game's clock. */
+function IntroPhase({ intro, now, act, name, matchNo }: { intro: IntroView; now: number; act: Act; name: string; matchNo: number }) {
   const left = Math.max(0, Math.ceil((intro.deadline - now) / 1000));
   const p = intro.prelude;
   const beat = p ? preludeBeatAt(p.beats, now - p.startedAt) : null;
   const current = p && beat !== null ? p.beats[beat]! : null;
+  const prelude = intro.step === "prelude";
   return (
-    <>
-      <p className="kicker">{intro.step === "prelude" ? "The Prelude" : "Think time"} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
-      {p && current && <><PreludeScreen prelude={p} scene={current.scene} beat={beat!} /><p className="caption" role="status">{current.caption}</p></>}
-      {intro.step === "prelude" ? (
-        <p><button disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude</button> {intro.ready} of 2 ready</p>
-      ) : (
-        <p>
-          <button disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready</button>{" "}
-          <button onClick={() => act({ type: "replayPrelude" })}>Replay the Prelude</button> {intro.ready} of 2 ready
-        </p>
+    <section className={`intro${prelude ? " prelude" : ""}`}>
+      <div className="intro-top">
+        <span className="weave-phase">{prelude ? "Prelude" : "Think time"}</span>
+        <span className="weave-clock">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
+      </div>
+      {p && <div className="stepbar" aria-hidden="true">{p.beats.map((_, i) => <span key={i} className={beat !== null && i <= beat ? "on" : ""} />)}</div>}
+      {(!current || current.scene === "title" || !prelude) && (
+        <div className="intro-title">
+          <p className="kicker">{prelude ? `Match ${matchNo} of the series` : `Before ${name}`}</p>
+          <h1>{prelude ? name : "Plan your strategy"}</h1>
+        </div>
       )}
-    </>
+      {p && current && (
+        <div className="intro-stage" key={beat}>
+          <PreludeScreen prelude={p} scene={current.scene} beat={beat!} />
+          <p className="prelude-caption" role="status">{current.caption}</p>
+        </div>
+      )}
+      <div className="intro-actions">
+        {prelude ? (
+          <button disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude</button>
+        ) : (
+          <>
+            <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready</button>
+            <button onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
+          </>
+        )}
+        <span className="ready"><b>{intro.ready} of 2</b> {prelude ? "skipped" : "ready"}</span>
+      </div>
+    </section>
   );
 }
 
@@ -244,13 +313,6 @@ function RulesButton({ card, matchId }: { card: string; matchId: string }) {
   );
 }
 
-/** The series score, by guest. */
-function Score({ view }: { view: Exclude<GuestView, { phase: "foyer" }> }) {
-  if (!view.series) return null;
-  const { wins } = view.series;
-  return <p className="kicker">Series: {view.guests.map((g) => `${g.name} ${wins[g.id] ?? 0}`).join(" · ")}</p>;
-}
-
 /** Leaving forfeits the series, so it asks first. */
 function LeaveButton({ act }: { act: Act }) {
   const [asking, setAsking] = useState(false);
@@ -263,54 +325,98 @@ function LeaveButton({ act }: { act: Act }) {
   );
 }
 
-function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
-  const series = view.series;
-  const name = (id: string) => view.guests.find((g) => g.id === id)?.name ?? "";
+/** The last match as it finished, folded away until a guest opens it to look it over. */
+function LastMatch({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
+  const m = view.match;
+  if (!m) return null;
+  const v = m.view;
+  const result = "tie" in m.result ? "A tie" : m.result.winner === view.you ? "You won it" : `${nameOf(view, m.result.winner)} won it`;
   return (
-    <>
-      <p className="kicker">The last curtain</p>
-      <h1>{!series?.winner ? "The game is over" : series.winner === view.you ? "You win the series" : `${name(series.winner)} wins the series`}</h1>
-      {series?.forfeitedBy && <p role="status">{series.forfeitedBy === view.you ? "You left, forfeiting the series." : `${name(series.forfeitedBy)} left, forfeiting the series.`}</p>}
-      <Score view={view} />
-      {series && series.results.length > 0 && (
-        <ol>{series.results.map((r, i) => <li key={i}>{r.name}: {r.winner === view.you ? "you won" : `${name(r.winner)} won`}</li>)}</ol>
-      )}
-      {view.match && (
-        <>
-          {view.match.view.type === "quadrille" ? (
-            <>
-              <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You won the match" : "You lost the match"}</p>
-              <QuadrilleScreen view={view.match.view} guests={view.guests} you={view.you} now={now} act={act} />
-            </>
-          ) : view.match.view.type === "weave" ? (
-            <>
-              <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You won the match" : "You lost the match"}</p>
-              <WeaveScreen view={view.match.view} guests={view.guests} you={view.you} now={now} act={act} />
-            </>
-          ) : (
-            <>
-              <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
-              <TurnsPhase view={view.match.view} now={now} act={act} />
-            </>
-          )}
-        </>
-      )}
-      <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
-      {series && (
-        <p>
-          <button disabled={series.rematched} onClick={() => act({ type: "rematch" })}>Rematch</button> {series.rematchReady} of 2 ready
-        </p>
-      )}
-    </>
+    <details className="panel last-match">
+      <summary><b className="serif">The last match · {m.name}</b> <span className="small muted">· {result}</span></summary>
+      {v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />
+        : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />
+        : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={matchNoOf(view)} />}
+    </details>
   );
 }
+
+const nameOf = (view: Exclude<GuestView, { phase: "foyer" }>, id: string) => view.guests.find((g) => g.id === id)?.name ?? "";
+
+/** "1 – 0": your matches won, then the other guest's. */
+function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>): string {
+  const { me, them } = pairOf(view), wins = view.series?.wins ?? {};
+  return `${wins[me.id] ?? 0} – ${wins[them.id] ?? 0}`;
+}
+
+/** The end screen: the series winner, the score, each match's result, then Rematch and Leave. */
+function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
+  const series = view.series;
+  const name = (id: string) => nameOf(view, id);
+  const kicker = !series ? "The last curtain"
+    : series.forfeitedBy ? (series.forfeitedBy === view.you ? `You left, so the series goes to ${name(series.winner ?? "")}` : `${name(series.forfeitedBy)} left, so the series goes to you`)
+    : !series.winner ? "The Host ended the game early"
+    : "The series";
+  return (
+    <section className="series-end fade-in">
+      <div className="center">
+        <p className="kicker">{kicker}</p>
+        <h1>{!series?.winner ? "The game is over" : series.winner === view.you ? "You win the series" : `${name(series.winner)} wins the series`}</h1>
+        {series && <h2 className="serif series-score">{seriesScore(view)}</h2>}
+      </div>
+      {series?.results.map((r, i) => (
+        <div key={i} className="panel row spread">
+          <b className="serif">Match {i + 1} · {r.name}</b>
+          <span className="small">{r.winner === view.you ? "You won" : `${name(r.winner)} won`}</span>
+        </div>
+      ))}
+      <div className="row center end-actions">
+        {series && <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"}</button>}
+        <button onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>
+      </div>
+      {series && <p className="ready"><b>{series.rematchReady} of 2</b> want a rematch</p>}
+      <LastMatch view={view} now={now} act={act} />
+    </section>
+  );
+}
+
+/** The break: the series so far, in large type, and the next match. */
+function BreakScreen({ view, now }: { view: Extract<GuestView, { phase: "break" }>; now: number }) {
+  const results = view.series?.results ?? [];
+  const last = results[results.length - 1];
+  return (
+    <section className="break fade-in">
+      <CipherHead pair={pairOf(view)} wins={view.series?.wins ?? {}} phase="Break" deadline={view.deadline} now={now} />
+      <div className="center break-body">
+        <p className="kicker">The series so far</p>
+        <h1 className="break-score">{seriesScore(view)}</h1>
+        {last && <p className="small muted">Match {results.length}, {last.name}, went to {last.winner === view.you ? "you" : nameOf(view, last.winner)}.</p>}
+        <p>Next: match {matchNoOf(view)}, <b className="serif break-next">{view.next.name}</b></p>
+        <p className="muted small break-summary">{view.next.rulesSummary}</p>
+        <p className="small muted">Catch your breath.</p>
+      </div>
+    </section>
+  );
+}
+
+/** You and your opponent, as the Cipher's header and boards draw them. */
+function pairOf(view: Exclude<GuestView, { phase: "foyer" }>): Pair {
+  const me = view.guests.find((g) => g.id === view.you)!;
+  return { me, them: view.guests.find((g) => g.id !== view.you) ?? me };
+}
+
+/** Which match of the series this is: one more than those already won. */
+const matchNoOf = (view: Exclude<GuestView, { phase: "foyer" }>) => (view.series?.results.length ?? 0) + 1;
 
 /** The running match's own screen, by match type. */
 function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "match" }>; now: number; act: Act }) {
   const v = view.match.view!;
   if (v.type === "quadrille") return <QuadrilleScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />;
   if (v.type === "weave") return <WeaveScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />;
-  return v.step === "secret" ? <SecretPhase view={v} now={now} act={act} /> : <TurnsPhase view={v} now={now} act={act} />;
+  const wins = view.series?.wins ?? {};
+  return v.step === "secret"
+    ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
+    : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} matchNo={matchNoOf(view)} />;
 }
 
 /** The screens once the Host has started: the match, then the end screen. */
@@ -324,18 +430,20 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
         {notice && <p className="notice" role="status">{notice}</p>}
         {view.phase === "match" ? (
           <>
-            <h1>{view.match.name}</h1>
-            <Score view={view} />
-            {view.match.intro ? <IntroPhase intro={view.match.intro} now={now} act={act} /> : <MatchScreen view={view} now={now} act={act} />}
+            {view.match.intro ? (
+              <IntroPhase intro={view.match.intro} now={now} act={act} name={view.match.name} matchNo={matchNoOf(view)} />
+            ) : (
+              <>
+                {/* Every match draws its own header, with the masks, score and clock. */}
+                <MatchScreen view={view} now={now} act={act} />
+              </>
+            )}
             <RulesButton card={view.match.rulesCard} matchId={view.match.matchId} />
             <LeaveButton act={act} />
           </>
         ) : view.phase === "break" ? (
           <>
-            <p className="kicker">Break · {Math.max(0, Math.ceil((view.deadline - now) / 1000))} s</p>
-            <h1>Next: {view.next.name}</h1>
-            <Score view={view} />
-            <p>{view.next.rulesSummary}</p>
+            <BreakScreen view={view} now={now} />
             <LeaveButton act={act} />
           </>
         ) : (

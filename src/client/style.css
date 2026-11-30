@@ -13,12 +13,14 @@ input, button { font: inherit; padding: .6rem .8rem; margin: .25rem 0; border: 1
 button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
 ul { list-style: none; padding: 0; } li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
 .error { color: var(--paper); font-style: italic; }
-.caption { font-style: italic; border-left: 3px solid currentColor; padding: 0.25rem 0.75rem; margin: 0.5rem 0; }
+.caption { font: italic 500 1.05rem/1.45 "Bodoni Moda", serif; text-align: center; color: var(--leaf); padding: .25rem .75rem; margin: .5rem auto; }
 .notice { font-weight: bold; text-align: center; margin: 0.5rem 0; }
 
 /* Spotlight stage: the stage fills the screen. */
 .stage main.stage-main { max-width: none; }
 .stage main.stage-main > * { max-width: 40rem; margin-left: auto; margin-right: auto; }
+.stage main.stage-main > .quad-board { max-width: 16.5rem; }
+.stage main.stage-main { padding-top: 1rem; }
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
 main > h1 { animation: rise-in .6s var(--ease); }
@@ -26,22 +28,58 @@ main > h1 { animation: rise-in .6s var(--ease); }
 @media (prefers-reduced-motion: reduce) { main > h1 { animation: none; } }
 @media (max-width: 480px) { main { padding: 1.5rem .75rem; } }
 
-.secret { font-size: 1.6rem; letter-spacing: 0.15em; font-variant-numeric: tabular-nums; }
-.invalid { color: #b3261e; }
-.valid { color: #1b6e3c; }
-.keyboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
-.keyboard button { font-size: 1.4rem; padding: 0.6rem 0; }
+/* Shared pieces, as the prototypes draw them. */
+button.primary { background: #c9a24a33; }
+button:hover:not(:disabled) { background: #c9a24a22; }
+.ready { text-align: center; font-size: .85rem; margin: .4rem 0; } .ready b { color: var(--leaf); font-weight: 600; }
+.panel { border: 1px solid #c9a24a66; padding: .7rem .8rem; margin: .7rem 0; background: #ffffff06; }
+.panel-label { display: flex; align-items: center; gap: .4rem; font-size: .8rem; opacity: .75; margin-bottom: .4rem; }
+@keyframes blurin { from { opacity: 0; filter: blur(6px); transform: translateY(4px); } to { opacity: 1; filter: none; transform: none; } }
+.cipher-head, .intro, .boards { animation: blurin .9s var(--ease); }
 
-/* Facing boards: two columns, each one grid, every tile under the matching secret tile. */
-.stage main.stage-main > .boards { max-width: 56rem; }
-.boards { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+/* The Cipher's tiles: cream paper in bold Bodoni, clues in the house's bright emerald, gold and red. */
+.tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+.t { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--ink); font: 700 clamp(.8rem, 4.6vw, 1.45rem) "Bodoni Moda", serif; border-radius: 2px; box-shadow: inset 0 -2px 0 #0003; }
+.t.blank { background: #ffffff0d; box-shadow: inset 0 0 0 1px #c9a24a44; }
+.t.hidden { background: #2a2a38; color: transparent; box-shadow: inset 0 0 0 1px #c9a24a55; }
+.t.cur { box-shadow: inset 0 0 0 2px var(--leaf); }
+.t.green { background: var(--emerald); color: #fff; } .t.yellow { background: var(--gold); color: var(--ink); } .t.red { background: var(--red); color: #fff; }
+.t i { position: absolute; top: 1px; right: 2px; font: 600 .5em Inter, sans-serif; font-style: normal; opacity: .9; }
+.t.flip { animation: flip .5s var(--ease) both; }
+@keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
+.tiles.sm .t { font-size: clamp(.55rem, 2.4vw, .95rem); }
+.emptyrow { font-style: italic; opacity: .6; padding: .3rem 0; font-size: .8rem; }
+
+/* Facing boards: two columns like a stage, every tile under the matching secret tile. */
+.stage main.stage-main > .boards { max-width: 46rem; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .4rem; }
 .board { min-width: 0; }
-.row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; margin: 2px 0; }
-.tile { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #ffffff44; font-size: clamp(.8rem, 3.4vw, 1.4rem); position: relative; }
-.tile small { font-size: .6em; line-height: 1; }
-.tile.secret { border-color: var(--leaf); }
-.tile.green { background: #1d6b45; } .tile.yellow { background: #8a6d10; } .tile.red { background: #7a2a26; }
-.row.typing .tile { border-color: var(--leaf); }
+.board-who { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; margin: .2rem 0 0; }
+.board-sub, .board-note { font-size: .78rem; opacity: .65; } .board-note { margin: .2rem 0 0 1.2rem; }
+.line { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; } .line .tiles { flex: 1; min-width: 0; }
+.line .tn { font-size: .65rem; opacity: .5; width: 1rem; flex: none; text-align: center; }
+.line.secretline { margin: .3rem 0 .6rem; padding-bottom: .5rem; border-bottom: 1px solid #c9a24a55; }
+.line.drafting .tiles { outline: 1px solid var(--leaf); outline-offset: 2px; }
+@media (max-width: 560px) { .boards { grid-template-columns: 1fr; } }
+
+/* The tile keyboard, docked at the bottom so the submit button never scrolls away. */
+.dock { position: sticky; bottom: 0; z-index: 4; background: #12121af2; border-top: 1px solid #c9a24a55; box-shadow: 0 -8px 16px #12121acc; padding: .5rem 0 .6rem; }
+.check { min-height: 1.3rem; font-size: .85rem; margin: 0 0 .3rem; opacity: .8; } .check.ok { color: #7fd4a8; opacity: 1; } .check.bad { color: #f09a90; opacity: 1; }
+.kb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.kb button { margin: 0; padding: .65rem 0; font: 700 1.15rem "Bodoni Moda", serif; }
+.kb .wide { grid-column: span 2; font: 600 .85rem Inter, sans-serif; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
+
+/* The Prelude and think time: a full-screen card with a step bar and a large centred caption. */
+.intro { display: flex; flex-direction: column; gap: .9rem; } .intro.prelude { min-height: 70vh; }
+.intro-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #c9a24a55; padding-bottom: .4rem; }
+.stepbar { display: flex; gap: 3px; } .stepbar span { flex: 1; height: 3px; background: #ffffff22; transition: background-color .6s var(--ease); } .stepbar span.on { background: var(--leaf); }
+.intro-title { text-align: center; margin: 2rem 0 .5rem; } .intro-title h1 { font-size: clamp(2.4rem, 9vw, 3.4rem); margin: .3rem 0 0; }
+.intro-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; animation: blurin .7s var(--ease); }
+.prelude-caption { font: italic 500 1.15rem/1.5 "Bodoni Moda", serif; text-align: center; min-height: 3.4rem; margin: 0 auto; max-width: 32rem; }
+.prelude-cast { display: flex; justify-content: center; gap: 2rem; font: italic 1.3rem "Bodoni Moda", serif; } .prelude-cast span { display: flex; align-items: center; gap: .5rem; }
+.symbols { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } .symbols .t { animation: blurin .7s var(--ease) both; }
+.intro-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .t.flip, .symbols .t, .cipher-head, .intro, .boards, .intro-stage { animation: none; } }
 
 /* The Weave: the board scales to the phone's width, the tray of 14 colours sits below it. */
 .weave-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0 .6rem; border-bottom: 1px solid #c9a24a55; margin-bottom: .6rem; }
@@ -50,10 +88,10 @@ main > h1 { animation: rise-in .6s var(--ease); }
 .weave-mid { order: 2; text-align: center; }
 .weave-pips { display: flex; gap: 3px; } .weave-pip { width: .6rem; height: .6rem; border: 1px solid var(--leaf); transform: rotate(45deg); } .weave-pip.on { background: var(--leaf); }
 .weave-phase { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
-.weave-clock { font-family: "Bodoni Moda", serif; font-size: 1.5rem; } .weave-clock.low { color: #e46a5e; }
+.weave-clock { font-family: "Bodoni Moda", serif; font-size: 1.5rem; text-align: center; } .weave-clock.low { color: #e46a5e; }
 .weave-status { text-align: center; min-height: 1.3rem; }
 .weave-choose { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
-.weave-board { width: 100%; max-width: 28rem; height: auto; display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.weave-board { width: 100%; max-width: 28rem; height: auto; display: block; margin: .3rem auto 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .weave-tray { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: .6rem auto 0; max-width: 28rem; }
 .weave-chip { aspect-ratio: 1; border-radius: 50%; padding: 0; margin: 0; position: relative; font-family: "Bodoni Moda", serif; font-weight: 700; font-size: 1.05rem; border: 2px solid transparent; touch-action: none; }
 .weave-chip:disabled { opacity: .4; } .weave-chip.out { opacity: .18; }
@@ -61,30 +99,105 @@ main > h1 { animation: rise-in .6s var(--ease); }
 .weave-chip.lone { outline: 2px dashed var(--leaf); outline-offset: 2px; }
 .weave-lone { position: absolute; top: -4px; left: -2px; font-size: .55rem; color: var(--leaf); }
 .weave-actions { display: flex; gap: .5rem; justify-content: center; margin-top: .6rem; }
+.weave-actions button { margin: 0; }
+button.danger { border-color: #e46a5e; color: #f3b3ab; }
+.weave-status b { color: var(--leaf); font-weight: 600; }
+.hint { text-align: center; font-size: .8rem; opacity: .65; margin: .4rem 0 0; }
+.muted { opacity: .65; }
+.weave-choose { text-align: center; } .weave-choose .coin { margin: .4rem auto; } .weave-choose p { margin: .3rem 0; }
+.weave-result { text-align: center; animation: blurin .7s var(--ease); } .weave-result h2 { font-size: 1.8rem; margin: .4rem 0 .1rem; } .weave-result p { margin: .1rem 0; }
+.weave-score { font: 500 1.5rem "Bodoni Moda", serif; }
+/* The Unravelling's checklist: one coloured dot per pair, green when joined, red with the reason when not. */
+.weave-checklist { display: flex; flex-wrap: wrap; gap: .3rem .7rem; justify-content: center; font-size: .78rem; margin: .5rem 0; }
+.weave-checklist li { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; color: #f09a90; } .weave-checklist li.ok { color: #7fd4a8; }
+.weave-chip-mini { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: 50%; font: 700 .6rem "Bodoni Moda", serif; border: 1px solid #0006; }
 .weave-ghost { position: fixed; z-index: 60; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.1rem "Bodoni Moda", serif; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 6px 18px #0009; }
 
-/* The Quadrille: 5 columns by 6 rows, your side at the bottom. */
-.quad-hdr { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .5rem; border-bottom: 1px solid #c9a24a55; padding: .3rem 0 .5rem; }
-.quad-clock { width: 100%; text-align: center; font-family: "Bodoni Moda", serif; font-size: 1.4rem; } .quad-clock.low { color: #e46a5e; }
-.quad-board { display: grid; gap: 3px; max-width: 16.5rem; margin: .4rem auto; user-select: none; -webkit-user-select: none; }
-.quad-sq { aspect-ratio: 1; background: #2a2236; border: 1px solid #c9a24a33; position: relative; display: flex; align-items: center; justify-content: center; }
-.quad-sq.throne::before { content: "♔"; position: absolute; font-size: 1.9rem; opacity: .16; }
+/* The Quadrille: 5 columns by 6 rows, your side at the bottom, as the prototype's variant B. */
+.quad-head .first { font-size: .7rem; color: var(--leaf); } .weave-phase.dim { opacity: .6; font-size: .68rem; }
+.weave-who.turn > div > div:first-child { color: var(--leaf); }
+.rowlbl { text-align: center; font-size: .72rem; opacity: .7; margin: .2rem 0; }
+.quad-board { display: grid; gap: 3px; max-width: 16.5rem; margin: .4rem auto; user-select: none; -webkit-user-select: none; touch-action: none; }
+.quad-sq { aspect-ratio: 1; background: #2a2236; border: 1px solid #c9a24a33; position: relative; display: flex; align-items: center; justify-content: center; transition: background-color .3s var(--ease); }
+.quad-sq.throne::before { content: "♔"; position: absolute; font-size: 1.9rem; opacity: .16; pointer-events: none; }
 .quad-sq.lit { border: 2px solid var(--leaf); background: #c9a24a22; cursor: pointer; }
 .quad-sq.cap { border: 2px solid #e46a5e; background: #e46a5e2a; cursor: pointer; }
 .quad-sq.dest { box-shadow: inset 0 0 0 3px #fff; }
-.quad-pc { width: 76%; height: 76%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.25rem "Bodoni Moda", serif; box-shadow: 0 2px 6px #0008; }
+.quad-sq.from { background: #c9a24a18; }
+/* The Crown is a ringed coin; an Escort is a diamond. Both take a finger's drag without scrolling the page. */
+.quad-pc { width: 76%; height: 76%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.2rem "Bodoni Moda", serif; box-shadow: 0 2px 6px #0008; touch-action: none; position: relative; z-index: 1; transition: opacity .25s var(--ease), transform .25s var(--ease); }
 .quad-pc.mine { background: var(--leaf); color: var(--ink); } .quad-pc.foe { background: #7a2e55; color: var(--paper); border: 1px solid #f0c0d8; }
-.quad-pc.escort { font-size: .9rem; } .quad-pc.sel { outline: 3px solid #fff; outline-offset: 2px; } .quad-pc.movable { cursor: grab; }
-.quad-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--leaf); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.quad-pc.crown { box-shadow: 0 2px 6px #0008, inset 0 0 0 2px #0002, 0 0 0 2px #ffffff33; }
+.quad-pc.escort { width: 58%; height: 58%; border-radius: 4px; transform: rotate(45deg); } .quad-pc.escort > span { transform: rotate(-45deg); }
+.quad-pc.sel { outline: 3px solid #fff; outline-offset: 2px; } .quad-pc.movable { cursor: grab; } .quad-pc.ghosted { opacity: .35; }
+.quad-pc.pulse { animation: pulse .9s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px #ffffff88; } }
+.quad-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); width: 2.6rem; height: 2.6rem; display: flex; align-items: center; justify-content: center; }
+.quad-ghost .quad-pc { width: 100%; height: 100%; } .quad-ghost .quad-pc.escort { width: 72%; height: 72%; }
+.quad-ghost.card { width: 3.4rem; height: auto; }
 .quad-figrow { display: flex; gap: 5px; justify-content: center; align-items: flex-end; margin: .3rem 0; }
-.quad-fig { width: 3.4rem; border: 1px solid #c9a24a88; padding: 3px; background: var(--paper); color: var(--ink); position: relative; text-align: center; touch-action: none; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 2px; touch-action: none; }
+.quad-fig { width: 3.4rem; border: 1px solid #c9a24a88; padding: 3px; background: var(--paper); color: var(--ink); position: relative; text-align: center; touch-action: none; transition: transform .3s var(--ease), opacity .3s var(--ease); }
 .quad-fig .g { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; }
 .quad-fig .g i { aspect-ratio: 1; background: #fff; } .quad-fig .g i.on { background: #8b8b92; } .quad-fig .g i.c { background: #7a2e55; }
 .quad-fig .nm { font: 600 .6rem Inter, sans-serif; margin-top: 2px; }
-.quad-fig.down { background: repeating-linear-gradient(45deg, #3a2240, #3a2240 4px, #2a1830 4px, #2a1830 8px); color: var(--leaf); min-height: 4rem; display: flex; align-items: center; justify-content: center; }
+.quad-fig.down { background: repeating-linear-gradient(45deg, #3a2240, #3a2240 4px, #2a1830 4px, #2a1830 8px); border-color: var(--leaf); color: var(--leaf); min-height: 4.15rem; display: flex; align-items: center; justify-content: center; }
 .quad-fig.used { opacity: .4; } .quad-fig.next { outline: 3px solid var(--leaf); outline-offset: 2px; transform: translateY(-4px); }
-.quad-fig.out { opacity: .35; } .quad-fig.drag { opacity: .3; }
+.quad-fig.out { opacity: .35; } .quad-fig.out::before { content: "sits out"; position: absolute; top: -1.1rem; left: 0; right: 0; font: .6rem Inter, sans-serif; color: var(--paper); }
+.quad-fig.out.down::before { content: none; } .quad-fig.drag { opacity: .3; }
 .slotnum { font-size: .6rem; opacity: .6; text-align: center; }
 .quad-fig .nm { color: var(--ink); } .quad-fig.down .nm { color: var(--leaf); }
-.banner { text-align: center; border: 1px solid var(--leaf); padding: .5rem; font-family: "Bodoni Moda", serif; font-style: italic; }
-.caps { text-align: center; font-size: .75rem; opacity: .75; margin: .2rem 0; }
+.coin { width: 5rem; height: 5rem; border-radius: 50%; margin: 1rem auto; border: 2px solid var(--leaf); display: flex; align-items: center; justify-content: center; font: italic 500 1rem "Bodoni Moda", serif; background: radial-gradient(circle at 35% 30%, #e6c878, #8a6a24); color: var(--ink); animation: spin 1.2s var(--ease); }
+@keyframes spin { from { transform: rotateY(0); } to { transform: rotateY(1080deg); } }
+.quad-status { text-align: center; font-size: .9rem; margin: .4rem 0; min-height: 1.3rem; } .quad-status b { color: var(--leaf); }
+.quad-actions { display: flex; gap: .5rem; justify-content: center; margin-bottom: .6rem; } .quad-actions button { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .quad-pc.pulse, .coin { animation: none; } }
+.banner { text-align: center; border: 1px solid var(--leaf); padding: .5rem; margin: .4rem 0; font-family: "Bodoni Moda", serif; font-style: italic; } .banner b { font-style: normal; color: var(--leaf); }
+.caps { text-align: center; font-size: .75rem; opacity: .75; margin: .2rem 0; min-height: 1rem; }
+
+/* House helpers, as the prototypes name them. */
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; } .spread { justify-content: space-between; } .center { text-align: center; justify-content: center; }
+.small { font-size: .8rem; } .serif { font-family: "Bodoni Moda", serif; font-weight: 500; }
+button.small { padding: .35rem .6rem; font-size: .8rem; }
+.fade-in { animation: blurin 1.1s var(--ease); }
+
+/* Home, the Foyer and the full-game card: the prototype's 30rem column under a big Bodoni title. */
+main.entrance { max-width: 30rem; padding: 1.6rem 1rem 4rem; }
+main.entrance h1 { font-size: 2.4rem; margin: .2rem 0 .4rem; }
+main.entrance .kicker { margin: 0; }
+main.entrance label { display: flex; align-items: center; gap: .5rem; }
+.entrance-lede { margin: 0 0 .6rem; }
+main.entrance .entrance-field { flex-direction: column; align-items: stretch; gap: .3rem; }
+main.entrance .entrance-field input { width: 100%; box-sizing: border-box; margin: 0; font-size: 1.05rem; }
+main.entrance .entrance-field .entrance-code-input { text-align: center; font: 500 2rem "Bodoni Moda", serif; letter-spacing: .3em; text-transform: uppercase; padding: .4rem 0 .4rem .3em; }
+.entrance-code-input::placeholder { color: #efe6d244; }
+.entrance-step { margin: 0 0 .5rem; }
+.entrance-wide { width: 100%; margin: 0; }
+.entrance-or { display: flex; align-items: center; gap: .8rem; margin: 1rem 0 .3rem; font: italic 1rem "Bodoni Moda", serif; color: var(--leaf); }
+.entrance-or::before, .entrance-or::after { content: ""; flex: 1; border-top: 1px solid #c9a24a55; }
+.foyer-code { font: 500 2.4rem "Bodoni Moda", serif; letter-spacing: .3em; padding-left: .3em; margin-top: .2rem; }
+.foyer-guest { min-height: 2.4rem; } .foyer-guest + .foyer-guest { margin-top: .5rem; }
+.foyer-guest button { margin: 0; }
+.foyer-start { margin-top: 1rem; }
+main.entrance .hint { text-align: left; }
+
+/* The break: the series so far in a big Bodoni score. */
+.break-body { margin-top: 2rem; }
+.break-body .kicker { margin: 0; }
+h1.break-score { font-size: 4rem; margin: .1rem 0 .4rem; }
+.break-next { font-size: 1.15rem; }
+.break-summary { max-width: 26rem; margin-left: auto; margin-right: auto; }
+
+/* The end screen: the winner, the score, a panel per match, Rematch and Leave. */
+.series-end .kicker { margin: 0; }
+.series-end h1 { font-size: 2.4rem; margin: .2rem 0; }
+.series-score { font-size: 1.6rem; margin: .1rem 0 .6rem; }
+.last-match summary { cursor: pointer; list-style-position: inside; }
+.last-match[open] summary { margin-bottom: .5rem; padding-bottom: .4rem; border-bottom: 1px solid #c9a24a33; }
+.end-actions { margin-top: 1rem; } .end-actions button { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+
+/* A take: the square the piece landed on flashes red as the taken piece goes. */
+.quad-sq.took::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: #e46a5e; opacity: 0; animation: took-flash .9s var(--ease) .3s; }
+@keyframes took-flash { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quad-sq.took::after { animation: none; } }
