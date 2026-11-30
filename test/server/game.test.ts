@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { abortAllDurableObjects, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { createGame } from "../../src/server/create";
-import { Client, createGameOverHttp, startedGame } from "./helpers";
+import { Client, createGameOverHttp, endedGame, startedGame } from "./helpers";
 
 describe("creating a game", () => {
   it("gives the Host an Invitation code and a seat", async () => {
@@ -48,7 +48,7 @@ describe("the Foyer over WebSockets", () => {
     await host.until(() => (host.lastView()?.guests.length ?? 0) === 2);
     expect(host.lastView()).toMatchObject({ canStart: true });
     host.send({ type: "action", id: "s1", action: { type: "start" } });
-    await host.until(() => host.lastView()?.phase === "ended");
+    await host.until(() => host.lastView()?.phase === "match");
     const late = await Client.connect(grant.code);
     await late.until(() => late.errors().includes("doors are closed"));
     expect(late.lastView()).toBeUndefined();
@@ -196,7 +196,7 @@ describe("the clock", () => {
   });
 
   it("deletes its storage 30 days after the end, by alarm", async () => {
-    const game = await startedGame();
+    const game = await endedGame();
     const host = game.guests[0].client;
     const stub = env.Game.get(env.Game.idFromName(game.code));
     const alarm = () => runInDurableObject(stub, async (_, state) => state.storage.getAlarm());

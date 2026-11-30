@@ -13,3 +13,8 @@ export function foyerWith(n: number, seed = 42): GameState {
   for (let i = 0; i < n; i++) s = must(s, { type: "join", guest: `g${i}`, name: `Guest ${i}` }, i);
   return s;
 }
+
+/** A started game whose Host has ended it early: the end screen. */
+export function endedGame(seed = 42, now = 0): GameState {
+  return must(must(foyerWith(2, seed), { type: "start", guest: "g0" }, now), { type: "endGame", guest: "g0" }, now);
+}

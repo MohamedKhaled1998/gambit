@@ -78,6 +78,15 @@ export async function startedGame(): Promise<{ code: string; guests: [Seated, Se
   const bo = await (await Client.connect(grant.code)).join(grant.code, "Bo");
   await host.until(() => host.lastView()?.guests.length === 2);
   host.send({ type: "action", id: "start", action: { type: "start" } });
-  await Promise.all([host, bo.client].map((c) => c.until(() => c.lastView()?.phase === "ended")));
+  await Promise.all([host, bo.client].map((c) => c.until(() => c.lastView()?.phase === "match")));
   return { code: grant.code, guests: [{ client: host, guest: grant.guest, token: grant.token }, bo] };
+}
+
+/** A started game whose Host has ended it early: the end screen. */
+export async function endedGame(): Promise<{ code: string; guests: [Seated, Seated] }> {
+  const game = await startedGame();
+  const [host, bo] = game.guests;
+  host.client.send({ type: "action", id: "end", action: { type: "endGame" } });
+  await Promise.all([host.client, bo.client].map((c) => c.until(() => c.lastView()?.phase === "ended")));
+  return game;
 }

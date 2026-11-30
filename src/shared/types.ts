@@ -72,6 +72,23 @@ export interface MatchDef {
   thinkSeconds: { first: number; later: number };
 }
 
+/** The Cipher's match definition: the common fields plus its own settings. */
+export interface CipherDef extends MatchDef {
+  type: "cipher";
+  /** The tiles on the keyboard. */
+  tiles: string[];
+  /** How many tiles a secret has. */
+  secretLength: number;
+  secretSeconds: number;
+  turnSeconds: number;
+}
+
+/** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
+export interface MatchRun {
+  def: MatchDef;
+  state: unknown;
+}
+
 /** How a match ends: a win for one guest, or a tie, which the series replays. */
 export type MatchResult = { winner: GuestId } | { tie: true };
 
@@ -88,7 +105,7 @@ export interface Narration {
 }
 
 export interface GameState {
-  phase: "foyer" | "ended";
+  phase: "foyer" | "match" | "ended";
   /** Seed state for every random draw; advances as draws are made. */
   seed: number;
   host: GuestId | null;
@@ -97,6 +114,8 @@ export interface GameState {
   deadline: number | null;
   /** The guests not connected right now, as the server last reported; only a marker, never a rule. */
   absent: GuestId[];
+  /** The match being played; null in the Foyer and on the end screen. */
+  match: MatchRun | null;
   /** The Narrator's lines already played in full this game. */
   told: LineId[];
   /** The line for the phase now running, if any. */
@@ -108,6 +127,8 @@ export type Action =
   | { type: "removeGuest"; guest: GuestId; target: GuestId }
   | { type: "start"; guest: GuestId }
   | { type: "setInPerson"; guest: GuestId; inPerson: boolean }
+  /** A Cipher secret, final once accepted. */
+  | { type: "submitSecret"; guest: GuestId; tiles: string[] }
   | { type: "endGame"; guest: GuestId }
   /** The Host asks for a re-join link for a guest; the state doesn't change, the server issues the seat. */
   | { type: "rejoinLink"; guest: GuestId; target: GuestId }
@@ -127,6 +148,10 @@ export type Rejection =
   | "need exactly 2 guests to start"
   | "the game has started"
   | "the game hasn't started"
+  | "no such step is running"
+  | "you have already submitted"
+  | "that secret isn't valid"
+  | "time is up"
   | "the game has ended";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
@@ -158,8 +183,25 @@ interface Seated {
   narrator: NarratorLine | null;
 }
 
+/** The Cipher as a guest sees it. Never the opponent's secret. */
+export interface CipherView {
+  type: "cipher";
+  step: "secret" | "done";
+  /** Your own secret once you have submitted (or been given one); null before. */
+  secret: string[] | null;
+  /** Whether you have submitted. */
+  submitted: boolean;
+  /** How many of the two guests are ready: "1 of 2 ready". */
+  ready: number;
+  /** When the step ends, by server time; null once it is over. */
+  deadline: number | null;
+  tiles: string[];
+  secretLength: number;
+}
+
 export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean })
+  | (Seated & { phase: "match"; match: { name: string; rulesSummary: string; view: CipherView } })
   /** The end screen; for now the Host's start goes straight here. */
   | (Seated & { phase: "ended" });
 
@@ -180,10 +222,11 @@ export type ClientAction =
   | { type: "removeGuest"; target: GuestId }
   | { type: "start" }
   | { type: "setInPerson"; inPerson: boolean }
+  | { type: "submitSecret"; tiles: string[] }
   | { type: "endGame" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "endGame", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "endGame", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

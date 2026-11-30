@@ -4,17 +4,21 @@ import {
   MAX_NAME_LENGTH,
   type Action,
   type ApplyResult,
+  type CipherView,
   type GameState,
   type GuestId,
   type GuestView,
 } from "../shared/types";
+import { LIBRARY } from "../content/library";
 import { drawMask } from "./masks";
+import { MATCH_TYPES, type MatchType } from "./match-type";
+import { drawInt } from "./random";
 import { narratorView } from "./narrate";
 
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
 export function newGame(seed: number): GameState {
-  return { phase: "foyer", seed: seed >>> 0, host: null, guests: [], deadline: null, absent: [], told: [], narration: null };
+  return { phase: "foyer", seed: seed >>> 0, host: null, guests: [], deadline: null, absent: [], match: null, told: [], narration: null };
 }
 
 const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyResult => ({ ok: false, reason });
@@ -72,8 +76,15 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (action.guest !== state.host) return reject("only the Host can do that");
       if (!hasBothGuests(state)) return reject("need exactly 2 guests to start");
-      // The series isn't built yet: starting goes to the end screen.
-      return { ok: true, state: end(state, now) };
+      return { ok: true, state: startMatch(state, now) };
+    }
+    case "submitSecret": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
+      const run = matchOf(state.match);
+      const r = run.type.apply(run.state, { type: "submitSecret", tiles: action.tiles }, action.guest, now);
+      if (!r.ok) return r;
+      return { ok: true, state: settle(state, r.state, now) };
     }
   }
 }
@@ -85,13 +96,39 @@ export function doorsOpen(state: GameState): boolean {
 
 const hasBothGuests = (state: GameState): boolean => state.guests.length === GUESTS_PER_GAME;
 
+/** A match run, with its type's functions. */
+function matchOf(run: NonNullable<GameState["match"]>): { type: MatchType; state: unknown } {
+  return { type: MATCH_TYPES[run.def.type] as unknown as MatchType, state: run.state };
+}
+
+/** The Host's start: the doors close and a match is drawn from the library. The series around it comes later. */
+function startMatch(state: GameState, now: number): GameState {
+  const [i, drawn] = drawInt(state.seed, 0, LIBRARY.length - 1);
+  const def = structuredClone(LIBRARY[i]!);
+  const type = MATCH_TYPES[def.type] as unknown as MatchType;
+  const { state: matchState, seed } = type.start(def, [state.guests[0]!.id, state.guests[1]!.id], drawn, now);
+  return settle({ ...structuredClone(state), phase: "match", seed, narration: null }, matchState, now, def);
+}
+
+/** Stores the match's new state, ends the game if the match is over and sets the deadline. */
+function settle(state: GameState, matchState: unknown, now: number, def = state.match!.def): GameState {
+  const next: GameState = { ...state, match: { def, state: matchState } };
+  const type = MATCH_TYPES[def.type] as unknown as MatchType;
+  if (type.result(matchState)) return end(next, now);
+  return { ...next, deadline: type.nextDeadline(matchState) };
+}
+
 /** The end screen; the game's storage is deleted `DELETE_AFTER_MS` later. */
 function end(state: GameState, now: number): GameState {
-  return { ...structuredClone(state), phase: "ended", narration: null, deadline: now + DELETE_AFTER_MS };
+  return { ...structuredClone(state), phase: "ended", match: null, narration: null, deadline: now + DELETE_AFTER_MS };
 }
 
 /** The clock: the end screen's deadline passes and the game is due for deletion. */
 function tick(state: GameState, now: number): GameState {
+  if (state.phase === "match" && state.match) {
+    const run = matchOf(state.match);
+    return settle(state, run.type.tick(run.state, now), now);
+  }
   if (state.deadline === null || now < state.deadline) return state;
   return { ...structuredClone(state), narration: null, deadline: null };
 }
@@ -106,6 +143,11 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
   const guests = state.guests.map(({ id, name, mask }) => ({ id, name, mask: { ...mask }, disconnected: state.absent.includes(id) }));
   const seated = { you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest) };
   switch (state.phase) {
+    case "match": {
+      if (!state.match) return null;
+      const run = matchOf(state.match);
+      return { ...seated, phase: "match", match: { name: state.match.def.name, rulesSummary: state.match.def.rulesSummary, view: run.type.viewFor(run.state, guest) as CipherView } };
+    }
     case "ended":
       return { ...seated, phase: "ended" };
     case "foyer":

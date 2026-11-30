@@ -19,7 +19,21 @@ export interface LeakCase {
   phases?: GameState["phase"][];
 }
 
-export const CASES: LeakCase[] = [{ name: "joinedAt", set: (g, v) => ({ ...g, joinedAt: v }) }];
+/** Tiles made from a number, to overwrite a secret with something else. */
+const tilesFrom = (v: number): string[] => [...String(Math.abs(v)).padStart(9, "7").slice(-9)];
+
+export const CASES: LeakCase[] = [
+  { name: "joinedAt", set: (g, v) => ({ ...g, joinedAt: v }) },
+  {
+    name: "the Cipher secret before the match ends",
+    phases: ["match"],
+    setState: (s, guest, v) => {
+      const m = structuredClone(s.match!);
+      (m.state as { secrets: Record<string, string[]> }).secrets[guest] = tilesFrom(v);
+      return { ...s, match: m };
+    },
+  },
+];
 
 /** Foyers of 2 or 3 guests, started or not, ended early or not. */
 export function arbState(): fc.Arbitrary<GameState> {

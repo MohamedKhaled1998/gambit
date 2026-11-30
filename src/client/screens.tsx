@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { ClientAction, GuestView, PublicGuest } from "../shared/types";
+import type { CipherView, ClientAction, GuestView, PublicGuest } from "../shared/types";
+import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
 import { rejoinLink } from "./connection";
 import { Caption } from "./caption";
@@ -54,6 +55,39 @@ export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
   );
 }
 
+/** The secret phase: a tile keyboard that says why a secret is invalid before it can be submitted. */
+function SecretPhase({ view, now, act }: { view: CipherView; now: number; act: Act }) {
+  const [tiles, setTiles] = useState<string[]>([]);
+  if (view.submitted && view.secret) {
+    return (
+      <>
+        <p className="kicker">Your secret</p>
+        <p className="secret" aria-label="Your secret">{view.secret.join(" ")}</p>
+        <p role="status">{view.ready} of 2 ready</p>
+      </>
+    );
+  }
+  const check = checkSecret(tiles);
+  const left = view.deadline === null ? 0 : Math.max(0, Math.ceil((view.deadline - now) / 1000));
+  return (
+    <>
+      <p className="kicker">Build your secret · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
+      <p className="secret" aria-label="Your tiles">{tiles.length ? tiles.join(" ") : "…"}</p>
+      <p role="status" className={check.ok ? "valid" : "invalid"}>{check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}</p>
+      <div className="keyboard">
+        {view.tiles.map((t) => (
+          <button key={t} disabled={tiles.length >= view.secretLength} onClick={() => setTiles([...tiles, t])}>{t}</button>
+        ))}
+      </div>
+      <p>
+        <button disabled={tiles.length === 0} onClick={() => setTiles(tiles.slice(0, -1))}>Undo</button>{" "}
+        <button disabled={!check.ok} onClick={() => act({ type: "submitSecret", tiles })}>Submit (final)</button>
+      </p>
+      {view.ready > 0 && <p role="status">{view.ready} of 2 ready</p>}
+    </>
+  );
+}
+
 /** The screens once the Host has started. For now that is the end screen alone: the series comes next. */
 export function Game({ view, offset, act, error, code, links }: { view: Exclude<GuestView, { phase: "foyer" }>; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
   const now = useServerNow(offset);
@@ -63,9 +97,18 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
       <main className="stage-main">
         <Caption narrator={view.narrator} now={now} />
         {notice && <p className="notice" role="status">{notice}</p>}
-        <p className="kicker">The last curtain</p>
-        <h1>The game is over</h1>
-        <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
+        {view.phase === "match" ? (
+          <>
+            <h1>{view.match.name}</h1>
+            <SecretPhase view={view.match.view} now={now} act={act} />
+          </>
+        ) : (
+          <>
+            <p className="kicker">The last curtain</p>
+            <h1>The game is over</h1>
+            <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
+          </>
+        )}
         <Party view={view} code={code} links={links} act={act} />
         {error && <p className="error">{error}</p>}
       </main>

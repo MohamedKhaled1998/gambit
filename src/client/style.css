@@ -25,3 +25,9 @@ main > h1 { animation: rise-in .6s var(--ease); }
 .kicker { font-family: "Bodoni Moda", serif; font-style: italic; color: var(--leaf); margin: 0 0 -.5rem; letter-spacing: .04em; }
 @media (prefers-reduced-motion: reduce) { main > h1 { animation: none; } }
 @media (max-width: 480px) { main { padding: 1.5rem .75rem; } }
+
+.secret { font-size: 1.6rem; letter-spacing: 0.15em; font-variant-numeric: tabular-nums; }
+.invalid { color: #b3261e; }
+.valid { color: #1b6e3c; }
+.keyboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.keyboard button { font-size: 1.4rem; padding: 0.6rem 0; }

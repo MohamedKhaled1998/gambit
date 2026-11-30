@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GuestView, ServerMessage } from "../../src/shared/types";
-import { Client, startedGame } from "./helpers";
+import { Client, endedGame, startedGame } from "./helpers";
 
 const rejoinOf = (c: Client) => c.messages.find((m): m is Extract<ServerMessage, { type: "rejoin" }> => m.type === "rejoin");
 
@@ -45,10 +45,10 @@ describe("absence over the socket", () => {
     back.ws.close();
   });
 
-  it("has nothing for the Host to end early until a series runs: the Foyer and the end screen both refuse", async () => {
-    const { guests } = await startedGame();
+  it("refuses to end a game that has already ended", async () => {
+    const { guests } = await endedGame();
     const [host] = guests;
-    host.client.send({ type: "action", id: "end", action: { type: "endGame" } });
+    host.client.send({ type: "action", id: "end-again", action: { type: "endGame" } });
     await host.client.until(() => host.client.errors().includes("the game has ended"));
   });
 });

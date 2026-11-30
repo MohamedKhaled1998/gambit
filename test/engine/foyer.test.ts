@@ -4,7 +4,7 @@ import { CODE_LENGTH, CODE_LETTERS, makeInvitationCode, normaliseInvitationCode 
 import { apply, doorsOpen, isDeleted, newGame, nextDeadline, viewFor } from "../../src/engine/game";
 import type { Action, GameState } from "../../src/shared/types";
 import { expectNoLeak } from "./leak-harness";
-import { foyerWith, must } from "./sim";
+import { endedGame, foyerWith, must } from "./sim";
 
 
 describe("Invitation codes", () => {
@@ -82,7 +82,7 @@ describe("the Foyer", () => {
   it("starts only with exactly two guests and only from the Host", () => {
     expect(apply(foyerWith(1), { type: "start", guest: "g0" }, 0)).toEqual({ ok: false, reason: "need exactly 2 guests to start" });
     expect(apply(foyerWith(2), { type: "start", guest: "g1" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
-    expect(must(foyerWith(2), { type: "start", guest: "g0" }).phase).toBe("ended");
+    expect(must(foyerWith(2), { type: "start", guest: "g0" }).phase).toBe("match");
   });
 
   it("enables the start button only for the Host, and only with exactly two guests", () => {
@@ -103,8 +103,8 @@ describe("the Foyer", () => {
 
   it("closes the doors and fixes the seats when the game starts", () => {
     const started = must(foyerWith(2), { type: "start", guest: "g0" });
-    expect(apply(started, { type: "join", guest: "late", name: "Late" }, 0)).toEqual({ ok: false, reason: "the game has ended" });
-    expect(viewFor(started, "g1")).toMatchObject({ phase: "ended", you: "g1" });
+    expect(apply(started, { type: "join", guest: "late", name: "Late" }, 0)).toEqual({ ok: false, reason: "doors are closed" });
+    expect(viewFor(started, "g1")).toMatchObject({ phase: "match", you: "g1" });
     expect(viewFor(started, "g1")!.guests).toHaveLength(2);
   });
 
@@ -139,12 +139,12 @@ describe("leaks", () => {
 describe("ending the game early", () => {
   it("is refused in the Foyer, where there is nothing to end, and on the end screen", () => {
     expect(apply(foyerWith(2), { type: "endGame", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the game hasn't started" });
-    const ended = must(foyerWith(2), { type: "start", guest: "g0" });
+    const ended = endedGame();
     expect(apply(ended, { type: "endGame", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the game has ended" });
   });
 
   it("deletes the game 30 days after the end, by a tick", () => {
-    const ended = must(foyerWith(2), { type: "start", guest: "g0" }, 100);
+    const ended = endedGame(42, 100);
     const due = nextDeadline(ended)!;
     expect(due).toBe(100 + 30 * 24 * 60 * 60_000);
     expect(isDeleted(must(ended, { type: "tick" }, due - 1))).toBe(false);
@@ -154,7 +154,7 @@ describe("ending the game early", () => {
 
 describe("the end screen", () => {
   it("still lets the Host show a re-join link, and nothing else", () => {
-    const ended = must(foyerWith(2), { type: "start", guest: "g0" });
+    const ended = endedGame();
     expect(apply(ended, { type: "rejoinLink", guest: "g0", target: "g1" }, 0)).toEqual({ ok: true, state: ended });
     expect(apply(ended, { type: "rejoinLink", guest: "g1", target: "g0" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
     expect(apply(ended, { type: "setInPerson", guest: "g1", inPerson: true }, 0)).toEqual({ ok: false, reason: "the game has ended" });
