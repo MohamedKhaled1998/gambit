@@ -319,10 +319,112 @@ describe("The Weave in a game", () => {
     expect(r).toEqual({ ok: false, reason: "it isn't your turn" });
   });
 
+  it("routes a Knot, the prover's paths and giving up to the match", () => {
+    let s = inGame();
+    const chooser = seen(s, "g0").chooser!;
+    s = must(s, { type: "chooseFirst", guest: chooser, first: "me" } as Action, 10);
+    s = must(s, { type: "placeThreads", guest: chooser, threads: [th(free(s.match!.state as WeaveState)[0]!, "A")] }, 20);
+    s = must(s, { type: "callKnot", guest: otherOf(chooser) }, 30);
+    expect(s.deadline).toBe(30 + secs(300));
+    s = must(s, { type: "setPaths", guest: chooser, paths: {} }, 40);
+    s = must(s, { type: "giveUp", guest: chooser }, 50);
+    expect(seen(s, "g0")).toMatchObject({ round: 2, points: { [otherOf(chooser)]: 1 } });
+  });
+
   it("ends a round at the game's alarm", () => {
     let s = inGame();
     s = must(s, { type: "tick" }, 60_000);
     s = must(s, { type: "tick" }, 60_000 + secs(180));
     expect(seen(s, "g0").round).toBe(2);
+  });
+});
+
+describe("Calling a Knot and the Unravelling", () => {
+  const room: WeaveDef = { ...THE_WEAVE, boards: [{ id: "room", name: "Room", rows: Array(7).fill(".......") }] };
+  const sq = (r: number, c: number) => r * 7 + c;
+  const rowPath = (r: number, from: number, to: number) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => sq(r, from + Math.sign(to - from) * i));
+  /** One lone Thread (A) placed by the first mover; the other guest is to move. */
+  const afterFirstTurn = () => {
+    const { s, mover } = chosenFirstMover(start(7, room));
+    return { s: ok(s, { type: "placeThreads", threads: [th(sq(0, 0), "A")] }, mover), first: mover, second: otherOf(mover) };
+  };
+  const knotted = () => {
+    const { s, first, second } = afterFirstTurn();
+    return { s: ok(s, { type: "callKnot" }, second, T0 + 10), caller: second, prover: first };
+  };
+
+  it("rejects a Knot called before the opponent has moved in the round", () => {
+    const { s, mover } = chosenFirstMover(start(7, room));
+    expect(refused(s, { type: "callKnot" }, mover)).toBe("the opponent hasn't moved yet");
+    expect(refused(s, { type: "callKnot" }, otherOf(mover))).toBe("it isn't your turn");
+  });
+
+  it("lets the guest on turn call a Knot once the opponent has moved, giving the other guest 5 minutes to unravel", () => {
+    const { s, caller, prover } = knotted();
+    expect(view(s, caller)).toMatchObject({ step: "unravel", mover: null, deadline: T0 + 10 + secs(300) });
+    expect(view(s, caller).unravel).toMatchObject({ caller, prover, paths: {}, checklist: [{ colour: "A", lone: true, ok: false, reason: "not joined yet" }] });
+    expect(weave.nextDeadline(s)).toBe(T0 + 10 + secs(300));
+  });
+
+  it("lets only the prover draw, and only during the Unravelling", () => {
+    const { s, caller, prover } = knotted();
+    expect(refused(s, { type: "setPaths", paths: {} }, caller)).toBe("it isn't your turn");
+    expect(refused(s, { type: "placeThreads", threads: [th(sq(3, 3), "B")] }, prover)).toBe("no such step is running");
+    expect(refused(afterFirstTurn().s, { type: "setPaths", paths: {} }, prover)).toBe("no such step is running");
+    expect(refused(s, { type: "setPaths", paths: { A: ["x"] as unknown as number[] } }, prover)).toBe("those paths aren't valid squares");
+  });
+
+  it("shows the caller the prover's paths live, with the checklist per colour", () => {
+    const { s, caller, prover } = knotted();
+    const drawing = ok(s, { type: "setPaths", paths: { A: rowPath(0, 0, 3) } }, prover, T0 + 20);
+    expect(view(drawing, caller).unravel).toMatchObject({ paths: { A: rowPath(0, 0, 3) }, checklist: [{ colour: "A", ok: false, reason: "shorter than 6 squares" }] });
+    expect(view(drawing, caller).step).toBe("unravel");
+    // Redrawing replaces the whole drawing.
+    expect(view(ok(drawing, { type: "setPaths", paths: {} }, prover, T0 + 21), caller).unravel!.paths).toEqual({});
+  });
+
+  it("ends the Unravelling the moment every pair is joined, and the prover scores", () => {
+    const { s, caller, prover } = knotted();
+    const proved = ok(s, { type: "setPaths", paths: { A: rowPath(0, 0, 5) } }, prover, T0 + 30);
+    const v = view(proved, caller);
+    expect(v.points).toEqual({ [prover]: 1, [caller]: 0 });
+    expect(v).toMatchObject({ round: 2, step: "choose", chooser: caller, lastRound: { winner: prover, why: "proved" }, unravel: null });
+  });
+
+  it("scores the round for the caller when the prover gives up", () => {
+    const { s, caller, prover } = knotted();
+    expect(refused(s, { type: "giveUp" }, caller)).toBe("it isn't your turn");
+    const v = view(ok(s, { type: "giveUp" }, prover, T0 + 30), prover);
+    expect(v).toMatchObject({ points: { [caller]: 1, [prover]: 0 }, round: 2, chooser: prover, lastRound: { winner: caller, why: "gave-up" } });
+  });
+
+  it("scores the round for the caller when the 5 minutes run out, showing no solution or paths afterwards", () => {
+    const { s, caller, prover } = knotted();
+    const drawing = ok(s, { type: "setPaths", paths: { A: rowPath(0, 0, 4) } }, prover, T0 + 20);
+    expect(weave.tick(drawing, T0 + 10 + secs(300) - 1)).toBe(drawing);
+    const lost = weave.tick(drawing, T0 + 10 + secs(300));
+    expect(view(lost, caller)).toMatchObject({ points: { [caller]: 1 }, lastRound: { winner: caller, why: "unravel-timeout" }, unravel: null, threads: [] });
+    expect(JSON.stringify(view(lost, caller))).not.toContain(JSON.stringify(rowPath(0, 0, 4)));
+  });
+
+  it("names a turn's timeout as the reason in the round-end", () => {
+    const { s, mover } = chosenFirstMover(start());
+    expect(view(weave.tick(s, view(s, "g0").deadline!), "g0").lastRound).toEqual({ winner: otherOf(mover), why: "turn-timeout" });
+  });
+
+  it("ends the match at 2 round points, with no solution in the final view", () => {
+    let s = start(7, room);
+    for (let round = 0; round < 2; round++) {
+      const chooser = view(s, "g0").chooser!;
+      s = ok(s, { type: "chooseFirst", first: "me" }, chooser);
+      s = ok(s, { type: "placeThreads", threads: [th(sq(0, 0), "A")] }, chooser);
+      s = ok(s, { type: "callKnot" }, otherOf(chooser));
+      // The caller loses the round by proving: here the prover (the chooser) gives up, so the caller scores.
+      s = ok(s, { type: "giveUp" }, chooser);
+      // The room has one board, so later rounds reuse it.
+    }
+    const v = view(s, "g0");
+    expect(weave.result(s)).toEqual({ winner: v.points.g0 === 2 ? "g0" : "g1" });
+    expect(v).toMatchObject({ step: "done", deadline: null, unravel: null });
   });
 });

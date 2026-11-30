@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { THREADS_PER_COLOUR, WEAVE_COLOURS, type ClientAction, type PublicGuest, type Thread, type WeaveView } from "../shared/types";
+import { THREADS_PER_COLOUR, WEAVE_COLOURS, type ClientAction, type PublicGuest, type Thread, type WeavePaths, type WeaveView } from "../shared/types";
 import { MaskIcon } from "./mask";
 
 type Act = (action: ClientAction) => void;
@@ -14,9 +14,20 @@ const clockText = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
+const ROUND_END: Record<NonNullable<WeaveView["lastRound"]>["why"], string> = {
+  proved: "the Knot was unravelled",
+  "gave-up": "the Knot's answer was given up",
+  "unravel-timeout": "the Unravelling ran out of time",
+  "turn-timeout": "a turn ran out of time",
+};
+
 /** The Weave's match screen: the board, the tray of 14 colours below it, and a header with the round points, phase and clock. */
 export function WeaveScreen({ view, guests, you, now, act }: { view: WeaveView; guests: PublicGuest[]; you: string; now: number; act: Act }) {
   const mine = view.mover === you;
+  const proving = view.step === "unravel" && view.unravel?.prover === you;
+  const [giveUpAsk, setGiveUpAsk] = useState(false);
+  // The path being drawn right now (squares in order), before it is released into the drawing.
+  const [live, setLive] = useState<{ colour: string; cells: number[] } | null>(null);
   const [pending, setPending] = useState<Thread[]>([]);
   const [drag, setDrag] = useState<{ colour: string; x: number; y: number } | null>(null);
   const board = useRef<SVGSVGElement>(null);
@@ -30,6 +41,61 @@ export function WeaveScreen({ view, guests, you, now, act }: { view: WeaveView; 
   const lone = (k: string) => view.threads.filter((t) => t.colour === k).length === 1;
   const taken = (cell: number) => view.threads.some((t) => t.cell === cell) || pending.some((t) => t.cell === cell);
   const canAdd = (k: string) => mine && pending.length < view.place && left(k) > 0 && !pending.some((t) => t.colour === k);
+  const squareAt = (x: number, y: number): number | null => {
+    const el = board.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const c = Math.floor((((x - r.left) / r.width) * (cols * 10 + 2) - 1) / 10);
+    const rr = Math.floor((((y - r.top) / r.height) * (rows.length * 10 + 2) - 1) / 10);
+    if (c < 0 || rr < 0 || c >= cols || rr >= rows.length || rows[rr]![c] === "#") return null;
+    return rr * cols + c;
+  };
+  const pieceColour = (cell: number): string | null => view.threads.find((t) => t.cell === cell)?.colour ?? (rows[Math.floor(cell / cols)]![cell % cols] !== "." ? rows[Math.floor(cell / cols)]![cell % cols]! : null);
+  const drawn: WeavePaths = view.unravel?.paths ?? {};
+  const send = (paths: WeavePaths) => act({ type: "setPaths", paths });
+
+  /** Unravelling: drag from a piece to draw its path; tap a path to erase it. */
+  const startPath = (e: React.PointerEvent) => {
+    const from = squareAt(e.clientX, e.clientY);
+    if (from === null) return;
+    const hit = Object.entries(drawn).find(([, path]) => path.includes(from));
+    const colour = pieceColour(from);
+    if (colour === null) {
+      if (hit) send(Object.fromEntries(Object.entries(drawn).filter(([k]) => k !== hit[0])));
+      return;
+    }
+    e.preventDefault();
+    const partners = [...view.threads.filter((t) => t.colour === colour).map((t) => t.cell), ...[...rows.join("")].flatMap((ch, i) => (ch === colour ? [i] : []))];
+    const lone = partners.length === 1;
+    let cells = [from];
+    setLive({ colour, cells });
+    const move = (m: PointerEvent) => {
+      const c = squareAt(m.clientX, m.clientY);
+      const last = cells[cells.length - 1]!;
+      if (c === null || c === last) return;
+      if (cells.length > 1 && c === cells[cells.length - 2]) cells = cells.slice(0, -1);
+      else {
+        const near = Math.abs(c - last) === cols || (Math.abs(c - last) === 1 && Math.floor(c / cols) === Math.floor(last / cols));
+        const partner = !lone && partners.includes(c) && c !== from;
+        const blocked = pieceColour(c) !== null && !partner;
+        if (!near || cells.includes(c) || blocked || Object.entries(drawn).some(([k, p]) => k !== colour && p.includes(c))) return;
+        cells = [...cells, c];
+      }
+      setLive({ colour, cells });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLive(null);
+      const end = cells[cells.length - 1]!;
+      const joined = lone ? cells.length >= 6 : partners.includes(end) && end !== from;
+      if (joined) send({ ...drawn, [colour]: cells });
+      else if (hit && cells.length === 1) send(Object.fromEntries(Object.entries(drawn).filter(([k]) => k !== colour)));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
   const cellAt = (x: number, y: number): number | null => {
     const el = board.current;
     if (!el) return null;
@@ -62,7 +128,7 @@ export function WeaveScreen({ view, guests, you, now, act }: { view: WeaveView; 
   };
 
   const guest = (id: string) => guests.find((g) => g.id === id);
-  const phase = view.step === "choose" ? `Round ${view.round} · who goes first` : view.step === "turns" ? `Round ${view.round} · ${view.board.name}` : "The match is over";
+  const phase = view.step === "choose" ? `Round ${view.round} · who goes first` : view.step === "unravel" ? `Round ${view.round} · the Unravelling` : view.step === "turns" ? `Round ${view.round} · ${view.board.name}` : "The match is over";
   const ms = view.deadline === null ? null : view.deadline - now;
   const centre = (cell: number) => [(cell % cols) * 10 + 5, Math.floor(cell / cols) * 10 + 5] as const;
   const disc = (cell: number, k: string, anchor = false, faded = false) => {
@@ -96,6 +162,34 @@ export function WeaveScreen({ view, guests, you, now, act }: { view: WeaveView; 
         </div>
       </div>
 
+      {view.lastRound && view.step !== "unravel" && view.step !== "turns" && (
+        <p role="status" className="weave-status">
+          {`${view.lastRound.winner === you ? "You win" : `${guest(view.lastRound.winner)?.name ?? "They"} wins`} the round: ${ROUND_END[view.lastRound.why]}.`}
+        </p>
+      )}
+      {view.step === "unravel" && view.unravel && (
+        <div className="weave-unravel">
+          <p role="status" className="weave-status">
+            {proving ? "Draw a path for every pair. Drag from a Thread; a lone Thread's partner goes where you stop (at least 5 squares). Tap a path to erase it." : `${guest(view.unravel.prover)?.name ?? "They"} is unravelling your Knot…`}
+          </p>
+          <ul className="weave-checklist" aria-label="Pairs joined">
+            {view.unravel.checklist.map((c) => (
+              <li key={c.colour} className={c.ok ? "ok" : ""}>
+                <span style={{ background: HUES[c.colour] ?? ANCHOR, color: ink(c.colour) }} className="weave-chip-mini">{c.colour}</span> {c.ok ? "✓ joined" : `✕ ${c.reason}`}
+              </li>
+            ))}
+          </ul>
+          {proving && (giveUpAsk ? (
+            <div className="weave-actions">
+              <span>Give up and lose the round?</span>
+              <button onClick={() => { setGiveUpAsk(false); act({ type: "giveUp" }); }}>Yes, give up</button>
+              <button onClick={() => setGiveUpAsk(false)}>Keep going</button>
+            </div>
+          ) : (
+            <div className="weave-actions"><button onClick={() => setGiveUpAsk(true)}>Give up</button></div>
+          ))}
+        </div>
+      )}
       {view.step === "choose" && (
         view.chooser === you ? (
           <div className="weave-choose">
@@ -113,11 +207,15 @@ export function WeaveScreen({ view, guests, you, now, act }: { view: WeaveView; 
         </p>
       )}
 
-      <svg ref={board} className="weave-board" viewBox={`-1 -1 ${cols * 10 + 2} ${rows.length * 10 + 2}`} onPointerDown={tap} role="img" aria-label={`${view.board.name}, ${rows.length} by ${cols}`}>
+      <svg ref={board} className="weave-board" viewBox={`-1 -1 ${cols * 10 + 2} ${rows.length * 10 + 2}`} onPointerDown={proving ? startPath : tap} style={{ touchAction: proving ? "none" : undefined }} role="img" aria-label={`${view.board.name}, ${rows.length} by ${cols}`}>
         {rows.flatMap((row, r) => [...row].map((ch, c) => (ch === "#" ? null : <rect key={`${r}-${c}`} x={c * 10 + 0.25} y={r * 10 + 0.25} width={9.5} height={9.5} rx={0.6} fill="#ddd5c3" stroke="#12121a" strokeWidth={0.25} />)))}
         {rows.flatMap((row, r) => [...row].map((ch, c) => (ch === "." || ch === "#" ? null : disc(r * cols + c, ch, true))))}
         {view.threads.map((t) => disc(t.cell, t.colour))}
         {pending.map((t) => disc(t.cell, t.colour, false, true))}
+        {[...Object.entries(drawn).filter(([k]) => k !== live?.colour), ...(live ? [[live.colour, live.cells] as const] : [])].map(([k, cells]) => (
+          <polyline key={`path-${k}`} points={cells.map((c) => centre(c).join(",")).join(" ")} fill="none" stroke={HUES[k] ?? "#fff"} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} style={{ pointerEvents: "none" }} />
+        ))}
+        {Object.entries(drawn).map(([k, cells]) => (view.threads.filter((t) => t.colour === k).length === 1 && cells.length > 0 ? disc(cells[cells.length - 1]!, k, false, true) : null))}
       </svg>
 
       <div className="weave-tray" style={{ opacity: mine ? 1 : 0.55 }}>
@@ -132,6 +230,7 @@ export function WeaveScreen({ view, guests, you, now, act }: { view: WeaveView; 
       {mine && <p className="hint">Drag a Thread onto the board. Tap a Thread you placed to take it back.</p>}
       {mine && (
         <div className="weave-actions">
+          <button disabled={view.place === 1} title="Claim the board can't be untangled" onClick={() => act({ type: "callKnot" })}>Call a Knot</button>
           <button disabled={pending.length !== view.place} onClick={() => act({ type: "placeThreads", threads: pending })}>Place</button>
           <button disabled={pending.length === 0} onClick={() => setPending([])}>Clear</button>
         </div>

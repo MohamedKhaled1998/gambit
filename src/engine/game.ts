@@ -110,6 +110,9 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     }
     case "chooseFirst":
     case "placeThreads":
+    case "callKnot":
+    case "setPaths":
+    case "giveUp":
     case "submitSecret":
     case "submitGuess": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");

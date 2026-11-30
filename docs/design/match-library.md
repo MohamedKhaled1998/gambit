@@ -122,7 +122,7 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
 4. **Pending and confirmed.** A guest drags Threads onto the board, taps a pending Thread to take it back, and confirms with **Place**. Pending Threads are private to the placer; confirmed Threads are final and public.
 5. **Timeout.** A guest who doesn't place within their 3 minutes loses the round. The clock never waits for anyone.
 6. **Next round.** The winner of a round scores 1 point. The loser chooses the next round, on a new board.
-7. Calling a **Knot** and the **Unravelling** (5 minutes) are added by ticket 08; until then a round ends only by timeout.
+7. Instead of placing, a guest may call a **Knot**, unless the opponent hasn't moved yet in the round. The guest who just moved then has the **Unravelling**, 5 minutes, to draw a valid path for every pair, Anchors included, placing the partner of every lone Thread on the last square of its path. The round ends the moment every pair is joined, and the prover scores. Giving up (behind a confirmation) or running out of time scores the round for the caller. No solution is shown after a failed Unravelling.
 
 ### What each guest sees
 

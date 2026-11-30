@@ -1,6 +1,7 @@
-import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Thread, type WeaveBoard, type WeaveDef, type WeaveView } from "../../shared/types";
+import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveView } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
+import { checkPaths } from "./paths";
 
 /** What a Weave match holds. Pending Threads aren't here: they live in their placer's client until Place. */
 export interface WeaveState {
@@ -14,7 +15,7 @@ export interface WeaveState {
   /** The ids of the boards drawn so far in this match. */
   used: string[];
   board: WeaveBoard;
-  step: "choose" | "turns" | "done";
+  step: "choose" | "turns" | "unravel" | "done";
   /** Who picks who goes first, while step is choose. */
   chooser: GuestId;
   /** Whose turn it is to place, while step is turns. */
@@ -23,11 +24,20 @@ export interface WeaveState {
   turns: number;
   /** Every confirmed Thread of this round. */
   threads: Thread[];
+  /** The Unravelling in progress: the caller of the Knot, the prover answering it and the prover's drawing. */
+  unravel: { caller: GuestId; prover: GuestId; paths: WeavePaths } | null;
+  /** How the previous round ended; never a solution. */
+  lastRound: { winner: GuestId; why: WeaveRoundEnd } | null;
   deadline: number | null;
   outcome: MatchResult | null;
 }
 
-export type WeaveAction = { type: "chooseFirst"; first: "me" | "you" } | { type: "placeThreads"; threads: Thread[] };
+export type WeaveAction =
+  | { type: "chooseFirst"; first: "me" | "you" }
+  | { type: "placeThreads"; threads: Thread[] }
+  | { type: "callKnot" }
+  | { type: "setPaths"; paths: WeavePaths }
+  | { type: "giveUp" };
 
 type WeaveType = MatchType<WeaveDef, WeaveState, WeaveAction>;
 
@@ -48,6 +58,8 @@ export const weave: WeaveType = {
       mover: null,
       turns: 0,
       threads: [],
+      unravel: null,
+      lastRound: null,
       deadline: null,
       outcome: null,
     };
@@ -59,6 +71,9 @@ export const weave: WeaveType = {
     if (!state.guests.includes(guest)) return { ok: false, reason: "no such step is running" };
     if (action.type === "chooseFirst") return chooseFirst(state, action.first, guest, now);
     if (action.type === "placeThreads") return placeThreads(state, action.threads, guest, now);
+    if (action.type === "callKnot") return callKnot(state, guest, now);
+    if (action.type === "setPaths") return setPaths(state, action.paths, guest, now);
+    if (action.type === "giveUp") return giveUp(state, guest, now);
     return { ok: false, reason: "no such step is running" };
   },
 
@@ -68,9 +83,12 @@ export const weave: WeaveType = {
     if (state.step === "choose") {
       // The chooser didn't choose: they go first.
       beginTurn(next, next.chooser, now);
+    } else if (state.step === "unravel") {
+      // The prover ran out of time: the caller scores.
+      endRound(next, next.unravel!.prover, "unravel-timeout", now);
     } else {
       // The guest on turn didn't place: they lose the round.
-      endRound(next, next.mover!, now);
+      endRound(next, next.mover!, "turn-timeout", now);
     }
     return next;
   },
@@ -91,6 +109,13 @@ export const weave: WeaveType = {
       mover: state.step === "turns" ? state.mover : null,
       place: state.turns === 0 ? 1 : 2,
       deadline: state.deadline,
+      unravel: state.unravel && {
+        caller: state.unravel.caller,
+        prover: state.unravel.prover,
+        paths: structuredClone(state.unravel.paths),
+        checklist: checklistOf(state, state.unravel.paths),
+      },
+      lastRound: state.lastRound && { ...state.lastRound },
     };
   },
 
@@ -114,6 +139,7 @@ function beginRound(state: WeaveState, chooser: GuestId, now: number): void {
   state.mover = null;
   state.turns = 0;
   state.threads = [];
+  state.unravel = null;
   state.deadline = now + state.def.chooseSeconds * 1000;
 }
 
@@ -124,8 +150,10 @@ function beginTurn(state: WeaveState, mover: GuestId, now: number): void {
 }
 
 /** `loser` lost the round: the other guest scores it, and the loser chooses the next round; the match ends at `roundsToWin`. */
-function endRound(state: WeaveState, loser: GuestId, now: number): void {
+function endRound(state: WeaveState, loser: GuestId, why: WeaveRoundEnd, now: number): void {
   const winner = state.guests.find((g) => g !== loser)!;
+  state.lastRound = { winner, why };
+  state.unravel = null;
   state.points[winner] = (state.points[winner] ?? 0) + 1;
   if (state.points[winner]! >= state.def.roundsToWin) {
     state.outcome = { winner };
@@ -170,5 +198,57 @@ function placeThreads(state: WeaveState, threads: Thread[], guest: GuestId, now:
   next.threads.push(...threads.map(({ cell, colour }) => ({ cell, colour })));
   next.turns += 1;
   beginTurn(next, state.guests.find((g) => g !== guest)!, now);
+  return { ok: true, state: next };
+}
+
+/** The pairs the Unravelling must join, each with whether it is joined by `paths` yet. */
+function checklistOf(state: WeaveState, paths: WeavePaths): WeaveCheck[] {
+  const checked = checkPaths(state.board, state.threads, paths);
+  const reasons = checked.ok ? {} : checked.reasons;
+  const colours = new Set<string>(state.threads.map((t) => t.colour));
+  for (const ch of state.board.rows.join("")) if (ch !== "." && ch !== "#") colours.add(ch);
+  return [...colours].sort().map((colour) => ({
+    colour,
+    lone: state.threads.filter((t) => t.colour === colour).length === 1,
+    ok: reasons[colour] === undefined,
+    reason: reasons[colour] ?? null,
+  }));
+}
+
+/** Instead of placing, the guest on turn claims the board can't be untangled; the guest who just moved must prove otherwise. */
+function callKnot(state: WeaveState, guest: GuestId, now: number): ReturnType<WeaveType["apply"]> {
+  if (state.step !== "turns") return { ok: false, reason: "no such step is running" };
+  if (guest !== state.mover) return { ok: false, reason: "it isn't your turn" };
+  if (state.deadline !== null && now >= state.deadline) return { ok: false, reason: "time is up" };
+  if (state.turns === 0) return { ok: false, reason: "the opponent hasn't moved yet" };
+  const next = structuredClone(state);
+  next.step = "unravel";
+  next.mover = null;
+  next.unravel = { caller: guest, prover: state.guests.find((g) => g !== guest)!, paths: {} };
+  next.deadline = now + state.def.unravelSeconds * 1000;
+  return { ok: true, state: next };
+}
+
+/** The prover's drawing, whole, on every change; the Unravelling ends the moment every pair is joined. */
+function setPaths(state: WeaveState, paths: WeavePaths, guest: GuestId, now: number): ReturnType<WeaveType["apply"]> {
+  if (state.step !== "unravel") return { ok: false, reason: "no such step is running" };
+  if (guest !== state.unravel!.prover) return { ok: false, reason: "it isn't your turn" };
+  if (state.deadline !== null && now >= state.deadline) return { ok: false, reason: "time is up" };
+  const valid =
+    typeof paths === "object" && paths !== null && !Array.isArray(paths) &&
+    Object.entries(paths).every(([colour, path]) => colour.length === 1 && Array.isArray(path) && path.length <= 200 && path.every((c) => Number.isInteger(c)));
+  if (!valid) return { ok: false, reason: "those paths aren't valid squares" };
+  const next = structuredClone(state);
+  next.unravel!.paths = Object.fromEntries(Object.entries(paths).map(([colour, path]) => [colour, [...path]]));
+  if (checkPaths(next.board, next.threads, next.unravel!.paths).ok) endRound(next, next.unravel!.caller, "proved", now);
+  return { ok: true, state: next };
+}
+
+/** The prover gives up: the caller scores. */
+function giveUp(state: WeaveState, guest: GuestId, now: number): ReturnType<WeaveType["apply"]> {
+  if (state.step !== "unravel") return { ok: false, reason: "no such step is running" };
+  if (guest !== state.unravel!.prover) return { ok: false, reason: "it isn't your turn" };
+  const next = structuredClone(state);
+  endRound(next, guest, "gave-up", now);
   return { ok: true, state: next };
 }

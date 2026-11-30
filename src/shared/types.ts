@@ -126,6 +126,18 @@ export interface WeaveDef extends MatchDef {
   unravelSeconds: number;
 }
 
+/** Paths drawn in the Unravelling: per colour, the squares (row * columns + column) from one end to the other, both ends included. */
+export type WeavePaths = Record<string, number[]>;
+
+/** One line of the Unravelling's checklist: a pair, and whether its path is valid yet (and if not, why). */
+export interface WeaveCheck {
+  colour: string;
+  /** Only one Thread of the colour is down: its partner is placed where the path ends. */
+  lone: boolean;
+  ok: boolean;
+  reason: string | null;
+}
+
 /** A Thread on a board: the square (row * columns + column) and its colour letter. */
 export interface Thread {
   cell: number;
@@ -232,6 +244,12 @@ export type Action =
   | { type: "chooseFirst"; guest: GuestId; first: "me" | "you" }
   /** The Weave's turn: 1 Thread on a round's first turn, then 2 of different colours, final once accepted. */
   | { type: "placeThreads"; guest: GuestId; threads: Thread[] }
+  /** The Weave's turn, instead of placing: claims the board can't be untangled. Rejected before the opponent has moved. */
+  | { type: "callKnot"; guest: GuestId }
+  /** The Weave's Unravelling: the prover's whole drawing so far, a path per colour (squares in order); a lone Thread's partner is a path's last square. */
+  | { type: "setPaths"; guest: GuestId; paths: WeavePaths }
+  /** The Weave's prover gives up the Unravelling: the caller scores the round. */
+  | { type: "giveUp"; guest: GuestId }
   | { type: "endGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
   | { type: "skipPrelude"; guest: GuestId }
@@ -272,6 +290,8 @@ export type Rejection =
   | "that colour already has both Threads down"
   | "that turn places the wrong number of Threads"
   | "a turn's Threads must be different colours"
+  | "the opponent hasn't moved yet"
+  | "those paths aren't valid squares"
   | "the game has ended";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
@@ -355,7 +375,7 @@ export interface CipherView {
 /** The Weave as a guest sees it: the board and every confirmed Thread are public. A pending Thread lives only in its placer's client until Place. */
 export interface WeaveView {
   type: "weave";
-  step: "choose" | "turns" | "done";
+  step: "choose" | "turns" | "unravel" | "done";
   board: WeaveBoard;
   /** Every confirmed Thread. */
   threads: Thread[];
@@ -371,7 +391,14 @@ export interface WeaveView {
   /** How many Threads the turn places: 1 on a round's first turn, then 2. */
   place: number;
   deadline: number | null;
+  /** The Unravelling, while step is unravel; null otherwise. Both guests watch the prover's paths live. */
+  unravel: { caller: GuestId; prover: GuestId; paths: WeavePaths; checklist: WeaveCheck[] } | null;
+  /** How the previous round ended, shown while the next begins; never a solution. */
+  lastRound: { winner: GuestId; why: WeaveRoundEnd } | null;
 }
+
+/** Why a Weave round ended. */
+export type WeaveRoundEnd = "proved" | "gave-up" | "unravel-timeout" | "turn-timeout";
 
 /** The Prelude as a guest sees it: the beats and when they began, by server time. */
 export interface PreludeView {
@@ -436,6 +463,9 @@ export type ClientAction =
   | { type: "submitGuess"; tiles: string[] }
   | { type: "chooseFirst"; first: "me" | "you" }
   | { type: "placeThreads"; threads: Thread[] }
+  | { type: "callKnot" }
+  | { type: "setPaths"; paths: WeavePaths }
+  | { type: "giveUp" }
   | { type: "endGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
@@ -444,7 +474,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {
