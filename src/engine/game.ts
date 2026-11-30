@@ -9,6 +9,7 @@ import {
   type Action,
   type ApplyResult,
   type CipherDef,
+  type WeaveDef,
   type CipherView,
   type WeaveView,
   type Intro,
@@ -23,6 +24,7 @@ import { drawMask } from "./masks";
 import { MATCH_TYPES, type MatchType } from "./match-type";
 import { drawInt } from "./random";
 import { narratorView } from "./narrate";
+import { preludeWeaveView } from "./weave/prelude";
 
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
@@ -302,6 +304,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
   const def = state.match!.def;
   const at = intro.step === "prelude" ? intro.startedAt : intro.replayAt;
   const cipher = def.type === "cipher" ? (def as CipherDef) : null;
+  const weave = def.type === "weave" ? (def as WeaveDef) : null;
   const tiles = (s: string) => [...s];
   return {
     step: intro.step,
@@ -324,6 +327,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
             },
             tiles: cipher ? [...cipher.tiles] : [],
             secretLength: cipher?.secretLength ?? 0,
+            pictures: weave ? def.prelude.map((b) => preludeWeaveView(weave, b.picture)) : [],
           },
   };
 }

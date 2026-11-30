@@ -81,7 +81,7 @@ describe("The Prelude and think time", () => {
     expect(match(play).rulesCard).toBe(THE_CIPHER.rulesCard);
   });
 
-  it("skips the Prelude and uses the shorter think time on a tie replay and on later plays", () => {
+  it("skips the Prelude and uses the shorter think time on a tie replay, and teaches the next match type in its turn", () => {
     let s = must(must(must(must(started(), { type: "skipPrelude", guest: "g0" }, 2_000), { type: "skipPrelude", guest: "g1" }, 2_000), { type: "ready", guest: "g0" }, 3_000), { type: "ready", guest: "g1" }, 3_000);
     s = must(s, { type: "submitSecret", guest: "g0", tiles: [..."18+63=9^2"] }, 4_000);
     s = must(s, { type: "submitSecret", guest: "g1", tiles: [..."2×3^2=9×2"] }, 4_000);
@@ -96,6 +96,7 @@ describe("The Prelude and think time", () => {
     s = must(s, { type: "submitGuess", guest: "g1", tiles: [..."123456789"] }, 8_000);
     expect(s.phase).toBe("break");
     s = must(s, { type: "tick" }, 38_000);
-    expect(match(s).intro).toMatchObject({ step: "think", deadline: 38_000 + 30_000 });
+    // The next match is The Weave, which this series hasn't taught yet: it has its own Prelude and first-play think time.
+    expect(match(s)).toMatchObject({ name: "The Weave", intro: { step: "prelude" } });
   });
 });

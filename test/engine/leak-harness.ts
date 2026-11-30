@@ -29,7 +29,7 @@ export const CASES: LeakCase[] = [
     phases: ["match"],
     setState: (s, guest, v) => {
       const m = structuredClone(s.match!);
-      if (!m.state) return s;
+      if (!m.state || m.def.type !== "cipher") return s;
       (m.state as { secrets: Record<string, string[]> }).secrets[guest] = tilesFrom(v);
       return { ...s, match: m };
     },
@@ -39,7 +39,7 @@ export const CASES: LeakCase[] = [
     phases: ["match"],
     setState: (s, guest, v) => {
       const m = structuredClone(s.match!);
-      if (!m.state) return s;
+      if (!m.state || m.def.type !== "cipher") return s;
       const cur = (m.state as { current?: Record<string, string[] | null> }).current;
       // Only a guess already made can change; whether one was made is public.
       if (cur && cur[guest]) cur[guest] = tilesFrom(v);

@@ -54,6 +54,23 @@ export interface PreludeBeat {
   caption: string;
   /** What the match's real screen shows during the beat. */
   scene?: PreludeScene;
+  /** The Weave's real match screen as it looks during the beat. */
+  picture?: WeavePicture;
+}
+
+/** A Weave Prelude beat's picture: a board and what Ana and Ben have done on it, drawn by the real Weave screen. */
+export interface WeavePicture {
+  /** The id of one of the Weave's boards. */
+  board: string;
+  threads: Thread[];
+  /** Whose turn it is, while the picture shows turns. */
+  mover?: "ana" | "ben";
+  /** How many Threads the turn places; 1 by default. */
+  place?: number;
+  /** Ben draws these paths in an Unravelling that Ana called; omitted, the picture shows turns. */
+  paths?: WeavePaths;
+  /** Rounds won by Ana and Ben. */
+  points?: [number, number];
 }
 
 /** The Cipher Prelude's scenes, in order; each draws the match's own screens with Ana and Ben. */
@@ -408,6 +425,8 @@ export interface PreludeView {
   example: { anaSecret: string[]; benSecret: string[]; /** The one pair of guesses, with their clues against the secrets, as in a revealed turn. */ turn: { mine: ClueRow; theirs: ClueRow } } | null;
   tiles: string[];
   secretLength: number;
+  /** A Weave Prelude's real screen for each beat, built by the engine so the client holds no path rules; empty for other matches. */
+  pictures: WeaveView[];
 }
 
 /** The Prelude or think time before play. `ready` counts the two guests who have skipped or are ready: "1 of 2 ready". */

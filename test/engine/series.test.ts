@@ -45,7 +45,7 @@ describe("A series", () => {
     expect(breakEnd(s)).toBe(32_000);
     const v = view<"break">(s, "g1");
     expect(v.series!.wins).toEqual({ g0: 1, g1: 0 });
-    expect(v.next.name).toBe("The Cipher");
+    expect(v.next.name).toBe("The Weave");
     expect(v.deadline).toBe(32_000);
     expect(must(s, { type: "tick" }, 31_999).phase).toBe("break");
     expect(must(s, { type: "tick" }, 32_000).phase).toBe("match");
@@ -122,8 +122,12 @@ describe("The Host ending the game early", () => {
   });
 });
 
+/** A seed whose series opens on The Cipher, then draws The Weave, whose first round the clock gives to g0. */
+const REPLAY_SEED = 2;
+
 describe("Replaying a series", () => {
   it("from its seed and logged actions gives the same end state", () => {
+    const SEED = REPLAY_SEED;
     const A = [..."18+63=9^2"];
     const B = [..."2×3^2=9×2"];
     const wrong = [..."123456789"];
@@ -136,7 +140,7 @@ describe("Replaying a series", () => {
       // Match one: a tie, replayed with new secrets (never submitted, so drawn at the deadline).
       { action: { type: "tick" }, at: 1_000 + 300_000 },
     ];
-    const first = log.reduce((st, e) => must(st, e.action, e.at), newGame(99));
+    const first = log.reduce((st, e) => must(st, e.action, e.at), newGame(SEED));
     const secrets = first.match!.state as { secrets: Record<string, string[]> };
     log.push(
       { action: { type: "submitGuess", guest: "g0", tiles: secrets.secrets.g1! }, at: 302_000 },
@@ -149,24 +153,21 @@ describe("Replaying a series", () => {
       { action: { type: "submitGuess", guest: "g0", tiles: B }, at: 304_000 },
       { action: { type: "submitGuess", guest: "g1", tiles: wrong }, at: 304_001 },
       { action: { type: "tick" }, at: 334_001 },
-      { action: { type: "ready", guest: "g0" }, at: 334_500 },
-      { action: { type: "ready", guest: "g1" }, at: 334_501 },
-      { action: { type: "submitSecret", guest: "g0", tiles: A }, at: 335_000 },
-      { action: { type: "submitSecret", guest: "g1", tiles: B }, at: 335_001 },
-      { action: { type: "submitGuess", guest: "g0", tiles: B }, at: 336_000 },
-      { action: { type: "submitGuess", guest: "g1", tiles: wrong }, at: 336_001 },
-      { action: { type: "rematch", guest: "g0" }, at: 340_000 },
-      { action: { type: "rematch", guest: "g1" }, at: 341_000 },
+      // Match two is The Weave. Nobody acts, so the clock decides every round: the chooser goes first and loses on time, twice.
+      ...(["skipPrelude", "ready"] as const).flatMap((type) => (["g0", "g1"] as const).map((guest) => ({ action: { type, guest } as Action, at: 335_000 }))),
+      ...[60, 240, 300, 480].map((seconds) => ({ action: { type: "tick" } as Action, at: 335_000 + seconds * 1000 })),
+      { action: { type: "rematch", guest: "g0" }, at: 900_000 },
+      { action: { type: "rematch", guest: "g1" }, at: 901_000 },
     );
-    const play = () => log.reduce((st, e) => must(st, e.action, e.at), newGame(99));
+    const play = () => log.reduce((st, e) => must(st, e.action, e.at), newGame(SEED));
     const end = play();
     expect(end.phase).toBe("match");
     expect(end.series!.results).toEqual([]);
     expect(play()).toEqual(end);
     // Up to the rematch, the series itself is over with g0 the winner.
-    const over = log.slice(0, -2).reduce((st, e) => must(st, e.action, e.at), newGame(99));
+    const over = log.slice(0, -2).reduce((st, e) => must(st, e.action, e.at), newGame(SEED));
     expect(over.series).toMatchObject({ winner: "g0", wins: { g0: 2, g1: 0 } });
-    expect(log.slice(0, -2).reduce((st, e) => must(st, e.action, e.at), newGame(99))).toEqual(over);
+    expect(log.slice(0, -2).reduce((st, e) => must(st, e.action, e.at), newGame(SEED))).toEqual(over);
   });
 });
 

@@ -1,5 +1,5 @@
-import { apply, newGame } from "../../src/engine/game";
-import type { Action, GameState } from "../../src/shared/types";
+import { apply, newGame, viewFor } from "../../src/engine/game";
+import type { Action, GameState, GuestView, WeaveView } from "../../src/shared/types";
 
 export function must(state: GameState, action: Action, now = 0): GameState {
   const r = apply(state, action, now);
@@ -7,15 +7,18 @@ export function must(state: GameState, action: Action, now = 0): GameState {
   return r.state;
 }
 
-/** A Foyer with `n` guests joined (the game takes two; more are for rejecting). */
-export function foyerWith(n: number, seed = 42): GameState {
+/** The seed whose series draws The Cipher first and The Weave second. */
+export const CIPHER_FIRST_SEED = 2;
+
+/** A Foyer with `n` guests joined (the game takes two; more are for rejecting). By default its series opens on The Cipher. */
+export function foyerWith(n: number, seed = CIPHER_FIRST_SEED): GameState {
   let s = newGame(seed);
   for (let i = 0; i < n; i++) s = must(s, { type: "join", guest: `g${i}`, name: `Guest ${i}` }, i);
   return s;
 }
 
 /** A started game whose Host has ended it early: the end screen. */
-export function endedGame(seed = 42, now = 0): GameState {
+export function endedGame(seed = CIPHER_FIRST_SEED, now = 0): GameState {
   return must(must(foyerWith(2, seed), { type: "start", guest: "g0" }, now), { type: "endGame", guest: "g0" }, now);
 }
 
@@ -32,14 +35,37 @@ export function intoPlay(state: GameState, now: number): GameState {
 }
 
 /**
- * Plays the running match to the end with scripted guests: both submit their secrets, then the winner
- * guesses the opponent's secret and the other guesses wrong. A tie is both guessing right. Returns the
- * state at `now`.
+ * Plays the running match to the end with scripted guests, whichever match it is, and returns the state at `now`.
+ * A Cipher match: both submit their secrets, then the winner guesses the opponent's secret and the other guesses
+ * wrong; a tie is both guessing right. A Weave match: the winner always goes first and calls a Knot after the
+ * other's move, which the other gives up, in both rounds. A Weave match can't tie.
  */
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
-  let s = must(intoPlay(state, now), { type: "submitSecret", guest: "g0", tiles: SECRETS.g0! }, now);
+  const s = intoPlay(state, now);
+  return s.match!.def.type === "weave" ? playWeave(s, result, now) : playCipher(s, result, now);
+}
+
+function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  let s = must(state, { type: "submitSecret", guest: "g0", tiles: SECRETS.g0! }, now);
   s = must(s, { type: "submitSecret", guest: "g1", tiles: SECRETS.g1! }, now);
   const wrong = [..."123456789"];
   s = must(s, { type: "submitGuess", guest: "g0", tiles: result === "g1" ? wrong : SECRETS.g1! }, now);
   return must(s, { type: "submitGuess", guest: "g1", tiles: result === "g0" ? wrong : SECRETS.g0! }, now);
+}
+
+function playWeave(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  if (result === "tie") throw new Error("a Weave match can't tie");
+  const loser = result === "g0" ? "g1" : "g0";
+  let s = state;
+  for (let round = 0; round < 2; round++) {
+    const seen = () => (viewFor(s, result) as Extract<GuestView, { phase: "match" }>).match.view as WeaveView;
+    // The winner goes first, whoever chooses.
+    s = must(s, { type: "chooseFirst", guest: seen().chooser!, first: seen().chooser === result ? "me" : "you" }, now);
+    const free = [...seen().board.rows.join("")].flatMap((ch, i) => (ch === "." ? [i] : []));
+    s = must(s, { type: "placeThreads", guest: result, threads: [{ cell: free[0]!, colour: "A" }] }, now);
+    s = must(s, { type: "placeThreads", guest: loser, threads: [{ cell: free[1]!, colour: "A" }, { cell: free[2]!, colour: "B" }] }, now);
+    s = must(s, { type: "callKnot", guest: result }, now);
+    s = must(s, { type: "giveUp", guest: loser }, now);
+  }
+  return s;
 }

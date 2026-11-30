@@ -1,7 +1,7 @@
 import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveView } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
-import { checkPaths } from "./paths";
+import { checkPaths, checklistFor } from "./paths";
 
 /** What a Weave match holds. Pending Threads aren't here: they live in their placer's client until Place. */
 export interface WeaveState {
@@ -202,18 +202,7 @@ function placeThreads(state: WeaveState, threads: Thread[], guest: GuestId, now:
 }
 
 /** The pairs the Unravelling must join, each with whether it is joined by `paths` yet. */
-function checklistOf(state: WeaveState, paths: WeavePaths): WeaveCheck[] {
-  const checked = checkPaths(state.board, state.threads, paths);
-  const reasons = checked.ok ? {} : checked.reasons;
-  const colours = new Set<string>(state.threads.map((t) => t.colour));
-  for (const ch of state.board.rows.join("")) if (ch !== "." && ch !== "#") colours.add(ch);
-  return [...colours].sort().map((colour) => ({
-    colour,
-    lone: state.threads.filter((t) => t.colour === colour).length === 1,
-    ok: reasons[colour] === undefined,
-    reason: reasons[colour] ?? null,
-  }));
-}
+const checklistOf = (state: WeaveState, paths: WeavePaths): WeaveCheck[] => checklistFor(state.board, state.threads, paths);
 
 /** Instead of placing, the guest on turn claims the board can't be untangled; the guest who just moved must prove otherwise. */
 function callKnot(state: WeaveState, guest: GuestId, now: number): ReturnType<WeaveType["apply"]> {

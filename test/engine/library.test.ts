@@ -78,6 +78,9 @@ describe("library entry checks reject an incomplete match", () => {
   it("fails a match missing its Prelude, Rules card or think times", () => {
     expect(entryProblems(good)).toEqual([]);
     expect(entryProblems({ ...good, prelude: [] })).toContain("Prelude script");
+    const weave = LIBRARY[1]!;
+    expect(entryProblems(weave)).toEqual([]);
+    expect(entryProblems({ ...weave, prelude: weave.prelude.map((b) => ({ seconds: b.seconds, caption: b.caption })) })).toContain("Prelude pictures");
     expect(entryProblems({ ...good, rulesCard: " " })).toContain("Rules card");
     expect(entryProblems({ ...good, workedExample: "" })).toContain("worked example");
     expect(entryProblems({ ...good, thinkSeconds: { first: 0, later: 30 } })).toContain("think times");

@@ -7,7 +7,7 @@ Every match in Two-Faced's one-on-one series. Terms follow `GLOSSARY.md`; the se
 | Match | Match type | Think time (first play / later plays) |
 |---|---|---|
 | The Cipher | Cipher | 90 s / 30 s |
-| The Weave (not yet drawn: it joins the library with its Prelude) | Weave | 2 min / 30 s |
+| The Weave | Weave | 2 min / 30 s |
 
 ## Library-wide rules
 
@@ -92,7 +92,7 @@ Each tile of a guess gets a clue against the secret:
 
 *Take turns placing coloured Threads on a shared board, two at a time, so that every pair can still be joined by its own path. Think the board has tangled beyond repair? Call a Knot.*
 
-Match type **Weave**. Two guests, played in turns, in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie. The Weave is not in the library until its Prelude exists (ticket 09); until then only the engine tests start it.
+Match type **Weave**. Two guests, played in turns, in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie.
 
 ### Boards
 
@@ -133,3 +133,13 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
 ### Think time
 
 - **Think time:** 2 minutes on first play, 30 s on later plays.
+- **Prelude outline:** it plays on the match's real screens, with Ana and Ben, and covers, in order:
+  1. the board and the Threads;
+  2. the goal;
+  3. valid and invalid paths: a crossing, a path through a piece, and one shorter than 6;
+  4. turns: 1 Thread, then 2 of different colours; 3 minutes; a timeout loses the round;
+  5. lone Threads must stay joinable;
+  6. calling a Knot and the Unravelling, including giving up;
+  7. scoring: first to 2 rounds;
+  8. a worked example on The Little Hall: a wall of seven Threads across the middle row splits the hall, Ana calls a Knot, and Ben can't join the two Xs and gives up.
+- **Rules card:** text only. It holds the goal, the path rules, the turn rules (1, then 2 of different colours), the Knot and Unravelling rules, the timings (choose 60 s, turn 3 min, Unravelling 5 min) and first to 2 rounds.

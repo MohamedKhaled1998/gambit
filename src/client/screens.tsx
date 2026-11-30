@@ -179,7 +179,10 @@ function TurnsPhase({ view, now, act }: { view: CipherView; now: number; act: Ac
 const SCENE_CLUES: Partial<Record<PreludeScene, Clue[]>> = { green: ["green"], yellow: ["green", "yellow"], red: ["green", "yellow", "red"] };
 
 /** The Prelude's picture for a scene, drawn with the match's real tiles and boards, played by Ana and Ben. */
-function PreludeScreen({ prelude, scene }: { prelude: PreludeView; scene: PreludeScene | undefined }) {
+function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: PreludeScene | undefined; beat: number }) {
+  const picture = prelude.pictures[beat];
+  // The Weave's Prelude draws the match's real screen from the picture the engine built, for Ana to watch Ben.
+  if (picture) return <div className="prelude-weave" style={{ pointerEvents: "none" }} aria-live="off"><WeaveScreen view={picture} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} /></div>;
   const ex = prelude.example;
   if (!ex) return null;
   const n = prelude.secretLength;
@@ -213,7 +216,7 @@ function IntroPhase({ intro, now, act }: { intro: IntroView; now: number; act: A
   return (
     <>
       <p className="kicker">{intro.step === "prelude" ? "The Prelude" : "Think time"} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
-      {p && current && <><PreludeScreen prelude={p} scene={current.scene} /><p className="caption" role="status">{current.caption}</p></>}
+      {p && current && <><PreludeScreen prelude={p} scene={current.scene} beat={beat!} /><p className="caption" role="status">{current.caption}</p></>}
       {intro.step === "prelude" ? (
         <p><button disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude</button> {intro.ready} of 2 ready</p>
       ) : (

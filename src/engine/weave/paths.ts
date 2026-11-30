@@ -1,4 +1,4 @@
-import type { Thread, WeaveBoard, WeavePaths } from "../../shared/types";
+import type { Thread, WeaveBoard, WeaveCheck, WeavePaths } from "../../shared/types";
 
 /** A path must be at least this many squares long, counting both ends. */
 export const MIN_PATH = 6;
@@ -65,4 +65,18 @@ export function checkPaths(board: WeaveBoard, threads: readonly Thread[], paths:
     void colour;
     return null;
   }
+}
+
+/** The pairs `paths` must join on this board, each with whether it is joined yet and, if not, why. */
+export function checklistFor(board: WeaveBoard, threads: readonly Thread[], paths: WeavePaths): WeaveCheck[] {
+  const checked = checkPaths(board, threads, paths);
+  const reasons = checked.ok ? {} : checked.reasons;
+  const colours = new Set<string>(threads.map((t) => t.colour));
+  for (const ch of board.rows.join("")) if (ch !== "." && ch !== "#") colours.add(ch);
+  return [...colours].sort().map((colour) => ({
+    colour,
+    lone: threads.filter((t) => t.colour === colour).length === 1,
+    ok: reasons[colour] === undefined,
+    reason: reasons[colour] ?? null,
+  }));
 }
