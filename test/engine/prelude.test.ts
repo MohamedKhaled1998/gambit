@@ -96,7 +96,8 @@ describe("The Prelude and think time", () => {
     s = must(s, { type: "submitGuess", guest: "g1", tiles: [..."123456789"] }, 8_000);
     expect(s.phase).toBe("break");
     s = must(s, { type: "tick" }, 38_000);
-    // The next match is The Weave, which this series hasn't taught yet: it has its own Prelude and first-play think time.
-    expect(match(s)).toMatchObject({ name: "The Weave", intro: { step: "prelude" } });
+    // The next match is one this series hasn't taught yet: it has its own Prelude and first-play think time.
+    expect(match(s)).toMatchObject({ intro: { step: "prelude" } });
+    expect(match(s).name).not.toBe("The Cipher");
   });
 });

@@ -16,6 +16,11 @@ function Pattern({ figure }: { figure: QuadrilleFigure }) {
   return <div className="g" aria-hidden="true">{cells}</div>;
 }
 
+/** The five Figures' patterns as small grids, for the Rules card. */
+export function FigurePatterns({ figures }: { figures: QuadrilleFigure[] }) {
+  return <div className="quad-figrow" aria-label="The five Figures">{figures.map((f) => <FigureCard key={f.id} figure={f} />)}</div>;
+}
+
 function FigureCard({ figure, status, drag, ...rest }: { figure: QuadrilleFigure | null; status?: RoutineSlot["status"]; drag?: boolean } & React.HTMLAttributes<HTMLDivElement>) {
   const label = figure ? `${figure.name}${status ? `, ${status === "next" ? "next" : status === "used" ? "used" : ""}` : ""}` : status === "out" ? "sits out" : "face down";
   return (
@@ -86,14 +91,14 @@ function Countdown({ to }: { to: number }) {
 const GLYPH = { crown: "♔", escort: "◆" } as const;
 
 /** The Quadrille's match screen, as the prototype's variant B: your side at the bottom, tap or drag a piece, then Confirm. */
-export function QuadrilleScreen({ view, guests, you, now, act }: { view: QuadrilleView; guests: PublicGuest[]; you: string; now: number; act: Act }) {
+export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = null }: { view: QuadrilleView; guests: PublicGuest[]; you: string; now: number; act: Act; /** A piece shown selected, for the Prelude. */ lit?: string | null }) {
   const foe = guests.find((g) => g.id !== you)!.id;
   const name = (id: string) => guests.find((g) => g.id === id)?.name ?? "";
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(preview);
   const [pending, setPending] = useState<Square | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const mine = view.step === "moves" && view.mover === you;
-  useEffect(() => { setSelected(null); setPending(null); }, [view.mover, view.step, view.pieces.length]);
+  useEffect(() => { setSelected(preview); setPending(null); }, [view.mover, view.step, view.pieces.length]);
 
   // Your own side is at the bottom: when your Throne is on row 0, the board is turned half a circle.
   const turned = view.thrones[you]!.row === 0;

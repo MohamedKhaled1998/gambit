@@ -197,12 +197,12 @@ export const quadrille: QuadrilleType = {
 };
 
 /** A guest's Throne: the square their Crown starts on. The second guest's side is the first's turned half a circle. */
-function throneOf(def: QuadrilleDef, side: 0 | 1): Square {
+export function throneOf(def: QuadrilleDef, side: 0 | 1): Square {
   const crown = def.start.find((p) => p.kind === "crown")!;
   return side === 0 ? { row: crown.row, column: crown.column } : { row: def.rows - 1 - crown.row, column: def.columns - 1 - crown.column };
 }
 
-function startPieces(def: QuadrilleDef, guests: readonly [GuestId, GuestId]): Piece[] {
+export function startPieces(def: QuadrilleDef, guests: readonly [GuestId, GuestId]): Piece[] {
   const pieces: Piece[] = [];
   guests.forEach((owner, side) => {
     def.start.forEach((p, i) => {

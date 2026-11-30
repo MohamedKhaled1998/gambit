@@ -56,6 +56,37 @@ export interface PreludeBeat {
   scene?: PreludeScene;
   /** The Weave's real match screen as it looks during the beat. */
   picture?: WeavePicture;
+  /** The Quadrille's real match screen as it looks during the beat. */
+  quadrille?: QuadrillePicture;
+}
+
+/**
+ * A Quadrille Prelude beat's picture, played by Ana (the first player) and Ben, drawn by the real Quadrille screen.
+ * It names a position: the engine builds the view, replaying the worked example's moves on the real rules.
+ */
+export interface QuadrillePicture {
+  /** The pieces on the board; omitted, both sides stand at their start. */
+  pieces?: { owner: "ana" | "ben"; kind: PieceKind; row: number; column: number }[];
+  /** The worked example's moves played so far (see `QuadrilleDef.example`); omitted, none. */
+  played?: number;
+  /** The worked example's re-order by Ben has been made (after 8 moves). */
+  reordered?: boolean;
+  /** The Routine screen, where Ana sets her order, instead of the board. */
+  routine?: boolean;
+  /** Ana's and Ben's Routines for a position not in the worked example. */
+  ana?: string[];
+  ben?: string[];
+  /** The mover's piece, by its square, lit with the pattern of the mover's next Figure. */
+  light?: { row: number; column: number };
+  /** Ben ran out of time: Ana moves one of Ben's pieces with his Figure. */
+  penalty?: boolean;
+  /** Ana's turn is skipped for want of a legal square. */
+  skipped?: boolean;
+  /** The round ended by the cap or a win. */
+  won?: { winner: "ana" | "ben"; why: "reached-throne" | "took-crown" | "more-pieces" | "nearer-throne" };
+  cycle?: number;
+  /** Rounds won by Ana and Ben. */
+  points?: [number, number];
 }
 
 /** A Weave Prelude beat's picture: a board and what Ana and Ben have done on it, drawn by the real Weave screen. */
@@ -199,6 +230,8 @@ export interface QuadrilleDef extends MatchDef {
   /** The first guest's pieces at the start; the second guest's are these turned half a circle. The Crown's square is its guest's Throne. */
   start: (Square & { kind: PieceKind })[];
   figures: QuadrilleFigure[];
+  /** The Prelude's worked example: each guest's order, Ben's re-order, and the scripted moves by square, Ana first. */
+  example: { ana: string[]; ben: string[]; benReordered: string[]; moves: { guest: "ana" | "ben"; from: [number, number]; to: [number, number] }[] };
   /** A round ends at the end of this many cycles. */
   cycleCap: number;
   /** Rounds a guest must win to win the match. */
@@ -527,6 +560,8 @@ export interface PreludeView {
   secretLength: number;
   /** A Weave Prelude's real screen for each beat, built by the engine so the client holds no path rules; empty for other matches. */
   pictures: WeaveView[];
+  /** A Quadrille Prelude's real screen for each beat, with the piece lit on it; empty for other matches. */
+  quadrilles: { view: QuadrilleView; light: string | null }[];
 }
 
 /** The Prelude or think time before play. `ready` counts the two guests who have skipped or are ready: "1 of 2 ready". */

@@ -148,7 +148,7 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
 
 *Lead a Crown and three Escorts across a small board, moving them with five Figures that you dance in a secret order. Your next Figure is face up, so your rival can read your next move, but not which piece will make it.*
 
-Match type **Quadrille**. Two guests, played in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie. (The Quadrille stays out of the library until its Prelude and Rules card exist.)
+Match type **Quadrille**. Two guests, played in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie.
 
 ### The board and pieces
 
@@ -199,3 +199,16 @@ Routine 2 minutes; move 90 seconds; penalty move 30 seconds. A guest who runs ou
 ### Think time
 
 - **Think time:** 2 minutes on first play, 30 s on later plays.
+- **Prelude outline:** it plays on the match's real screens, with Ana (the first player) and Ben, and covers, in order:
+  1. the board, the Crown and three Escorts, and the thrones;
+  2. the goal: reach the other Throne or take the other Crown;
+  3. the five Figures, one at a time, each pattern lit on the board;
+  4. every Figure jumps;
+  5. legal and illegal moves: your own piece in the way, off the board, a capture and a skipped turn;
+  6. the Routine: a secret order, the next Figure face up, used Figures visible;
+  7. the opening: the coin toss, 5 against 4, the second player re-ordering first, the first player seeing the new Figure;
+  8. 90 s per move and the timeout penalty;
+  9. the cap and its tie-breaks; first to 2 rounds;
+  10. the worked example.
+- **Worked example:** Ana dances Glide, Leap, Turn, Sweep, Gallop and Ben Leap, Sweep, Glide, Turn (his Gallop sits out). Squares are (row, column), row 0 being Ana's back row. Ana's front Escort (1,2)→(2,2); Ben (5,1)→(3,1); Ana (0,1)→(2,1); Ben (5,3)→(4,4); Ana's front Escort (2,2)→(3,2); Ben's front Escort (4,2)→(4,1); Ana (0,3)→(1,4); Ben (3,1)→(4,0). Ben re-orders, and his new first Figure, Leap, threatens Ana's Escort on (3,2); Ana Gallops (3,2)→(4,0), saving it and taking the Escort that just moved. The script is in `src/content/quadrille.ts`, and a test plays every move on the real engine.
+- **Rules card:** text only. It holds the goal, the five Figure patterns (drawn as small grids on the card), the move rules (one piece, every Figure jumps, capture by landing, your own piece blocks), the Routine (5 against 4 in the opening, then 5 each, the next Figure public), the timings (2 min Routine, 90 s move, the penalty), the 6-cycle cap and its tie-breaks, and first to 2 rounds.

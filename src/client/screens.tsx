@@ -6,7 +6,8 @@ import { rejoinLink } from "./connection";
 import { Caption } from "./caption";
 import { useSound } from "./audio";
 import { WeaveScreen } from "./weave";
-import { QuadrilleScreen } from "./quadrille";
+import { FigurePatterns, QuadrilleScreen } from "./quadrille";
+import { FIGURES } from "../content/quadrille";
 
 type Act = (action: ClientAction) => void;
 
@@ -182,6 +183,8 @@ const SCENE_CLUES: Partial<Record<PreludeScene, Clue[]>> = { green: ["green"], y
 /** The Prelude's picture for a scene, drawn with the match's real tiles and boards, played by Ana and Ben. */
 function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: PreludeScene | undefined; beat: number }) {
   const picture = prelude.pictures[beat];
+  const quad = prelude.quadrilles[beat];
+  if (quad) return <div className="prelude-quadrille" style={{ pointerEvents: "none" }} aria-live="off"><QuadrilleScreen view={quad.view} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} lit={quad.light} /></div>;
   // The Weave's Prelude draws the match's real screen from the picture the engine built, for Ana to watch Ben.
   if (picture) return <div className="prelude-weave" style={{ pointerEvents: "none" }} aria-live="off"><WeaveScreen view={picture} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} /></div>;
   const ex = prelude.example;
@@ -231,12 +234,12 @@ function IntroPhase({ intro, now, act }: { intro: IntroView; now: number; act: A
 }
 
 /** The rules button, there all match: opens the Rules card. */
-function RulesButton({ card }: { card: string }) {
+function RulesButton({ card, matchId }: { card: string; matchId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <p><button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close the rules" : "Rules"}</button></p>
-      {open && <section className="rules-card" aria-label="Rules card">{card.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}</section>}
+      {open && <section className="rules-card" aria-label="Rules card">{card.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}{matchId === "the-quadrille" && <FigurePatterns figures={FIGURES} />}</section>}
     </>
   );
 }
@@ -324,7 +327,7 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
             <h1>{view.match.name}</h1>
             <Score view={view} />
             {view.match.intro ? <IntroPhase intro={view.match.intro} now={now} act={act} /> : <MatchScreen view={view} now={now} act={act} />}
-            <RulesButton card={view.match.rulesCard} />
+            <RulesButton card={view.match.rulesCard} matchId={view.match.matchId} />
             <LeaveButton act={act} />
           </>
         ) : view.phase === "break" ? (

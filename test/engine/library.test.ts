@@ -16,7 +16,7 @@ function runToResult(def: MatchDef, seed: number): MatchResult {
   const type = MATCH_TYPES[def.type] as unknown as import("../../src/engine/match-type").MatchType;
   const guests: [GuestId, GuestId] = ["g0", "g1"];
   let { state } = type.start(def, guests, seed, 0);
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 3000; i++) {
     const done = type.result(state);
     if (done) return done;
     const at = type.nextDeadline(state);

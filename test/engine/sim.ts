@@ -7,8 +7,8 @@ export function must(state: GameState, action: Action, now = 0): GameState {
   return r.state;
 }
 
-/** The seed whose series draws The Cipher first and The Weave second. */
-export const CIPHER_FIRST_SEED = 2;
+/** The seed whose series draws The Cipher first, then The Weave, then The Quadrille. */
+export const CIPHER_FIRST_SEED = 4;
 
 /** A Foyer with `n` guests joined (the game takes two; more are for rejecting). By default its series opens on The Cipher. */
 export function foyerWith(n: number, seed = CIPHER_FIRST_SEED): GameState {
@@ -38,11 +38,13 @@ export function intoPlay(state: GameState, now: number): GameState {
  * Plays the running match to the end with scripted guests, whichever match it is, and returns the state at `now`.
  * A Cipher match: both submit their secrets, then the winner guesses the opponent's secret and the other guesses
  * wrong; a tie is both guessing right. A Weave match: the winner always goes first and calls a Knot after the
- * other's move, which the other gives up, in both rounds. A Weave match can't tie.
+ * other's move, which the other gives up, in both rounds. A Quadrille match ends as its rounds do at 2 round wins
+ * (the rounds themselves are tested in quadrille.test.ts). Weave and Quadrille matches can't tie.
  */
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
-  return s.match!.def.type === "weave" ? playWeave(s, result, now) : playCipher(s, result, now);
+  const type = s.match!.def.type;
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -68,4 +70,18 @@ function playWeave(state: GameState, result: "g0" | "g1" | "tie", now: number): 
     s = must(s, { type: "giveUp", guest: loser }, now);
   }
   return s;
+}
+
+/** The Quadrille's rounds are played in quadrille.test.ts; here the match is set to the state two round wins leave, and the clock settles it. */
+function playQuadrille(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  if (result === "tie") throw new Error("a Quadrille match can't tie");
+  const m = structuredClone(state.match!);
+  const q = m.state as { step: string; points: Record<string, number>; outcome: unknown; mover: string | null; deadline: number | null; clockEnds: number | null };
+  q.step = "done";
+  q.points[result] = 2;
+  q.outcome = { winner: result };
+  q.mover = null;
+  q.deadline = null;
+  q.clockEnds = null;
+  return must({ ...state, match: m }, { type: "tick" }, now);
 }

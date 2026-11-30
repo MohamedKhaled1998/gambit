@@ -123,7 +123,7 @@ describe("The Host ending the game early", () => {
 });
 
 /** A seed whose series opens on The Cipher, then draws The Weave, whose first round the clock gives to g0. */
-const REPLAY_SEED = 2;
+const REPLAY_SEED = 13;
 
 describe("Replaying a series", () => {
   it("from its seed and logged actions gives the same end state", () => {

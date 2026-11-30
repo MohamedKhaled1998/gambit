@@ -18,7 +18,7 @@ const weaveSeed = () => {
 
 describe("The Weave in the library", () => {
   it("is drawn by a series, and passes the library entry checks", () => {
-    expect(LIBRARY.map((m) => m.name)).toEqual(["The Cipher", "The Weave"]);
+    expect(LIBRARY.map((m) => m.name)).toEqual(["The Cipher", "The Weave", "The Quadrille"]);
     expect(entryProblems(THE_WEAVE)).toEqual([]);
   });
 
@@ -36,7 +36,8 @@ describe("The Weave in the library", () => {
 
   it("draws The Weave first for some seeds and The Cipher first for others", () => {
     const names = new Set([...Array(40).keys()].map((i) => firstName(started(i + 1))));
-    expect([...names].sort()).toEqual(["The Cipher", "The Weave"]);
+    expect(names).toContain("The Cipher");
+    expect(names).toContain("The Weave");
   });
 });
 

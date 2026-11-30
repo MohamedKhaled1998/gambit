@@ -158,7 +158,7 @@ describe("The Cipher's turns", () => {
 
   it("is won by the only guest to guess exactly, and the end screen shows the result, both secrets and every row", () => {
     // The series opens on The Weave, which g0 wins, so this Cipher match decides the series.
-    const first = playMatch(intoPlay(must(foyerWith(2, 1), { type: "start", guest: "g0" }, startedAt), startedAt), "g0", 2_000);
+    const first = playMatch(intoPlay(must(foyerWith(2, 12), { type: "start", guest: "g0" }, startedAt), startedAt), "g0", 2_000);
     expect(first.series!.next!.name).toBe("The Cipher");
     let s = intoPlay(must(first, { type: "tick" }, nextDeadline(first)!), 39_000);
     s = must(s, { type: "submitSecret", guest: "g0", tiles: A }, 40_000);

@@ -10,6 +10,7 @@ import {
   type ApplyResult,
   type CipherDef,
   type WeaveDef,
+  type QuadrilleDef,
   type CipherView,
   type WeaveView,
   type QuadrilleView,
@@ -25,6 +26,7 @@ import { drawMask } from "./masks";
 import { MATCH_TYPES, type MatchType } from "./match-type";
 import { drawInt } from "./random";
 import { narratorView } from "./narrate";
+import { preludeQuadrilleView } from "./quadrille/prelude";
 import { preludeWeaveView } from "./weave/prelude";
 
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
@@ -315,6 +317,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
   const at = intro.step === "prelude" ? intro.startedAt : intro.replayAt;
   const cipher = def.type === "cipher" ? (def as CipherDef) : null;
   const weave = def.type === "weave" ? (def as WeaveDef) : null;
+  const quad = def.type === "quadrille" ? (def as QuadrilleDef) : null;
   const tiles = (s: string) => [...s];
   return {
     step: intro.step,
@@ -338,6 +341,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
             tiles: cipher ? [...cipher.tiles] : [],
             secretLength: cipher?.secretLength ?? 0,
             pictures: weave ? def.prelude.map((b) => preludeWeaveView(weave, b.picture)) : [],
+            quadrilles: quad ? def.prelude.map((b) => preludeQuadrilleView(quad, b.quadrille)) : [],
           },
   };
 }
