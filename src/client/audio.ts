@@ -16,6 +16,20 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
+/** A one-second silent WAV (8 kHz, 8-bit mono, every sample at the midpoint), as an object URL. */
+function silentClipUrl(): string {
+  const samples = 8000;
+  const bytes = new Uint8Array(44 + samples);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, s: string) => { for (let i = 0; i < s.length; i++) bytes[at + i] = s.charCodeAt(i); };
+  text(0, "RIFF"); view.setUint32(4, 36 + samples, true); text(8, "WAVE");
+  text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, samples, true); view.setUint32(28, samples, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
+  text(36, "data"); view.setUint32(40, samples, true);
+  bytes.fill(128, 44);
+  return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+}
+
 /** Unlocks audio on the first tap, and keeps playing with the iOS silent switch on. */
 export function unlockOnFirstTap(): void {
   const unlock = () => {
@@ -28,7 +42,8 @@ export function unlockOnFirstTap(): void {
     void ctx.resume();
     notify();
     // A silent media element moves iOS from the ringer channel to the media channel, which the silent switch spares.
-    const silent = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
+    // It must hold real samples: a looped clip of zero length restarts endlessly and freezes the page in Chrome.
+    const silent = new Audio(silentClipUrl());
     silent.loop = true;
     void silent.play().catch(() => {});
     for (const e of ["pointerdown", "keydown"]) window.removeEventListener(e, unlock, true);
@@ -125,39 +140,71 @@ export function playCue(cue: CueId, role: SoundRole): void {
   });
 }
 
-let music: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
-/** Temporary music: eight seconds of a slow chord pad, looped between its loop points. */
-function padBuffer(c: AudioContext): AudioBuffer {
-  const seconds = 8;
-  const buf = c.createBuffer(1, c.sampleRate * seconds, c.sampleRate);
-  const data = buf.getChannelData(0);
-  const chord = [196, 233.1, 293.7, 392];
-  for (let i = 0; i < data.length; i++) {
-    const t = i / c.sampleRate;
-    // Whole cycles per loop so the loop point is seamless.
-    data[i] = chord.reduce((sum, hz) => sum + Math.sin(2 * Math.PI * Math.round(hz * seconds) / seconds * t), 0) * 0.04;
+let music: { sources: OscillatorNode[]; gain: GainNode } | null = null;
+/**
+ * Temporary music: a soft pad of live sine voices that drifts from G minor to E-flat major and back every sixteen
+ * seconds, each voice swelling at its own slow rate. Nothing is computed up front, so starting it never stalls the
+ * page. Quiet on purpose: it sits under talk.
+ */
+function buildPad(c: AudioContext, out: AudioNode): OscillatorNode[] {
+  const minor = [196, 233.08, 293.66];
+  const major = [155.56, 196, 233.08];
+  const cycle = 16;
+  const sources: OscillatorNode[] = [];
+  const osc = (hz: number) => { const o = c.createOscillator(); o.frequency.value = hz; sources.push(o); return o; };
+  const gain = (value: number) => { const g = c.createGain(); g.gain.value = value; return g; };
+  // One slow wave fades the minor voices out as the major voices fade in, and back.
+  const drift = osc(1 / cycle);
+  for (let v = 0; v < 3; v++) {
+    const voice = gain(0.6 * 0.03);
+    osc((v + 1) / cycle).connect(gain(0.4 * 0.03)).connect(voice.gain);
+    const toMinor = gain(0.5);
+    const toMajor = gain(0.5);
+    drift.connect(gain(0.5)).connect(toMinor.gain);
+    drift.connect(gain(-0.5)).connect(toMajor.gain);
+    osc(minor[v]!).connect(toMinor).connect(voice);
+    osc(major[v]!).connect(toMajor).connect(voice);
+    voice.connect(out);
   }
-  return buf;
+  return sources;
+}
+
+const MUSIC_KEY = "two-faced-music";
+let musicOff = (() => { try { return localStorage.getItem(MUSIC_KEY) === "off"; } catch { return false; } })();
+const musicListeners = new Set<() => void>();
+/** This phone's music switch, remembered across games; narration and cues are unaffected. */
+export function useMusicOff(): [boolean, (off: boolean) => void] {
+  const [off, setOff] = useState(musicOff);
+  useEffect(() => {
+    const update = () => setOff(musicOff);
+    musicListeners.add(update);
+    return () => { musicListeners.delete(update); };
+  }, []);
+  return [off, (next: boolean) => {
+    musicOff = next;
+    try { localStorage.setItem(MUSIC_KEY, next ? "off" : "on"); } catch { /* private mode: remembered for this page only */ }
+    musicListeners.forEach((f) => f());
+  }];
 }
 export function startMusic(): void {
   awake();
   if (!ctx || !master || music) return;
-  const src = ctx.createBufferSource();
-  src.buffer = padBuffer(ctx);
-  src.loop = true;
-  src.loopStart = 0;
-  src.loopEnd = src.buffer.duration;
   const gain = ctx.createGain();
-  gain.gain.value = 0.6;
-  src.connect(gain).connect(master);
-  src.start();
-  music = { src, gain };
+  // Fades in rather than starting at full level.
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 2);
+  gain.connect(master);
+  const sources = buildPad(ctx, gain);
+  for (const s of sources) s.start();
+  music = { sources, gain };
 }
 export function stopMusic(): void {
   if (!music || !ctx) return;
-  const { src, gain } = music;
+  const { sources, gain } = music;
+  gain.gain.cancelScheduledValues(ctx.currentTime);
+  gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
   gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3);
-  src.stop(ctx.currentTime + 0.35);
+  for (const s of sources) s.stop(ctx.currentTime + 0.35);
   music = null;
 }
 
@@ -205,7 +252,8 @@ export function useSound(view: GuestView, now: number): string | null {
   }, [notice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Music while the party plays; never on an In-person guest's phone. Retries once audio is unlocked or resumed.
-  const quiet = view.phase === "unmasking";
+  const [off] = useMusicOff();
+  const quiet = view.phase === "unmasking" || off;
   const playing = view.phase !== "foyer" && view.phase !== "ended";
   useEffect(() => {
     if (playing && musicAudible(role) && !quiet && running) startMusic();

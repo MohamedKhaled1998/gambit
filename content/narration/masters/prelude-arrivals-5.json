@@ -1,0 +1,13 @@
+{
+  "id": "prelude-arrivals-5",
+  "script": "Questions vary: who came first, who came after, how many came before. Favours buy extra points, five each.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "d194bf60"
+}

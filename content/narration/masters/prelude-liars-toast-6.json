@@ -1,0 +1,13 @@
+{
+  "id": "prelude-liars-toast-6",
+  "script": "Ben told the truth, holding 7, so he scores his claim, 6, and 5 extra for the call against him.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "df43aafa"
+}

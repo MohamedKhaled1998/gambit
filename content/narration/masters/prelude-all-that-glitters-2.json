@@ -1,0 +1,13 @@
+{
+  "id": "prelude-all-that-glitters-2",
+  "script": "Seven were gold: five gold foxes and two gold owls. How many gold foxes? Choices 4, 5, 6 and 7.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "becb4e08"
+}

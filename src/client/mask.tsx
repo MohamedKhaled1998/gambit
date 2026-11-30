@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { COLOURS, type Colour, type Mask } from "../shared/types";
 
 export const PALETTE: Record<Colour, string> = {
@@ -57,7 +58,7 @@ function Trim({ trim }: { trim: NonNullable<Mask["trim"]> }) {
 }
 
 /** A mask drawn from its traits, at avatar (20px) up to play (48px+) sizes. */
-export function MaskIcon({ mask, size = 40, className }: { mask: Mask; size?: number; className?: string }) {
+function MaskIconUnmemoized({ mask, size = 40, className }: { mask: Mask; size?: number; className?: string }) {
   const fill = PALETTE[mask.colour];
   const ink = INK;
   const hatch = `hatch-${mask.colour}`;
@@ -85,3 +86,5 @@ export function ColourStrip() {
     </ul>
   );
 }
+
+export const MaskIcon = memo(MaskIconUnmemoized);

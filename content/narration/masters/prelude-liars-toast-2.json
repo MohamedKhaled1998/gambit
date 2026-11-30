@@ -1,0 +1,13 @@
+{
+  "id": "prelude-liars-toast-2",
+  "script": "Everyone toasts a claim of their card's value. Ana claims 8. Ben claims 6. Cy claims 3.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "5ca97596"
+}

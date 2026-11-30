@@ -1,6 +1,8 @@
 :root { --ink: #12121a; --plum: #1f1426; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; }
-body { margin: 0; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 100vh;
-  background-image: radial-gradient(circle at 100% 0, rgba(201,162,74,.22), transparent 38%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .94 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); background-attachment: fixed; }
+body { margin: 0; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 100vh; }
+/* The gold glow and paper grain sit on their own fixed layer, painted once: a fixed body background repaints the whole screen on every scroll and every tick. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
+  background-image: radial-gradient(circle at 100% 0, rgba(201,162,74,.22), transparent 38%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .94 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 /* The antique-gold hairline frame. */
 body::after { content: ""; position: fixed; inset: 6px; border: 1px solid var(--leaf); pointer-events: none; z-index: 5; opacity: .7; }
 main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
@@ -8,14 +10,14 @@ h1, h2, h3 { font-family: "Bodoni Moda", serif; font-weight: 500; }
 h1 em, h2 em, .kicker { font-style: italic; }
 .salon { transition: background-color 2.4s var(--ease); }
 button { transition: background-color .6s var(--ease); }
-.stage, .candle, .talk { transition: filter 1.2s var(--ease), opacity 1.2s var(--ease), background-color .6s var(--ease); }
+.stage, .candle, .talk { transition: opacity 1.2s var(--ease), background-color .6s var(--ease); }
 input, button { font: inherit; padding: .6rem .8rem; margin: .25rem 0; border: 1px solid var(--leaf); background: transparent; color: var(--paper); }
 button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
 ul { list-style: none; padding: 0; } li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
 .error { color: var(--paper); font-style: italic; }
 .rail { display: flex; gap: .5rem; padding: 0; margin: 0 0 1rem; } .rail li { flex: 1; border: 0; border-bottom: 3px solid #ffffff22; padding: .3rem 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
 .rail .here { border-color: var(--leaf); opacity: 1; } .rail .done { border-color: var(--paper); }
-.candle { display: flex; align-items: flex-end; gap: .5rem; } .wax { width: 1rem; height: 3rem; background: #ffffff18; display: flex; align-items: flex-end; } .wax div { width: 100%; background: var(--leaf); box-shadow: 0 0 .8rem rgba(201,162,74,.7); transition: height .2s linear; }
+.candle { display: flex; align-items: flex-end; gap: .5rem; } .wax { width: 1rem; height: 3rem; background: #ffffff18; display: flex; align-items: flex-end; } .wax div { width: 100%; height: 100%; background: var(--leaf); box-shadow: 0 0 .8rem rgba(201,162,74,.7); transform-origin: bottom; transition: transform .25s linear; will-change: transform; }
 .prompt { font-size: 2.2rem; text-align: center; } .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .choices button { font-size: 1.4rem; padding: 1rem; }
 .choices .picked { background: #c9a24a44; } .choices .right { background: #efe6d255; } .choices .wrong { background: #ffffff10; text-decoration: line-through; }
 .ranking { padding: 0; } .ranking li { counter-increment: none; } .ranking .me { color: var(--leaf); }
@@ -62,7 +64,7 @@ ul { list-style: none; padding: 0; } li { display: flex; align-items: center; ga
 .candle::before { content: ""; position: absolute; inset: -1.5rem -1.5rem auto auto; width: 6rem; height: 6rem; background: radial-gradient(circle, rgba(201,162,74,.35), transparent 70%); pointer-events: none; }
 
 /* Tension is light: the stage closes to a soft spotlight over 2.4s; the guests involved stay lit. */
-.salon::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 2.4s var(--ease);
+.salon::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 2.4s var(--ease); will-change: opacity;
   background: radial-gradient(ellipse 60% 40% at 50% 45%, transparent 0, rgba(8,8,14,.78) 75%); }
 .salon.dim::before { opacity: 1; }
 .lit { position: relative; z-index: 2; }
@@ -70,7 +72,6 @@ ul { list-style: none; padding: 0; } li { display: flex; align-items: center; ga
 .salon.plum::before { background: radial-gradient(ellipse 80% 60% at 50% 45%, transparent 0, rgba(31,20,38,.5) 80%); opacity: 1; }
 .salon.plum.dim::before { background: radial-gradient(ellipse 60% 40% at 50% 45%, transparent 0, rgba(20,8,28,.85) 75%); }
 .salon.plum .talk { background: #2a1c34; }
-.salon.dim main.stage-main { transition: filter 2.4s var(--ease); }
 @media (max-width: 899px) { .salon.dim .talk { display: none; } }
 
 /* The unmasking: the mask floats up and fades, then the name is written in. */
@@ -78,8 +79,9 @@ ul { list-style: none; padding: 0; } li { display: flex; align-items: center; ga
 .written { display: inline-block; font-family: "Bodoni Moda", serif; font-style: italic; clip-path: inset(0 100% 0 0); animation: write-in 1.2s steps(14, end) 1.6s forwards; }
 @keyframes float-off { from { transform: translateY(0); opacity: 1; filter: blur(0); } to { transform: translateY(-1.6rem); opacity: 0; filter: blur(3px); } }
 @keyframes write-in { to { clip-path: inset(0 0 0 0); } }
-@keyframes blur-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
-main > h1, main > h2 { animation: blur-in 1s var(--ease); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
+main > h1 { animation: rise-in .6s var(--ease); }
 .kicker { font-family: "Bodoni Moda", serif; font-style: italic; color: var(--leaf); margin: 0 0 -.5rem; letter-spacing: .04em; }
-@media (prefers-reduced-motion: reduce) { .float-off, .written, main > h1, main > h2 { animation: none; } .written { clip-path: none; } .float-off { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .float-off, .written, main > h1 { animation: none; } .written { clip-path: none; } .float-off { opacity: 0; } }
 @media (max-width: 480px) { main { padding: 1.5rem .75rem; } .prompt { font-size: 1.6rem; } .candle { top: 3rem; } }
+.music-switch { font-size: .75rem; padding: .25rem .6rem; margin: 0 0 .5rem; opacity: .8; }

@@ -1,0 +1,13 @@
+{
+  "id": "line-unmasking-first",
+  "script": "You are unmasked. Your mask floats off and your favours go with it, but you are not out. Take a seat on the Balcony: you can play along with every match, call who goes next, and sit on the Jury at the end. Everyone here is rooting for somebody.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "57dbc0fb"
+}

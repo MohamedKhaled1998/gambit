@@ -1,0 +1,13 @@
+{
+  "id": "prelude-gilded-auction-2",
+  "script": "Everyone bids in secret, from nothing up to all they hold. The highest bid pays what it bid.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "e2ea62cf"
+}

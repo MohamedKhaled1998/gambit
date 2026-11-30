@@ -1,0 +1,13 @@
+{
+  "id": "prelude-gilded-auction-4",
+  "script": "The reveal names every bid. Ben pays 18 and gains 30: 50 points become 62.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "e32f0d7d"
+}

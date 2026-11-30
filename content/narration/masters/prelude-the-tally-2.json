@@ -1,0 +1,13 @@
+{
+  "id": "prelude-the-tally-2",
+  "script": "Tap the right one before the music stops. Ana taps 204 in 4.1 seconds.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "47cc35f0"
+}

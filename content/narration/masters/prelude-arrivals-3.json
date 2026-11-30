@@ -1,0 +1,13 @@
+{
+  "id": "prelude-arrivals-3",
+  "script": "Ben taps the cat. Ana taps the owl.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "e8ede15a"
+}

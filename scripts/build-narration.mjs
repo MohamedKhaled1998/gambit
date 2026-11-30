@@ -18,7 +18,8 @@ const out = join(tmpdir(), `narration-script-${process.pid}.mjs`);
 buildSync({ entryPoints: ["src/content/narration-script.ts"], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "silent" });
 const { narrationScript, manifestFor, planBuild, NARRATION_SETTINGS } = await import(pathToFileURL(out).href);
 
-const voiceId = process.env.FISH_VOICE_ID ?? "master-computer";
+// Fish Audio's "Master Computer" voice; the masters were spoken with it, so a run without FISH_VOICE_ID keeps them.
+const voiceId = process.env.FISH_VOICE_ID ?? "a1ea901332e5423e99ac5057a251e848";
 const path = (id, ext) => (ext === "wav" || ext === "json" ? join(masters, `${id}.${ext}`) : join(served, `${id}.${ext}`));
 const onDisk = (id) => ({
   manifest: existsSync(path(id, "json")) ? JSON.parse(readFileSync(path(id, "json"), "utf8")) : null,

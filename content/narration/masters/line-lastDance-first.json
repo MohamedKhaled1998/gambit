@@ -1,0 +1,13 @@
+{
+  "id": "line-lastDance-first",
+  "script": "The Last Dance. Two masks remain. They play one match head to head; the winner then faces the Table, and the Balcony votes. The loser takes the crown only with two-thirds of the Jury. Speak well, and choose carefully who you wound.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "6e413b52"
+}

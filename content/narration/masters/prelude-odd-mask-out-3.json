@@ -1,0 +1,13 @@
+{
+  "id": "prelude-odd-mask-out-3",
+  "script": "Cy taps the red fox. Ana taps the gold owl.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "d0f508fb"
+}

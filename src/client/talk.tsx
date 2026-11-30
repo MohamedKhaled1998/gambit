@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { MAX_MESSAGE_LENGTH, type ChatId, type ChatMessage, type GuestView } from "../shared/types";
 import { MaskIcon } from "./mask";
 
@@ -103,7 +103,7 @@ function ChatPane({ view, id, link, canPost }: { view: Seen; id: ChatId; link: T
 }
 
 /** The Talk sheet (under the stage on a phone, a column beside it on a desktop): the Table and Rooms, who's talking, and the cover. */
-export function Talk({ view, link, cover }: { view: Seen; link: TalkLink; cover(): void }) {
+function TalkUnmemoized({ view, link, cover }: { view: Seen; link: TalkLink; cover(): void }) {
   const [current, setCurrent] = useState<ChatId | null>(null);
   const [sheet, setSheet] = useState(false);
   const chats = myChats(view);
@@ -141,3 +141,6 @@ export function Talk({ view, link, cover }: { view: Seen; link: TalkLink; cover(
     </aside>
   );
 }
+
+/** The talk column never reads the clock, so the candle's ticks don't redraw it. */
+export const Talk = memo(TalkUnmemoized);

@@ -1,19 +1,22 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { MINGLE_MS, SENT_DOWN_MS, UNMASKING_MS, type ClientAction, type GuestView, type StepView, type AlongView, type Announcement, type PreludeView, type AuctionView, type BluffView, type PredictionsView, type PredictionsReveal, type PublicGuest, type RankingEntry } from "../shared/types";
 import { ColourStrip, MaskIcon, maskLabel } from "./mask";
 import { rejoinLink } from "./connection";
 import { Caption, PreludeSection } from "./prelude";
-import { useSound } from "./audio";
+import { useMusicOff, useSound } from "./audio";
 import { isTense } from "../shared/tense";
 import { Talk, type TalkLink } from "./talk";
 
 type Act = (action: ClientAction) => void;
 
+/** "1 favour", "3 favours". */
+const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 /** Server time now, from this phone's clock and the offset measured at connect. */
 function useServerNow(offset: number): number {
   const [now, setNow] = useState(() => Date.now() + offset);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now() + offset), 200);
+    const t = setInterval(() => setNow(Date.now() + offset), 250);
     return () => clearInterval(t);
   }, [offset]);
   return now;
@@ -38,13 +41,13 @@ function Candle({ deadline, length, now }: { deadline: number; length: number; n
   const left = Math.max(0, deadline - now);
   return (
     <div className="candle" aria-label={`${Math.ceil(left / 1000)} seconds left`}>
-      <div className="wax"><div style={{ height: `${Math.min(100, (left / length) * 100)}%` }} /></div>
+      <div className="wax"><div style={{ transform: `scaleY(${Math.min(1, left / length)})` }} /></div>
       <span>{Math.ceil(left / 1000)}s</span>
     </div>
   );
 }
 
-function Ranking({ ranking, guests, you }: { ranking: RankingEntry[]; guests: PublicGuest[]; you: string }) {
+function RankingUnmemoized({ ranking, guests, you }: { ranking: RankingEntry[]; guests: PublicGuest[]; you: string }) {
   return (
     <ol className="ranking">
       {ranking.map((r, i) => {
@@ -79,7 +82,7 @@ function StepPanel({ step, favours, buyRate, now, act }: { step: StepView; favou
   const [spend, setSpend] = useState(1);
   return (
     <>
-      <p>Step {step.index + 1} of {step.total} · you hold {favours} favours</p>
+      <p>Step {step.index + 1} of {step.total} · you hold {count(favours, "favour")}</p>
       <Candle deadline={step.stage === "reveal" ? step.deadline : step.stage === "study" ? step.deadline : step.answerDeadline} length={step.stage === "study" ? step.deadline - step.startedAt : step.stage === "answer" ? step.answerDeadline - step.answerStartedAt : 3000} now={now} />
       <div className={step.lightsOut ? "stage lights-out" : "stage"}>
       {step.study ? (
@@ -117,7 +120,7 @@ function BidPanel({ auction, guests, you, favours, buyRate, now, act }: { auctio
   const name = (id: string) => guests.find((g) => g.id === id)!.name;
   return (
     <>
-      <p>Lot {auction.index + 1} of {auction.total} · you hold {auction.points} points and {favours} favours</p>
+      <p>Lot {auction.index + 1} of {auction.total} · you hold {count(auction.points, "point")} and {count(favours, "favour")}</p>
       <Candle deadline={auction.deadline} length={auction.stage === "bid" ? auction.bidDeadline - auction.startedAt : 5000} now={now} />
       <p className="prompt">A lot worth {auction.lot} points</p>
       {auction.stage === "bid" ? (
@@ -156,7 +159,7 @@ function ToastPanel({ bluff, guests, you, favours, buyRate, now, act }: { bluff:
   const r = bluff.reveal;
   return (
     <>
-      <p>Toast {bluff.index + 1} of {bluff.total} · you hold {favours} favours</p>
+      <p>Toast {bluff.index + 1} of {bluff.total} · you hold {count(favours, "favour")}</p>
       <Candle deadline={bluff.deadline} length={length} now={now} />
       <p className="prompt">Your card: {bluff.yourCard}</p>
       {bluff.stage === "claim" &&
@@ -247,7 +250,7 @@ function Name({ guests, id }: { guests: PublicGuest[]; id: string }) {
   return <>{g.unmasked ? <span className="maskless" aria-label="unmasked" /> : <MaskIcon mask={g.mask} />}<span style={{ flex: 1 }}>{g.name}</span></>;
 }
 
-function FavourList({ view, favours }: { view: { guests: PublicGuest[] }; favours: Record<string, number> }) {
+function FavourListUnmemoized({ view, favours }: { view: { guests: PublicGuest[] }; favours: Record<string, number> }) {
   return (
     <ul>
       {view.guests.filter((g) => g.id in favours).sort((a, b) => favours[b.id]! - favours[a.id]!).map((g) => (
@@ -258,7 +261,7 @@ function FavourList({ view, favours }: { view: { guests: PublicGuest[] }; favour
 }
 
 /** The Salon's gift screen: standings as the Mingle began, a gift form, and a visual-only note of gifts given or received. */
-function GiftScreen({ view, act }: { view: Extract<GuestView, { phase: "mingle" }>; act: Act }) {
+function GiftScreenUnmemoized({ view, act }: { view: Extract<GuestView, { phase: "mingle" }>; act: Act }) {
   const others = view.guests.filter((g) => g.id !== view.you && g.id in view.standings);
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState(1);
@@ -282,7 +285,7 @@ function GiftScreen({ view, act }: { view: Extract<GuestView, { phase: "mingle" 
       )}
       {view.gifts.map((g, i) => (
         <p key={i} className="gift-cue" role="status">
-          {g.from === view.you ? `You gave ${g.favours} favours to ${nameOf(g.to)}.` : `${nameOf(g.from)} gave you ${g.favours} favours.`}
+          {g.from === view.you ? `You gave ${count(g.favours, "favour")} to ${nameOf(g.to)}.` : `${nameOf(g.from)} gave you ${count(g.favours, "favour")}.`}
         </p>
       ))}
     </>
@@ -349,7 +352,7 @@ function PredictionPanel({ predictions, guests, you, act }: { predictions: Predi
   );
 }
 
-function PredictionReveal({ reveal, guests }: { reveal: PredictionsReveal; guests: PublicGuest[] }) {
+function PredictionRevealUnmemoized({ reveal, guests }: { reveal: PredictionsReveal; guests: PublicGuest[] }) {
   const name = (id: string) => guests.find((g) => g.id === id)?.name ?? "?";
   return (
     <>
@@ -368,7 +371,7 @@ function PredictionReveal({ reveal, guests }: { reveal: PredictionsReveal; guest
 }
 
 /** Who is at the party: "left the party" and "disconnected" markers, the leave button and, for the Host, their powers. */
-function Party({ view, code, links, act }: { view: Exclude<GuestView, { phase: "foyer" }>; code: string; links: Record<string, string>; act: Act }) {
+function PartyUnmemoized({ view, code, links, act }: { view: Exclude<GuestView, { phase: "foyer" }>; code: string; links: Record<string, string>; act: Act }) {
   const me = view.guests.find((g) => g.id === view.you)!;
   const host = view.you === view.host;
   const over = view.phase === "ended" || (view.phase === "lastDance" && (view.stage === "ended" || view.stage === "deleted"));
@@ -413,8 +416,14 @@ export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
   );
 }
 
+/** This phone's music switch: narration, captions and cues carry on either way. */
+function MusicSwitch() {
+  const [off, setOff] = useMusicOff();
+  return <button className="music-switch" aria-pressed={!off} onClick={() => setOff(!off)}>{off ? "Music off" : "Music on"}</button>;
+}
+
 /** An unmasked guest: the mask floats up and fades, then the name is written in. */
-function Unmasked({ guests, id }: { guests: PublicGuest[]; id: string }) {
+function UnmaskedUnmemoized({ guests, id }: { guests: PublicGuest[]; id: string }) {
   const g = guests.find((x) => x.id === id)!;
   return <><MaskIcon mask={g.mask} className="float-off" /><span className="written">{g.name}</span></>;
 }
@@ -427,6 +436,7 @@ export function Game({ view, offset, act, error, talk, cover, code, links }: { v
     <div className={`salon${dim ? " dim" : ""}${view.phase === "cellar" ? " plum" : ""}`}>
     <main className="stage-main">
       {view.phase !== "lastDance" && view.phase !== "ended" && <PhaseRail phase={view.phase} />}
+      {view.phase !== "ended" && <MusicSwitch />}
       <Caption narrator={view.narrator} overtureUntil={view.phase === "mingle" ? view.overtureUntil : null} now={now} />
       {notice && <p className="notice" role="status">{notice}</p>}
       {view.phase === "mingle" && (
@@ -434,7 +444,7 @@ export function Game({ view, offset, act, error, talk, cover, code, links }: { v
           <p className="kicker">The Mingle</p>
           <h1>The Mingle</h1>
           <Candle deadline={view.deadline} length={MINGLE_MS} now={now} />
-          <p>You hold <strong>{view.favours}</strong> favours.</p>
+          <p>You hold <strong>{view.favours}</strong> {view.favours === 1 ? "favour" : "favours"}.</p>
           <GiftScreen view={view} act={act} />
           <h2>Tonight's Dance: {view.announcement.name}</h2>
           <Teaching announcement={view.announcement} view={view} now={now} act={act} cardOpen />
@@ -515,3 +525,11 @@ export function Game({ view, offset, act, error, talk, cover, code, links }: { v
     </div>
   );
 }
+
+// Parts that never read the clock: memoised so the candle's ticks don't redraw them.
+const Ranking = memo(RankingUnmemoized);
+const FavourList = memo(FavourListUnmemoized);
+const GiftScreen = memo(GiftScreenUnmemoized);
+const Party = memo(PartyUnmemoized);
+const PredictionReveal = memo(PredictionRevealUnmemoized);
+const Unmasked = memo(UnmaskedUnmemoized);

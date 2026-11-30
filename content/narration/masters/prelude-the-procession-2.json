@@ -1,0 +1,13 @@
+{
+  "id": "prelude-the-procession-2",
+  "script": "Who comes next? Each gap doubles: plus 2, plus 4, plus 8.",
+  "model": "s1",
+  "voice": "Master Computer",
+  "voiceId": "a1ea901332e5423e99ac5057a251e848",
+  "settings": {
+    "style": "Drama 3",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "06bd52c3"
+}
