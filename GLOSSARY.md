@@ -105,7 +105,7 @@ _Avoid_: Hint, feedback, result
 ## The Weave
 
 **Round**:
-One game inside a match of The Weave, played on its own board; the first guest to win two rounds wins the match. A round is never a Cipher turn and never a whole match.
+One game inside a match of The Weave or The Quadrille (a Weave round is played on its own board); the first guest to win two rounds wins the match. A round is never a Cipher turn and never a whole match.
 _Avoid_: Game, hand, leg, set
 
 **Thread**:
@@ -123,3 +123,29 @@ _Avoid_: Tangle, challenge, accusation
 **Unravelling**:
 The 5 minutes a guest gets to answer a Knot by drawing a valid path for every pair; joining them all wins the round, giving up or running out of time loses it to the caller.
 _Avoid_: Proof, solve, defence
+
+## The Quadrille
+
+**Crown**:
+The one piece of a guest's four that decides a round: it reaching the other guest's Throne, or being taken, ends the round. Each guest leads one.
+_Avoid_: King, leader, queen
+
+**Escort**:
+One of a guest's three other pieces, which guard the Crown and take the other guest's pieces. An Escort on a Throne does nothing.
+_Avoid_: Pawn, guard, soldier, minion
+
+**Throne**:
+The square a Crown starts on, the middle of its guest's back row; a Crown landing on the other guest's Throne, empty or occupied, wins the round.
+_Avoid_: Goal, home, base, castle
+
+**Figure**:
+One of the five moves every guest has (Glide, Turn, Leap, Sweep and Gallop), each shown on a card with its pattern; a Figure jumps, so pieces in between never block it. A guest plays each Figure once per Routine.
+_Avoid_: Card, move (a move is a piece going to a square), power, spell
+
+**Routine**:
+The secret order of a guest's five Figures; they set it before the first move and re-order it at set points. Its next Figure and its used Figures are public, the rest hidden; one being set or re-ordered is private.
+_Avoid_: Hand, deck, sequence, plan
+
+**Cycle**:
+The stretch of play in which the first guest dances all five Figures of their Routine; a round has a cap of 6.
+_Avoid_: Turn (a Turn is The Cipher's), lap, wave

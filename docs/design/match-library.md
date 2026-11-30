@@ -143,3 +143,58 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
   7. scoring: first to 2 rounds;
   8. a worked example on The Little Hall: a wall of seven Threads across the middle row splits the hall, Ana calls a Knot, and Ben can't join the two Xs and gives up.
 - **Rules card:** text only. It holds the goal, the path rules, the turn rules (1, then 2 of different colours), the Knot and Unravelling rules, the timings (choose 60 s, turn 3 min, Unravelling 5 min) and first to 2 rounds.
+
+## The Quadrille
+
+*Lead a Crown and three Escorts across a small board, moving them with five Figures that you dance in a secret order. Your next Figure is face up, so your rival can read your next move, but not which piece will make it.*
+
+Match type **Quadrille**. Two guests, played in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie. (The first build plays one round per match, with no move-clock penalty and no cycle cap; the penalty move, the cap and further rounds come later, and The Quadrille stays out of the library until its Prelude and Rules card exist.)
+
+### The board and pieces
+
+- The board is 6×5: 5 columns by 6 rows on a phone, each guest's own side at the bottom, so every guest reads it from their seat. Squares are named by row and column, counted from the first guest's back row (row 0) and left column (column 0).
+- Each guest has one **Crown** and three **Escorts**. The Crown starts on the middle square of the guest's back row, its **Throne**; Escorts start on the two squares beside it and on the square in front of it. The second guest's start is the first's turned half a circle, so both sides are mirrored.
+- Thrones are marked on the board. An Escort on a Throne does nothing.
+
+### The Figures
+
+The same five for both guests, each a set of destination offsets (rows, columns) relative to the piece, with an emblem. **Every Figure jumps**: pieces in between never block it.
+
+| Figure | Destinations |
+|---|---|
+| Glide | one square straight, in any of the four directions |
+| Turn | one square in any of the eight directions |
+| Leap | exactly two squares straight, in any of the four directions |
+| Sweep | one or two squares along a diagonal |
+| Gallop | two squares one way and one to the side |
+
+A **move** takes one of the guest's pieces to a square its current Figure reaches. The square must be on the board and not hold a piece of the guest's own side; landing on the rival's piece **takes** it. A guest with no legal move for their Figure has the turn skipped, with a banner saying why, and the Figure is spent.
+
+### Winning a round
+
+A round is won the moment a Crown lands on the other guest's Throne (empty or occupied), or a Crown is taken.
+
+### Routine and turn order
+
+1. **First player.** A seeded coin toss picks the first player in round 1; later rounds alternate.
+2. **Setting the Routine: 2 minutes.** Each guest is dealt an order of the five Figures from the seed and may drag the cards into another order, then press Ready. It ends early once both are ready. On timeout each guest's current order is kept, which at the start is the dealt order.
+3. **The opening.** The first player dances 5 Figures and the second player 4; the second player's fifth is marked as sitting out.
+4. **Face up.** Both first Figures are revealed together. After each move the mover's next Figure turns face up.
+5. **Second player's re-order.** Right after their 4th move, the second player re-orders all five Figures within 2 minutes (the current order is kept on timeout), leaving the new first Figure face up. The first player's move clock starts only when that re-order ends.
+6. **First player's 5th and re-order.** The first player plays their 5th Figure, then re-orders in the same way.
+7. **From then on** both guests dance all five Figures each cycle: the second player first, then alternately; after their 5th move the second player re-orders, the first player plays their 5th, and re-orders.
+8. A **cycle** ends when the first player has danced five Figures. A round has a cap of 6 cycles (not built yet).
+
+### Timings
+
+Routine 2 minutes; move 90 seconds; penalty move 30 seconds (not built yet: a late move is still accepted and nothing is penalised).
+
+### What each guest sees
+
+- The board and every piece taken: public.
+- Each guest's next Figure and their used Figures (until they re-order): public. The rest of the order is hidden, and a Routine being set or re-ordered is private to its guest.
+- The selected piece and the lit squares are in the mover's own client only until a move is confirmed.
+
+### Think time
+
+- **Think time:** 2 minutes on first play, 30 s on later plays.

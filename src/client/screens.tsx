@@ -6,6 +6,7 @@ import { rejoinLink } from "./connection";
 import { Caption } from "./caption";
 import { useSound } from "./audio";
 import { WeaveScreen } from "./weave";
+import { QuadrilleScreen } from "./quadrille";
 
 type Act = (action: ClientAction) => void;
 
@@ -273,7 +274,12 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
       )}
       {view.match && (
         <>
-          {view.match.view.type === "weave" ? (
+          {view.match.view.type === "quadrille" ? (
+            <>
+              <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You won the match" : "You lost the match"}</p>
+              <QuadrilleScreen view={view.match.view} guests={view.guests} you={view.you} now={now} act={act} />
+            </>
+          ) : view.match.view.type === "weave" ? (
             <>
               <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You won the match" : "You lost the match"}</p>
               <WeaveScreen view={view.match.view} guests={view.guests} you={view.you} now={now} act={act} />
@@ -299,6 +305,7 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
 /** The running match's own screen, by match type. */
 function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "match" }>; now: number; act: Act }) {
   const v = view.match.view!;
+  if (v.type === "quadrille") return <QuadrilleScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />;
   if (v.type === "weave") return <WeaveScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />;
   return v.step === "secret" ? <SecretPhase view={v} now={now} act={act} /> : <TurnsPhase view={v} now={now} act={act} />;
 }

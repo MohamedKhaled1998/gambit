@@ -161,6 +161,53 @@ export interface Thread {
   colour: string;
 }
 
+/** The Quadrille's pieces: a guest leads one Crown and three Escorts. */
+export type PieceKind = "crown" | "escort";
+
+/** A Figure is data: its destination offsets (rows, columns) relative to the piece, and its emblem. Every Figure jumps. */
+export interface QuadrilleFigure {
+  id: string;
+  name: string;
+  offsets: [number, number][];
+  emblem: string;
+}
+
+/** A square of the Quadrille board: row 0 is the first guest's back row, column 0 the left column. */
+export interface Square {
+  row: number;
+  column: number;
+}
+
+/** A piece on the Quadrille board; a taken piece is gone from the board. */
+export interface Piece extends Square {
+  id: string;
+  owner: GuestId;
+  kind: PieceKind;
+}
+
+/** A legal move: a piece to a square, and the piece it takes, if any. */
+export interface LegalMove extends Square {
+  piece: string;
+  takes: string | null;
+}
+
+/** The Quadrille's match definition: the common fields plus its own settings. */
+export interface QuadrilleDef extends MatchDef {
+  type: "quadrille";
+  rows: number;
+  columns: number;
+  /** The first guest's pieces at the start; the second guest's are these turned half a circle. The Crown's square is its guest's Throne. */
+  start: (Square & { kind: PieceKind })[];
+  figures: QuadrilleFigure[];
+  /** A round ends at the end of this many cycles. */
+  cycleCap: number;
+  /** Rounds a guest must win to win the match. */
+  roundsToWin: number;
+  routineSeconds: number;
+  moveSeconds: number;
+  penaltySeconds: number;
+}
+
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
@@ -267,10 +314,14 @@ export type Action =
   | { type: "setPaths"; guest: GuestId; paths: WeavePaths }
   /** The Weave's prover gives up the Unravelling: the caller scores the round. */
   | { type: "giveUp"; guest: GuestId }
+  /** The Quadrille's Routine, or a re-order: the whole order of the five Figures (ids), kept as the guest's draft until they are ready. */
+  | { type: "submitRoutine"; guest: GuestId; order: string[] }
+  /** The Quadrille's move: one of the guest's pieces to a square their Figure reaches, final once accepted. */
+  | { type: "move"; guest: GuestId; piece: string; row: number; column: number }
   | { type: "endGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
   | { type: "skipPrelude"; guest: GuestId }
-  /** Ready in think time; it ends early once both guests are. Final once made. */
+  /** Ready in think time, or with a Quadrille Routine; it ends early once both guests are. Final once made. */
   | { type: "ready"; guest: GuestId }
   /** Plays the Prelude again during think time; the clock goes on. */
   | { type: "replayPrelude"; guest: GuestId }
@@ -309,6 +360,8 @@ export type Rejection =
   | "a turn's Threads must be different colours"
   | "the opponent hasn't moved yet"
   | "those paths aren't valid squares"
+  | "a Routine holds each of the five Figures once"
+  | "that move isn't legal for your Figure"
   | "the game has ended";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
@@ -389,6 +442,51 @@ export interface CipherView {
   opponentGuessed: boolean;
 }
 
+/** One slot of a Routine as a guest sees it: its Figure (null when hidden from them) and where it stands. */
+export interface RoutineSlot {
+  figure: string | null;
+  /** Danced, the next to dance, still to dance, or the second guest's fifth in the opening, which sits out. */
+  status: "used" | "next" | "waiting" | "out";
+}
+
+/** The Quadrille as a guest sees it. The board is public; a rival's Routine shows only its used and next Figures. */
+export interface QuadrilleView {
+  type: "quadrille";
+  step: "routine" | "reorder" | "moves" | "done";
+  rows: number;
+  columns: number;
+  /** Each guest's Throne. */
+  thrones: Record<GuestId, Square>;
+  figures: QuadrilleFigure[];
+  pieces: Piece[];
+  /** What each guest has taken, in order. */
+  taken: Record<GuestId, PieceKind[]>;
+  round: number;
+  points: Record<GuestId, number>;
+  roundsToWin: number;
+  cycle: number;
+  cycleCap: number;
+  first: GuestId;
+  /** Whose move it is, while step is moves; null otherwise. */
+  mover: GuestId | null;
+  /** Who is re-ordering, while step is reorder; null otherwise. */
+  reorderer: GuestId | null;
+  /** The clock now showing: the Routine's, a re-order's, or a move's (which starts only when the turn does); null when none runs. */
+  deadline: number | null;
+  /** Each guest's Routine, as you may see it: yours whole, theirs only used and next Figures. */
+  routines: Record<GuestId, RoutineSlot[]>;
+  /** Your own order being set or re-ordered, while you are; null otherwise. Never the rival's. */
+  draft: string[] | null;
+  /** Whether each guest is ready in the Routine or re-order. */
+  ready: GuestId[];
+  /** Your legal moves with the current Figure, while it is your move; empty otherwise. */
+  legal: LegalMove[];
+  /** The latest play: a move, or a turn skipped because the Figure had no legal square. */
+  last: { guest: GuestId; figure: string; skipped: boolean; piece: string | null; from: Square | null; to: Square | null; takes: PieceKind | null } | null;
+  /** How the round ended, once it has. */
+  won: { winner: GuestId; why: "reached-throne" | "took-crown" } | null;
+}
+
 /** The Weave as a guest sees it: the board and every confirmed Thread are public. A pending Thread lives only in its placer's client until Place. */
 export interface WeaveView {
   type: "weave";
@@ -450,7 +548,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | null;
+  view: CipherView | WeaveView | QuadrilleView | null;
 }
 
 export type GuestView =
@@ -459,7 +557,7 @@ export type GuestView =
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
-  | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView | WeaveView } | null });
+  | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView | WeaveView | QuadrilleView } | null });
 
 /** Message envelope. */
 export type ServerMessage =
@@ -485,6 +583,8 @@ export type ClientAction =
   | { type: "callKnot" }
   | { type: "setPaths"; paths: WeavePaths }
   | { type: "giveUp" }
+  | { type: "submitRoutine"; order: string[] }
+  | { type: "move"; piece: string; row: number; column: number }
   | { type: "endGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
@@ -493,7 +593,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

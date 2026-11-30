@@ -12,6 +12,7 @@ import {
   type WeaveDef,
   type CipherView,
   type WeaveView,
+  type QuadrilleView,
   type Intro,
   type IntroView,
   type GameState,
@@ -108,8 +109,12 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     case "replayPrelude": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
+      // Once play has begun, Ready is the Quadrille's Routine Ready.
+      if (action.type === "ready" && !state.match.intro) return matchAction(state, action, now);
       return introAction(state, action, now);
     }
+    case "submitRoutine":
+    case "move":
     case "chooseFirst":
     case "placeThreads":
     case "callKnot":
@@ -119,14 +124,19 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     case "submitGuess": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
-      if (state.match.intro) return reject("no such step is running");
-      const run = matchOf(state.match);
-      const { guest: _, ...own } = action;
-      const r = run.type.apply(run.state, own, action.guest, now);
-      if (!r.ok) return r;
-      return { ok: true, state: settle(state, r.state, now) };
+      return matchAction(state, action, now);
     }
   }
+}
+
+/** A guest's action to the match in play, once its Prelude and think time are over. */
+function matchAction(state: GameState, action: Action & { guest: GuestId }, now: number): ApplyResult {
+  if (state.match!.intro) return reject("no such step is running");
+  const run = matchOf(state.match!);
+  const { guest: _, ...own } = action;
+  const r = run.type.apply(run.state, own, action.guest, now);
+  if (!r.ok) return r;
+  return { ok: true, state: settle(state, r.state, now) };
 }
 
 /** Whether a new guest may still ask to join: only while the Foyer is open. */
@@ -281,7 +291,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     case "match": {
       if (!state.match) return null;
       const { def, intro } = state.match;
-      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView);
+      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView);
       return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, intro: intro && introView(state, intro, guest), view } };
     }
     case "break": {
@@ -293,7 +303,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       const run = matchOf(state.match);
       if (state.match.intro) return null;
       const result = run.type.result(run.state)!;
-      return { ...seated, phase: "ended", match: { name: state.match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView } };
+      return { ...seated, phase: "ended", match: { name: state.match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView } };
     }
     case "foyer":
       return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host };
