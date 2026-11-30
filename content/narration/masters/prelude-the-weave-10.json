@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-weave-10",
+  "script": "If your rival joins every pair, they score the round. If they give up, behind a confirmation, or run out of time, you score it. No answer is ever shown.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "5dcbf80d"
+}

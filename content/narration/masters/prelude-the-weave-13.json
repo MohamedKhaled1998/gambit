@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-weave-13",
+  "script": "Ana places a D and an E, and the wall grows along the middle row.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "176660da"
+}

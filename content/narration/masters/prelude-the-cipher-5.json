@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-cipher-5",
+  "script": "Ana's 18+63=9^2 is valid: eighteen plus sixty-three is eighty-one, and nine squared is eighty-one. Her 08+73=9^2 is not, for the leading zero.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "9a419cb8"
+}

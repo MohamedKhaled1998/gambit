@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-2",
+  "script": "Each Crown starts on its own throne, the marked square in the middle of your back row. Your Escorts stand beside it and in front of it.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "7e771801"
+}

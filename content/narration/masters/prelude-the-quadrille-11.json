@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-11",
+  "script": "A move may not go off the board. In the corner, Ana's Glide has only two squares to go to.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "962e61e9"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-12",
+  "script": "Landing on a rival's piece captures it, and the piece leaves the board. Ana's Glide here can capture Ben's Escort.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "2436a1bf"
+}

@@ -1,0 +1,5 @@
+# Audio originals live in Git LFS: only the build scripts read them (npm run build:narration, build:music).
+# The small files the game serves (src/client/public/narration, src/client/public/music) stay in plain git, so a
+# deploy or a test run never needs LFS.
+content/narration/masters/*.wav filter=lfs diff=lfs merge=lfs -text
+content/music/*.flac filter=lfs diff=lfs merge=lfs -text

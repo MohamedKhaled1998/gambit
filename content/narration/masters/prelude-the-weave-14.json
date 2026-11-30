@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-weave-14",
+  "script": "Ben places an F and a G, and the wall reaches both sides of the hall, splitting it in two. One X is above it, the other below.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "44d8798d"
+}

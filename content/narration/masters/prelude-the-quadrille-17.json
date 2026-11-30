@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-17",
+  "script": "Then the first player dances five Figures and the second player only four: that is five against four. Ben's fifth Figure sits out.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "80a5b6e1"
+}

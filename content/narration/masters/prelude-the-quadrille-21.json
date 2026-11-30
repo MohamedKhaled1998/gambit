@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-21",
+  "script": "A round lasts at most six cycles. At the cap, the guest with more pieces wins; if level, the Crown nearer the other throne; if still level, the round is played again and does not count.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "098e061a"
+}

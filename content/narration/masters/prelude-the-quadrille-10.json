@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-10",
+  "script": "Now what is legal. A move may not land on your own piece: here Ana's Glide has no way onto the square held by her other Escort.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "a3d9310d"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-weave-1",
+  "script": "Welcome to The Weave, played tonight by Ana and Ben. This is the board, a hall of squares, and below it the Threads: fourteen colours, A to N, two of each. Every Thread wears its letter.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "c2187aaf"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-cipher-8",
+  "script": "Every tile of a guess earns a clue. Green, with a tick, means the secret has that tile in that very place. Ana's first 2, her times and her power are all green.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "fe1b7742"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-26",
+  "script": "Ana turns her front Escort one more square forward. Ben glides his front Escort sideways.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "a996b5e5"
+}

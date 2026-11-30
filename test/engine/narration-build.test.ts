@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDef } from "../../src/shared/types";
 import type { NarratorLineDef } from "../../src/content/narrator";
-import { manifestFor, narrationScript as script, planBuild, type Existing } from "../../src/content/narration-script";
+import { NARRATION_SETTINGS, manifestFor, narrationScript as script, planBuild, type Existing } from "../../src/content/narration-script";
 
 const NARRATOR: Record<string, NarratorLineDef> = {
   hello: { first: "Welcome to the house.", seconds: 5, short: "Welcome." },
@@ -61,7 +61,7 @@ describe("the narration content build", () => {
 
   it("keeps the script, model, voice and settings in each file's manifest, and never the API key", () => {
     const m = manifestFor(narrationScript()[0]!, "voice-1");
-    expect(m).toMatchObject({ model: "s1", voice: "Master Computer", voiceId: "voice-1", settings: { style: "Drama 3" } });
+    expect(m).toMatchObject({ model: "s1", voice: NARRATION_SETTINGS.voice, voiceId: "voice-1", settings: { style: "Drama 3" } });
     expect(JSON.stringify(m)).not.toMatch(/key|token|secret/i);
   });
 });

@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-weave-9",
+  "script": "When you think the board is tangled beyond repair, call a Knot instead of placing, once your rival has moved. Your rival then has the Unravelling: five minutes to draw a path for every pair.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "0c815d2b"
+}

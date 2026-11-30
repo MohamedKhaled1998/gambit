@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-cipher-9",
+  "script": "Yellow, with a two-way arrow, means the secret has the tile, but elsewhere. Ana's 9 and 3 are yellow: both are in Ben's secret, in other places.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "ec69a781"
+}

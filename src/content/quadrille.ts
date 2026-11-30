@@ -44,7 +44,7 @@ const EXAMPLE: QuadrilleDef["example"] = {
 
 /** The Prelude's script: our own words, played by Ana and Ben, the real Quadrille screen drawn at each beat. */
 const PRELUDE: PreludeBeat[] = [
-  beat(9, "Welcome to The Quadrille, played tonight by Ana and Ben. Each of you leads a Crown and three Escorts on a small board, six rows by five columns."),
+  beat(10, "Welcome to The Quadrille, played tonight by Ana and Ben. Each of you leads a Crown and three Escorts on a small board, six rows by five columns."),
   beat(9, "Each Crown starts on its own throne, the marked square in the middle of your back row. Your Escorts stand beside it and in front of it."),
   beat(10, "The goal: reach the other throne with your Crown, or take the other Crown. Either one wins the round at once."),
   figureBeat(8, "glide", "Five Figures move your pieces, and each move uses one piece. Glide: one square straight, in any of the four directions."),
@@ -57,14 +57,14 @@ const PRELUDE: PreludeBeat[] = [
   beat(9, "A move may not go off the board. In the corner, Ana's Glide has only two squares to go to.", { pieces: [ana("escort", 0, 0)], ana: leading("glide"), light: { row: 0, column: 0 } }),
   beat(9, "Landing on a rival's piece captures it, and the piece leaves the board. Ana's Glide here can capture Ben's Escort.", { pieces: [ana("escort", 2, 2), ben("escort", 3, 2)], ana: leading("glide"), light: SQUARE }),
   beat(10, "If a Figure has no legal square for any of your pieces, your turn is skipped, with a banner saying why, and the Figure is spent.", { pieces: [ana("crown", 0, 0), ana("escort", 2, 1), ana("escort", 1, 2), ben("crown", 5, 2)], ana: leading("gallop"), skipped: true }),
-  beat(11, "The Routine. Before play, you each secretly put the five Figures in an order, with two minutes to do it. Your rival never sees the order, only the Figure you dance next, face up.", { routine: true }),
+  beat(12, "The Routine. Before play, you each secretly put the five Figures in an order, with two minutes to do it. Your rival never sees the order, only the Figure you dance next, face up.", { routine: true }),
   beat(10, "So you can read your rival's next move, but not which piece will make it. The Figures already used stay visible, face up, for both of you.", { played: 4 }),
   beat(8, "The opening. A coin toss picks who goes first, and tonight it is Ana."),
   beat(10, "Then the first player dances five Figures and the second player only four: that is five against four. Ben's fifth Figure sits out."),
-  beat(10, "After the fourth move, the second player re-orders all five Figures first. The first player then sees the new first Figure face up, before making the next move.", { played: 8 }),
+  beat(11, "After the fourth move, the second player re-orders all five Figures first. The first player then sees the new first Figure face up, before making the next move.", { played: 8 }),
   beat(8, "Each move has ninety seconds, and the clock never waits for anyone.", { played: 8, reordered: true }),
   beat(11, "Run out of time, and your rival makes a penalty move: thirty seconds to move one of your pieces, with your Figure. If that runs out too, a random legal move is played.", { pieces: [ana("crown", 0, 2), ana("escort", 1, 2), ben("crown", 5, 2), ben("escort", 3, 2)], ben: leading("leap"), penalty: true, light: { row: 3, column: 2 } }),
-  beat(11, "A round lasts at most six cycles. At the cap, the guest with more pieces wins; if level, the Crown nearer the other throne; if still level, the round is played again and does not count.", { played: 8, won: { winner: "ana", why: "more-pieces" }, cycle: 6 }),
+  beat(13, "A round lasts at most six cycles. At the cap, the guest with more pieces wins; if level, the Crown nearer the other throne; if still level, the round is played again and does not count.", { played: 8, won: { winner: "ana", why: "more-pieces" }, cycle: 6 }),
   beat(8, "The first guest to win two rounds wins the match, so a match is at most three rounds.", { points: [1, 0], routine: true }),
   beat(10, "Now the worked example. Ana dances Glide, Leap, Turn, Sweep, Gallop. Ben dances Leap, Sweep, Glide, Turn, and his Gallop sits out.", { routine: true }),
   beat(9, "Ana moves her front Escort forward with Glide. Ben leaps an Escort two squares up the left side.", { played: 2 }),

@@ -17,8 +17,14 @@ export interface ScriptLine {
 export const NARRATION_SETTINGS = {
   provider: "Fish Audio",
   model: "s1",
-  voice: "Master Computer",
+  /** The Fish Audio voice id the Narrator speaks with. */
+  voice: "c7cadd8beb3d405fa7e4dd2d94568b29",
   style: "Drama 3",
+  /** Sampling kept low and fixed, so every line sounds like the same Narrator: Fish Audio's defaults are 0.7 and 0.7. */
+  temperature: 0.3,
+  topP: 0.6,
+  /** Fish Audio's best-quality mode; its default trades quality for speed. */
+  latency: "normal",
   format: "wav",
   aiGenerated: true,
 } as const;
@@ -58,8 +64,8 @@ export const manifestFor = (line: ScriptLine, voiceId: string): Manifest => ({
   model: NARRATION_SETTINGS.model,
   voice: NARRATION_SETTINGS.voice,
   voiceId,
-  settings: { style: NARRATION_SETTINGS.style, format: NARRATION_SETTINGS.format, provider: NARRATION_SETTINGS.provider },
-  scriptHash: hashOf(line.text, NARRATION_SETTINGS.model, NARRATION_SETTINGS.voice, NARRATION_SETTINGS.style, voiceId),
+  settings: { style: NARRATION_SETTINGS.style, temperature: NARRATION_SETTINGS.temperature, topP: NARRATION_SETTINGS.topP, latency: NARRATION_SETTINGS.latency, format: NARRATION_SETTINGS.format, provider: NARRATION_SETTINGS.provider },
+  scriptHash: hashOf(line.text, NARRATION_SETTINGS.model, NARRATION_SETTINGS.voice, NARRATION_SETTINGS.style, voiceId, `t${NARRATION_SETTINGS.temperature}`, `p${NARRATION_SETTINGS.topP}`, NARRATION_SETTINGS.latency),
 });
 
 /** What is on disk for one line. */

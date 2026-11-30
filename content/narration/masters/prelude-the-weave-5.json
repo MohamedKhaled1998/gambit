@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-weave-5",
+  "script": "And a path must be at least six squares long, counting both ends. The path of B has only three, so it is shorter than six and fails. The path of X is fine.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "27358945"
+}

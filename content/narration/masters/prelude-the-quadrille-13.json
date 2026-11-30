@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-13",
+  "script": "If a Figure has no legal square for any of your pieces, your turn is skipped, with a banner saying why, and the Figure is spent.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "dfc2b966"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-quadrille-18",
+  "script": "After the fourth move, the second player re-orders all five Figures first. The first player then sees the new first Figure face up, before making the next move.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "7c33c6f9"
+}

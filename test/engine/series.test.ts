@@ -3,6 +3,7 @@ import { apply, newGame, nextDeadline, viewFor } from "../../src/engine/game";
 import type { Action, GameState, GuestView } from "../../src/shared/types";
 import { expectNoLeak } from "./leak-harness";
 import { foyerWith, intoPlay, must, playMatch } from "./sim";
+import { THE_CIPHER } from "../../src/content/library";
 
 const started = () => intoPlay(must(foyerWith(2), { type: "start", guest: "g0" }, 1_000), 1_000);
 const breakEnd = (s: GameState) => nextDeadline(s)!;
@@ -101,7 +102,7 @@ describe("Rematch", () => {
     expect(s.phase).toBe("match");
     expect(s.guests.map((g) => g.id)).toEqual(["g0", "g1"]);
     expect(view<"match">(s, "g0").series).toMatchObject({ wins: { g0: 0, g1: 0 }, results: [], winner: null });
-    expect(nextDeadline(s)).toBe(51_000 + 96_000);
+    expect(nextDeadline(s)).toBe(51_000 + THE_CIPHER.prelude.reduce((n, b) => n + b.seconds, 0) * 1000);
   });
 
   it("is refused before the series has ended", () => {

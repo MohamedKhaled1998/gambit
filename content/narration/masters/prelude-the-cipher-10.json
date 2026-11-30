@@ -1,0 +1,16 @@
+{
+  "id": "prelude-the-cipher-10",
+  "script": "Red, with a cross, means the secret has no more of that tile. Ana's plus and her 8 are red. A repeated tile never overstates: a second copy turns red once the secret's copies are used up.",
+  "model": "s1",
+  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "settings": {
+    "style": "Drama 3",
+    "temperature": 0.3,
+    "topP": 0.6,
+    "latency": "normal",
+    "format": "wav",
+    "provider": "Fish Audio"
+  },
+  "scriptHash": "666d935e"
+}
