@@ -130,7 +130,6 @@ export function playCue(cue: CueId, role: SoundRole): void {
   });
 }
 
-let music: { sources: OscillatorNode[]; gain: GainNode } | null = null;
 /**
  * Temporary music: a soft pad of live sine voices that drifts from G minor to E-flat major and back every sixteen
  * seconds, each voice swelling at its own slow rate. Nothing is computed up front, so starting it never stalls the
@@ -176,26 +175,99 @@ export function useMusicOff(): [boolean, (off: boolean) => void] {
     musicListeners.forEach((f) => f());
   }];
 }
-export function startMusic(): void {
+/** The game's music, one track per moment: the Foyer and the end, the Prelude, think time and the break, and play. */
+export type Track = "opening" | "prelude" | "think" | "play";
+/** Which track a view plays, or none. */
+export function trackFor(view: GuestView): Track | null {
+  if (view.phase === "foyer" || view.phase === "ended") return "opening";
+  if (view.phase === "break") return "think";
+  if (view.match.intro) return view.match.intro.step === "prelude" ? "prelude" : "think";
+  return "play";
+}
+/**
+ * Each track is a file in `public/music/`, Opus with an AAC fallback, looped without a gap. A track that won't load
+ * (a missing file comes back as the page, which won't decode) plays the temporary pad instead.
+ */
+const tracks = new Map<Track, Promise<AudioBuffer | null>>();
+const loadTrack = (c: AudioContext, t: Track): Promise<AudioBuffer | null> => {
+  let p = tracks.get(t);
+  if (!p) {
+    p = fetch(`/music/${t}.${canOpus() ? "opus" : "m4a"}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("missing")))).then((b) => c.decodeAudioData(b)).catch(() => null);
+    tracks.set(t, p);
+  }
+  return p;
+};
+/** Where each track's looped section starts and ends, in seconds; written by `npm run build:music`. Without it a track loops whole. */
+let loopPoints: Promise<Partial<Record<Track, { start: number; end: number }>>> | null = null;
+const loadLoops = () => (loopPoints ??= fetch("/music/loops.json").then((r) => r.json()).catch(() => ({})));
+/** Music levels: a track sits under talk and drops further under the Narrator. The pad is quiet already. */
+const LEVEL = { track: 0.32, trackDucked: 0.1, pad: 0.5, padDucked: 0.25 };
+const FADE = 1.5;
+let ducked = false;
+type Playing = { track: Track; sources: AudioScheduledSourceNode[]; gain: GainNode; pad: boolean };
+let music: Playing | null = null;
+const levelOf = (m: Playing) => (m.pad ? (ducked ? LEVEL.padDucked : LEVEL.pad) : ducked ? LEVEL.trackDucked : LEVEL.track);
+/** Lowers the music while the Narrator talks, and brings it back after. */
+export function duckMusic(on: boolean): void {
+  ducked = on;
+  if (!music || !ctx) return;
+  const g = music.gain.gain;
+  g.cancelScheduledValues(ctx.currentTime);
+  g.setValueAtTime(g.value, ctx.currentTime);
+  g.linearRampToValueAtTime(levelOf(music), ctx.currentTime + (on ? 0.4 : FADE));
+}
+/** Fades a track out and lets it go. */
+function fadeOut(m: Playing): void {
+  if (!ctx) return;
+  const g = m.gain.gain;
+  g.cancelScheduledValues(ctx.currentTime);
+  g.setValueAtTime(g.value, ctx.currentTime);
+  g.linearRampToValueAtTime(0, ctx.currentTime + FADE);
+  for (const src of m.sources) src.stop(ctx.currentTime + FADE + 0.05);
+}
+/** Plays a track, crossfading from whatever played before; the same track carries on where it is. */
+export function playMusic(track: Track): void {
   awake();
-  if (!ctx || !master || music) return;
-  const gain = ctx.createGain();
-  // Fades in rather than starting at full level.
-  gain.gain.setValueAtTime(0, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 2);
+  if (!ctx || !master || music?.track === track) return;
+  if (music) fadeOut(music);
+  const c = ctx;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0, c.currentTime);
   gain.connect(master);
-  const sources = buildPad(ctx, gain);
-  for (const s of sources) s.start();
-  music = { sources, gain };
+  const mine: Playing = { track, sources: [], gain, pad: false };
+  music = mine;
+  void Promise.all([loadTrack(c, track), loadLoops()]).then(([buf, loops]) => {
+    if (music !== mine) return; // moved on while it loaded
+    mine.pad = !buf;
+    if (buf) {
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      // The opening plays once; then the section between the loop points repeats.
+      const at = loops[track];
+      if (at && at.end <= buf.duration + 0.05) { src.loopStart = at.start; src.loopEnd = Math.min(at.end, buf.duration); }
+      src.connect(gain);
+      mine.sources.push(src);
+    } else mine.sources.push(...buildPad(c, gain));
+    for (const src of mine.sources) src.start();
+    gain.gain.linearRampToValueAtTime(levelOf(mine), c.currentTime + FADE);
+  });
 }
 export function stopMusic(): void {
   if (!music || !ctx) return;
-  const { sources, gain } = music;
-  gain.gain.cancelScheduledValues(ctx.currentTime);
-  gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3);
-  for (const s of sources) s.stop(ctx.currentTime + 0.35);
+  fadeOut(music);
   music = null;
+}
+/** This phone's music for a view: never on an In-person guest's phone, nor with its music switch off. Retries once audio is unlocked or resumed. */
+export function useMusic(view: GuestView): void {
+  const role = soundRole(view);
+  const running = useAudioRunning();
+  const [off] = useMusicOff();
+  const track = trackFor(view);
+  useEffect(() => {
+    if (track && musicAudible(role) && !off && running) playMusic(track);
+    else stopMusic();
+  }, [track, role, off, running]);
 }
 
 /**
@@ -231,13 +303,7 @@ export function useSound(view: GuestView, now: number): string | null {
     return () => clearTimeout(t);
   }, [notice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Music while a match plays; never on an In-person guest's phone, nor with this phone's music switch off. Retries once audio is unlocked or resumed.
-  const [off] = useMusicOff();
-  const playing = false;
-  useEffect(() => {
-    if (playing && musicAudible(role) && !off && running) startMusic();
-    else stopMusic();
-  }, [playing, role, off, running]);
+  useMusic(view);
 
   // A new phase cuts off the last phase's speech before its own line starts.
   useEffect(() => { stopSpeaking(); }, [view.phase]);
@@ -263,6 +329,10 @@ export function useSound(view: GuestView, now: number): string | null {
       at += b.seconds * 1000;
     });
   }, [preludeKey, running]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The music drops under the Narrator: for the whole of a Prelude, and while a phase's line is being spoken.
+  const talking = !!prelude || (!!view.narrator && now >= view.narrator.startedAt && now < view.narrator.startedAt + view.narrator.seconds * 1000);
+  useEffect(() => { duckMusic(talking); }, [talking]);
+
   // Leaving the Prelude, or replaying it, cuts off what is left of the last run.
   useEffect(() => { stopSpeaking(); }, [preludeKey, view.phase === "match" && !view.match.intro]);
 

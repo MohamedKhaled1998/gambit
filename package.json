@@ -11,6 +11,7 @@
     "dev": "vite build && wrangler dev",
     "build": "vite build",
     "build:narration": "node scripts/build-narration.mjs",
+    "build:music": "node scripts/build-music.mjs",
     "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {

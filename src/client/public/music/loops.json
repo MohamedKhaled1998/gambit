@@ -1,0 +1,18 @@
+{
+  "opening": {
+    "start": 2,
+    "end": 120
+  },
+  "prelude": {
+    "start": 33,
+    "end": 119.5
+  },
+  "think": {
+    "start": 16,
+    "end": 57
+  },
+  "play": {
+    "start": 27,
+    "end": 111
+  }
+}
