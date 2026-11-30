@@ -482,9 +482,11 @@ export interface QuadrilleView {
   /** Your legal moves with the current Figure, while it is your move; empty otherwise. */
   legal: LegalMove[];
   /** The latest play: a move, or a turn skipped because the Figure had no legal square. */
-  last: { guest: GuestId; figure: string; skipped: boolean; piece: string | null; from: Square | null; to: Square | null; takes: PieceKind | null } | null;
-  /** How the round ended, once it has. */
-  won: { winner: GuestId; why: "reached-throne" | "took-crown" } | null;
+  last: { guest: GuestId; figure: string; skipped: boolean; timeout: "penalty" | "random" | null; piece: string | null; from: Square | null; to: Square | null; takes: PieceKind | null } | null;
+  /** The guest who ran out of time while the other makes the penalty move with their Figure; null otherwise. */
+  penalty: GuestId | null;
+  /** How the latest round ended, kept through the next Routine; a null winner is a level cap, replayed without counting. */
+  won: { winner: GuestId | null; why: "reached-throne" | "took-crown" | "more-pieces" | "nearer-throne" | "level" } | null;
 }
 
 /** The Weave as a guest sees it: the board and every confirmed Thread are public. A pending Thread lives only in its placer's client until Place. */

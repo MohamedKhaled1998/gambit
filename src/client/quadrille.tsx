@@ -103,7 +103,7 @@ export function QuadrilleScreen({ view, guests, you, now, act }: { view: Quadril
   const lit = selected ? movesOf(selected) : [];
   const piece = selected ? view.pieces.find((p) => p.id === selected) : null;
   const pick = (p: Piece) => {
-    if (!mine || p.owner !== you || movesOf(p.id).length === 0) return false;
+    if (!mine || p.owner !== (view.penalty ?? you) || movesOf(p.id).length === 0) return false;
     setSelected(p.id);
     setPending(null);
     return true;
@@ -130,20 +130,32 @@ export function QuadrilleScreen({ view, guests, you, now, act }: { view: Quadril
   };
 
   const last = view.last;
+  const figureName = (id: string) => view.figures.find((f) => f.id === id)?.name;
+  const who = (g: string) => (g === you ? "You" : name(g));
+  const why: Record<string, string> = {
+    "took-crown": "the Crown was taken",
+    "reached-throne": "the Crown reached the Throne",
+    "more-pieces": "more pieces left at the cap",
+    "nearer-throne": "pieces level at the cap, and the Crown is nearer the Throne",
+  };
+  const roundEnd = view.won ? (view.won.winner === null ? "The round ended level at the cap: it is played again and doesn't count." : `${who(view.won.winner)} won the round: ${why[view.won.why]}.`) : null;
   const banner =
-    last?.skipped ? `${last.guest === you ? "You have" : `${name(last.guest)} has`} no legal square for ${view.figures.find((f) => f.id === last.figure)?.name}: the turn is skipped and the Figure spent.` : null;
+    view.penalty ? `${who(view.penalty)} ran out of time: ${view.mover === you ? "you move" : `${name(view.mover!)} moves`} one of ${view.penalty === you ? "your" : `${name(view.penalty)}'s`} pieces with ${view.penalty === you ? "your" : "their"} ${figureName(view.routines[view.penalty]!.find((x) => x.status === "next")?.figure ?? "") ?? "Figure"}.`
+    : last?.timeout ? `${who(last.guest)} ran out of time${last.timeout === "random" ? " twice, so a random legal move was played" : ", so the other guest made the move"}.`
+    : last?.skipped ? `${last.guest === you ? "You have" : `${name(last.guest)} has`} no legal square for ${figureName(last.figure)}: the turn is skipped and the Figure spent.` : null;
   const ms = view.deadline === null ? null : view.deadline - now;
   const status =
-    view.step === "done" ? (view.won?.winner === you ? `You win the round: ${view.won.why === "took-crown" ? "you took the Crown" : "your Crown reached the Throne"}.` : `${name(view.won!.winner)} wins the round.`)
+    view.step === "done" ? (roundEnd ?? "")
     : view.step === "routine" ? "Set your Routine."
     : view.step === "reorder" ? (view.reorderer === you ? "Re-order your Routine." : `${name(view.reorderer!)} is re-ordering…`)
-    : mine ? "Your move." : `${name(view.mover!)} to move.`;
+    : mine ? (view.penalty ? "Your penalty move." : "Your move.") : `${name(view.mover!)} to move.`;
 
   if (view.step === "routine" || (view.step === "reorder" && view.reorderer === you)) {
     return (
       <>
         <QuadHeader view={view} you={you} foe={foe} name={name} ms={ms} />
         <RoutineEditor view={view} you={you} act={act} title={view.step === "routine" ? "Set your Routine" : "Re-order your Routine"} />
+        {view.step === "routine" && roundEnd && <p className="banner" role="status">{[banner, roundEnd].filter(Boolean).join(" ")}</p>}
         {view.step === "routine" && <p role="status">{view.ready.length} of 2 ready</p>}
       </>
     );
@@ -162,7 +174,7 @@ export function QuadrilleScreen({ view, guests, you, now, act }: { view: Quadril
           className={`quad-sq${throne ? " throne" : ""}${isLit ? (isLit.takes ? " cap" : " lit") : ""}${isPending ? " dest" : ""}`}
           onClick={() => choose(r, c)}>
           {p && (
-            <span className={`quad-pc ${p.owner === you ? "mine" : "foe"} ${p.kind}${selected === p.id ? " sel" : ""}${mine && p.owner === you && movesOf(p.id).length ? " movable" : ""}`}
+            <span className={`quad-pc ${p.owner === you ? "mine" : "foe"} ${p.kind}${selected === p.id ? " sel" : ""}${mine && p.owner === (view.penalty ?? you) && movesOf(p.id).length ? " movable" : ""}`}
               onPointerDown={down(p)} onPointerUp={up} onClick={() => pick(p)} aria-label={`${p.owner === you ? "your" : "their"} ${p.kind}`}>{GLYPH[p.kind]}</span>
           )}
         </div>,

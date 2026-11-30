@@ -148,7 +148,7 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
 
 *Lead a Crown and three Escorts across a small board, moving them with five Figures that you dance in a secret order. Your next Figure is face up, so your rival can read your next move, but not which piece will make it.*
 
-Match type **Quadrille**. Two guests, played in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie. (The first build plays one round per match, with no move-clock penalty and no cycle cap; the penalty move, the cap and further rounds come later, and The Quadrille stays out of the library until its Prelude and Rules card exist.)
+Match type **Quadrille**. Two guests, played in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie. (The Quadrille stays out of the library until its Prelude and Rules card exist.)
 
 ### The board and pieces
 
@@ -183,11 +183,12 @@ A round is won the moment a Crown lands on the other guest's Throne (empty or oc
 5. **Second player's re-order.** Right after their 4th move, the second player re-orders all five Figures within 2 minutes (the current order is kept on timeout), leaving the new first Figure face up. The first player's move clock starts only when that re-order ends.
 6. **First player's 5th and re-order.** The first player plays their 5th Figure, then re-orders in the same way.
 7. **From then on** both guests dance all five Figures each cycle: the second player first, then alternately; after their 5th move the second player re-orders, the first player plays their 5th, and re-orders.
-8. A **cycle** ends when the first player has danced five Figures. A round has a cap of 6 cycles (not built yet).
+8. A **cycle** ends when the first player has danced five Figures. A round has a cap of 6 cycles: when the first player finishes cycle 6 with no winner, the round goes to the guest with more pieces left; if that's level, to the guest whose Crown is fewer Glide moves from the other Throne on an empty board; if that's level too, the round is played again with the same first player, and the replay doesn't count.
+9. **Rounds.** After a round the next opens with a new Routine, and the other guest goes first, so round 3 starts as round 1 did; a round-end screen names the winner and why.
 
 ### Timings
 
-Routine 2 minutes; move 90 seconds; penalty move 30 seconds (not built yet: a late move is still accepted and nothing is penalised).
+Routine 2 minutes; move 90 seconds; penalty move 30 seconds. A guest who runs out of move time gives the other guest 30 seconds to move one of the late guest's pieces with the late guest's current Figure (tap or drag, as usual); if that runs out too, the engine plays a random legal move from the seed. Both screens say what happened.
 
 ### What each guest sees
 

@@ -31,8 +31,10 @@ export interface QuadrilleState {
   cycle: number;
   /** The Routine's or re-order's end; null in moves, where the move clock only shows (see `clockEnds`). */
   deadline: number | null;
-  /** When the mover's clock runs out. Nothing is penalised yet, so it is shown and never ticked. */
+  /** When the mover's clock runs out: their 90 s move, or the 30 s penalty move. */
   clockEnds: number | null;
+  /** The guest who ran out of time, while the other guest makes the penalty move with that guest's Figure. */
+  penalty: GuestId | null;
   last: QuadrilleView["last"];
   won: QuadrilleView["won"];
   outcome: MatchResult | null;
@@ -76,6 +78,7 @@ export const quadrille: QuadrilleType = {
       cycle: 1,
       deadline: at + def.routineSeconds * 1000,
       clockEnds: null,
+      penalty: null,
       last: null,
       won: null,
       outcome: null,
@@ -106,24 +109,45 @@ export const quadrille: QuadrilleType = {
     if (action.type === "move") {
       if (state.step !== "moves") return reject("no such step is running");
       if (guest !== state.mover) return reject("it isn't your turn");
-      const legal = legalOf(state, guest).find((m) => m.piece === action.piece && m.row === action.row && m.column === action.column);
+      if (state.clockEnds !== null && now >= state.clockEnds) return reject("time is up");
+      const legal = legalOf(state, state.penalty ?? guest).find((m) => m.piece === action.piece && m.row === action.row && m.column === action.column);
       if (!legal) return reject("that move isn't legal for your Figure");
       const next = structuredClone(state);
-      play(next, guest, legal, now);
+      play(next, state.penalty ?? guest, legal, now, state.penalty ? "penalty" : null);
       return { ok: true, state: next };
     }
     return reject("no such step is running");
   },
 
   tick(state, now) {
-    if (state.deadline === null || now < state.deadline) return state;
-    // A Routine or re-order that timed out keeps the current order.
-    const next = structuredClone(state);
-    endSetting(next, now);
-    return next;
+    // Each timeout runs at the moment it fell due, so a late tick can't give anyone extra time.
+    let next = state;
+    for (;;) {
+      if (next.step === "moves" && next.clockEnds !== null && now >= next.clockEnds) {
+        next = structuredClone(next);
+        const at = next.clockEnds!;
+        if (next.penalty === null) {
+          // The mover ran out of time: the other guest moves one of their pieces with their Figure.
+          next.penalty = next.mover;
+          next.mover = otherOf(next, next.penalty!);
+          next.clockEnds = at + next.def.penaltySeconds * 1000;
+        } else {
+          // The penalty move timed out too: a random legal move from the seed.
+          const legal = legalOf(next, next.penalty);
+          const [i, seed] = drawInt(next.seed, 0, legal.length - 1);
+          next.seed = seed;
+          play(next, next.penalty, legal[i]!, at, "random");
+        }
+        continue;
+      }
+      if (next.deadline === null || now < next.deadline) return next;
+      // A Routine or re-order that timed out keeps the current order.
+      next = structuredClone(next);
+      endSetting(next, next.deadline!);
+    }
   },
 
-  nextDeadline: (state) => state.deadline,
+  nextDeadline: (state) => state.deadline ?? state.clockEnds,
 
   viewFor(state, guest): QuadrilleView {
     const [a, b] = state.guests;
@@ -162,7 +186,8 @@ export const quadrille: QuadrilleType = {
       routines: { [a]: slots(a), [b]: slots(b) },
       draft: (state.step === "routine" || state.step === "reorder") && (state.step === "routine" || state.reorderer === guest) ? [...state.draft[guest]!] : null,
       ready: [...state.ready],
-      legal: mine && state.step === "moves" ? legalOf(state, guest) : [],
+      legal: mine && state.step === "moves" ? legalOf(state, state.penalty ?? guest) : [],
+      penalty: state.penalty,
       last: state.last && { ...state.last },
       won: state.won && { ...state.won },
     };
@@ -220,15 +245,16 @@ function beginTurn(state: QuadrilleState, mover: GuestId, now: number): void {
   state.mover = mover;
   state.clockEnds = now + state.def.moveSeconds * 1000;
   if (legalOf(state, mover).length > 0) return;
-  state.last = { guest: mover, figure: figureOf(state, mover).id, skipped: true, piece: null, from: null, to: null, takes: null };
+  state.last = { guest: mover, figure: figureOf(state, mover).id, skipped: true, timeout: null, piece: null, from: null, to: null, takes: null };
   finishTurn(state, mover, now);
 }
 
 /** Performs a move: it may take a piece, and ends the round if it takes a Crown or a Crown lands on the other Throne. */
-function play(state: QuadrilleState, guest: GuestId, move: LegalMove, now: number): void {
+function play(state: QuadrilleState, guest: GuestId, move: LegalMove, now: number, timeout: "penalty" | "random" | null): void {
+  state.penalty = null;
   const piece = state.pieces.find((p) => p.id === move.piece)!;
   const target = move.takes ? state.pieces.find((p) => p.id === move.takes)! : null;
-  state.last = { guest, figure: figureOf(state, guest).id, skipped: false, piece: piece.id, from: { row: piece.row, column: piece.column }, to: { row: move.row, column: move.column }, takes: target?.kind ?? null };
+  state.last = { guest, figure: figureOf(state, guest).id, skipped: false, timeout, piece: piece.id, from: { row: piece.row, column: piece.column }, to: { row: move.row, column: move.column }, takes: target?.kind ?? null };
   if (target) {
     state.pieces = state.pieces.filter((p) => p.id !== target.id);
     state.taken[guest]!.push(target.kind);
@@ -238,26 +264,76 @@ function play(state: QuadrilleState, guest: GuestId, move: LegalMove, now: numbe
   const side = state.guests.indexOf(guest) as 0 | 1;
   const foeThrone = throneOf(state.def, side === 0 ? 1 : 0);
   const why = target?.kind === "crown" ? "took-crown" : piece.kind === "crown" && piece.row === foeThrone.row && piece.column === foeThrone.column ? "reached-throne" : null;
-  if (why) return endRound(state, guest, why);
+  if (why) return endRound(state, guest, why, now);
   finishTurn(state, guest, now);
 }
 
-/** A round is won. For now a match is one round, so the match is won with it. */
-function endRound(state: QuadrilleState, winner: GuestId, why: "reached-throne" | "took-crown"): void {
+/** A round is won: the match ends at `roundsToWin`, otherwise the other guest goes first in the next round. */
+function endRound(state: QuadrilleState, winner: GuestId, why: NonNullable<QuadrilleState["won"]>["why"], now: number): void {
   state.points[winner] = (state.points[winner] ?? 0) + 1;
   state.won = { winner, why };
-  state.outcome = { winner };
-  state.step = "done";
   state.mover = null;
   state.deadline = null;
   state.clockEnds = null;
+  state.penalty = null;
+  if (state.points[winner]! >= state.def.roundsToWin) {
+    state.outcome = { winner };
+    state.step = "done";
+    return;
+  }
+  state.first = otherOf(state, state.first);
+  beginRound(state, now);
+}
+
+/** Sets a fresh board, deals new orders from the seed and opens the Routine; the round number counts only decided rounds. */
+function beginRound(state: QuadrilleState, now: number): void {
+  const ids = state.def.figures.map((f) => f.id);
+  const [a, b] = state.guests;
+  const [dealtA, s1] = shuffle(state.seed, ids);
+  const [dealtB, s2] = shuffle(s1, ids);
+  state.seed = s2;
+  state.round = state.points[a]! + state.points[b]! + 1;
+  state.pieces = startPieces(state.def, state.guests);
+  state.taken = { [a]: [], [b]: [] };
+  state.step = "routine";
+  state.routines = { [a]: [...dealtA], [b]: [...dealtB] };
+  state.draft = { [a]: dealtA, [b]: dealtB };
+  state.ready = [];
+  state.pos = { [a]: 0, [b]: 0 };
+  state.limit = { [a]: 5, [b]: 5 };
+  state.mover = null;
+  state.reorderer = null;
+  state.cycle = 1;
+  state.deadline = now + state.def.routineSeconds * 1000;
+  state.clockEnds = null;
+  state.penalty = null;
+}
+
+/** The first player has finished the last cycle: more pieces wins, then the Crown nearer the other Throne, else the round is replayed. */
+function capRound(state: QuadrilleState, now: number): void {
+  const [a, b] = state.guests;
+  const count = (g: GuestId) => state.pieces.filter((p) => p.owner === g).length;
+  if (count(a) !== count(b)) return endRound(state, count(a) > count(b) ? a : b, "more-pieces", now);
+  // On an empty board a Glide moves one square straight, so the Crown is its row plus column distance away.
+  const away = (g: GuestId) => {
+    const crown = state.pieces.find((p) => p.owner === g && p.kind === "crown")!;
+    const throne = throneOf(state.def, state.guests.indexOf(g) === 0 ? 1 : 0);
+    return Math.abs(crown.row - throne.row) + Math.abs(crown.column - throne.column);
+  };
+  if (away(a) !== away(b)) return endRound(state, away(a) < away(b) ? a : b, "nearer-throne", now);
+  // Level: the same first player plays it again, and it doesn't count.
+  state.won = { winner: null, why: "level" };
+  beginRound(state, now);
 }
 
 /** After a turn: the mover re-orders when they have danced their Figures, otherwise the other guest moves. */
 function finishTurn(state: QuadrilleState, mover: GuestId, now: number): void {
   state.pos[mover] = state.pos[mover]! + 1;
   if (state.pos[mover]! < state.limit[mover]!) return beginTurn(state, otherOf(state, mover), now);
-  if (mover === state.first) state.cycle += 1;
+  if (mover === state.first) {
+    if (state.cycle >= state.def.cycleCap) return capRound(state, now);
+    state.cycle += 1;
+  }
   state.step = "reorder";
   state.reorderer = mover;
   state.mover = null;

@@ -262,15 +262,14 @@ describe("Winning a round", () => {
     return { mover, s: ok(s, { type: "move", piece: "c0", ...target }, mover) };
   };
 
-  it("goes to a guest whose Crown lands on the other Throne", () => {
+  it("goes to a guest whose Crown lands on the other Throne, and the next round's Routine opens", () => {
     const { mover, s } = win("throne");
-    expect(quadrille.result(s)).toEqual({ winner: mover });
-    expect(view(s, "g0")).toMatchObject({ step: "done", won: { winner: mover, why: "reached-throne" }, mover: null });
+    expect(quadrille.result(s)).toBeNull();
+    expect(view(s, "g0")).toMatchObject({ step: "routine", round: 2, points: { [mover]: 1 }, won: { winner: mover, why: "reached-throne" }, mover: null });
   });
 
   it("goes to a guest who takes the other Crown", () => {
     const { mover, s } = win("crown");
-    expect(quadrille.result(s)).toEqual({ winner: mover });
     expect(view(s, "g0").won).toEqual({ winner: mover, why: "took-crown" });
   });
 
@@ -323,5 +322,166 @@ describe("What a guest sees", () => {
     const rival = v.routines[otherOf(first)]!;
     expect(rival.filter((x) => x.figure !== null)).toHaveLength(1);
     expect(rival[0]).toMatchObject({ status: "next" });
+  });
+});
+
+describe("Move timeouts", () => {
+  const FIG = ["glide", "turn", "leap", "sweep", "gallop"];
+  const timedOut = () => {
+    const s0 = played();
+    const late = who(s0);
+    const s = setUp(s0, { routines: { ...s0.routines, [late]: FIG } });
+    const at = s.clockEnds!;
+    return { late, foe: otherOf(late), s, at, penalised: quadrille.tick(s, at) };
+  };
+
+  it("hands the opponent a 30 s penalty move with the timed-out guest's Figure", () => {
+    const { late, foe, penalised, at } = timedOut();
+    expect(view(penalised, foe)).toMatchObject({ penalty: late, mover: foe, deadline: at + secs(30) });
+    const legal = view(penalised, foe).legal;
+    expect(legal.length).toBeGreaterThan(0);
+    expect(legal.every((m) => penalised.pieces.find((p) => p.id === m.piece)!.owner === late)).toBe(true);
+    expect(view(penalised, late).legal).toEqual([]);
+    expect(quadrille.nextDeadline(penalised)).toBe(at + secs(30));
+  });
+
+  it("plays the penalty move for the timed-out guest, spends their Figure and goes on to the opponent", () => {
+    const { late, foe, penalised, at } = timedOut();
+    const m = view(penalised, foe).legal.find((x) => x.takes === null)!;
+    const s = ok(penalised, { type: "move", piece: m.piece, row: m.row, column: m.column }, foe, at + 5);
+    expect(view(s, late).last).toMatchObject({ guest: late, figure: "glide", timeout: "penalty", piece: m.piece });
+    expect(view(s, late).routines[late]![0]!.status).toBe("used");
+    expect(view(s, late)).toMatchObject({ penalty: null, mover: foe });
+    expect(refused(penalised, { type: "move", piece: m.piece, row: m.row, column: m.column }, late, at + 5)).toBe("it isn't your turn");
+  });
+
+  it("plays a random legal move from the seed if the penalty move times out too", () => {
+    const { late, foe, penalised } = timedOut();
+    const end = penalised.clockEnds!;
+    const a = quadrille.tick(penalised, end);
+    expect(view(a, late).last).toMatchObject({ guest: late, figure: "glide", timeout: "random", skipped: false });
+    expect(view(a, late)).toMatchObject({ penalty: null, mover: foe });
+    expect(quadrille.tick(penalised, end)).toEqual(a);
+    const m = view(a, late).last!;
+    expect(view(penalised, foe).legal.some((l) => l.piece === m.piece && l.row === m.to!.row && l.column === m.to!.column)).toBe(true);
+  });
+
+  it("refuses a move that arrives after the clock ran out, even before the tick", () => {
+    const { late, s, at } = timedOut();
+    const m = view(s, late).legal[0]!;
+    expect(refused(s, { type: "move", piece: m.piece, row: m.row, column: m.column }, late, at)).toBe("time is up");
+  });
+
+  it("counts a late tick's penalty from when the move clock ran out, not from the tick", () => {
+    const { late, foe, s, at } = timedOut();
+    const a = quadrille.tick(s, at + secs(10));
+    expect(view(a, foe)).toMatchObject({ penalty: late, mover: foe, deadline: at + secs(30) });
+    // Past the penalty too: the random move is played, and the next mover's clock starts when it fell due.
+    const b = quadrille.tick(s, at + secs(45));
+    expect(view(b, late).last).toMatchObject({ guest: late, timeout: "random" });
+    expect(view(b, late)).toMatchObject({ penalty: null, mover: foe, deadline: at + secs(30) + secs(90) });
+  });
+
+  it("does nothing before the move clock runs out", () => {
+    const { s, at } = timedOut();
+    expect(quadrille.tick(s, at - 1)).toBe(s);
+  });
+});
+
+describe("The cap and rounds", () => {
+  type P = QuadrilleState["pieces"][number];
+  const pc = (id: string, owner: string, kind: "crown" | "escort", row: number, column: number): P => ({ id, owner, kind, row, column });
+  const throneRow = (g: string) => (g === "g0" ? 0 : 5);
+
+  /**
+   * The first player is about to dance their 5th Figure of cycle 6. Each side is a Crown `away` Glide moves from the
+   * other Throne plus `escorts` Escorts; the first player's Escort `fe` quietly steps aside with a Turn.
+   */
+  const atCap = (o: { firstAway: number; secondAway: number; firstEscorts: number; secondEscorts: number }) => {
+    const s0 = played();
+    const first = s0.first;
+    const second = otherOf(first);
+    const pieces = [
+      pc("fc", first, "crown", throneRow(second), 2 + o.firstAway),
+      pc("sc", second, "crown", throneRow(first), 2 + o.secondAway),
+      ...Array.from({ length: o.firstEscorts }, (_, i) => pc(`fe${i}`, first, "escort", 2, i * 2)),
+      ...Array.from({ length: o.secondEscorts }, (_, i) => pc(`se${i}`, second, "escort", 4, i * 2)),
+    ];
+    const s = setUp(s0, {
+      cycle: 6, step: "moves", mover: first, pieces, clockEnds: T0 + secs(90), pos: { [first]: 4, [second]: 5 },
+      routines: { ...s0.routines, [first]: ["glide", "leap", "sweep", "gallop", "turn"] },
+    });
+    return { first, second, s, end: () => ok(s, { type: "move", piece: "fe0", row: 2, column: 1 }, first) };
+  };
+
+  it("gives a capped round to the guest with more pieces left", () => {
+    const a = atCap({ firstAway: 2, secondAway: 2, firstEscorts: 2, secondEscorts: 1 });
+    expect(view(a.end(), "g0")).toMatchObject({ points: { [a.first]: 1, [a.second]: 0 }, won: { winner: a.first, why: "more-pieces" }, round: 2 });
+    const b = atCap({ firstAway: 1, secondAway: 2, firstEscorts: 1, secondEscorts: 2 });
+    expect(view(b.end(), "g0")).toMatchObject({ points: { [b.second]: 1 }, won: { winner: b.second, why: "more-pieces" } });
+  });
+
+  it("gives it, with pieces level, to the Crown fewer Glide moves from the other Throne", () => {
+    const a = atCap({ firstAway: 1, secondAway: 2, firstEscorts: 1, secondEscorts: 1 });
+    expect(view(a.end(), "g0").won).toEqual({ winner: a.first, why: "nearer-throne" });
+    const b = atCap({ firstAway: 2, secondAway: 1, firstEscorts: 1, secondEscorts: 1 });
+    expect(view(b.end(), "g0").won).toEqual({ winner: b.second, why: "nearer-throne" });
+  });
+
+  it("keeps the move that decided a round on show through the next Routine", () => {
+    const a = atCap({ firstAway: 1, secondAway: 2, firstEscorts: 1, secondEscorts: 1 });
+    expect(view(a.end(), "g1").last).toMatchObject({ guest: a.first, piece: "fe0", skipped: false });
+  });
+
+  it("replays a level round with the same first player, and it doesn't count", () => {
+    const a = atCap({ firstAway: 2, secondAway: 2, firstEscorts: 1, secondEscorts: 1 });
+    const s = a.end();
+    expect(view(s, "g0")).toMatchObject({ step: "routine", round: 1, points: { g0: 0, g1: 0 }, first: a.first, cycle: 1, won: { winner: null, why: "level" } });
+    expect(view(s, "g0").pieces).toHaveLength(8);
+    expect(quadrille.result(s)).toBeNull();
+  });
+
+  it("does not cap the round before the first player finishes cycle 6", () => {
+    const a = atCap({ firstAway: 1, secondAway: 2, firstEscorts: 1, secondEscorts: 1 });
+    const early = setUp(a.s, { cycle: 5 });
+    expect(view(ok(early, { type: "move", piece: "fe0", row: 2, column: 1 }, a.first), "g0")).toMatchObject({ step: "reorder", cycle: 6, won: null });
+  });
+
+  /** Plays the round out so `winner` wins it: their Crown glides onto the other Throne. */
+  const decide = (s: QuadrilleState, winner: string): QuadrilleState => {
+    const foe = otherOf(winner);
+    const playing = s.step === "routine" ? ready(s) : s;
+    const near = throneRow(foe) === 0 ? 1 : 4;
+    const rigged = setUp(playing, {
+      mover: winner, pieces: [pc("w", winner, "crown", near, 2), pc("l", foe, "crown", 3, 0)],
+      routines: { ...playing.routines, [winner]: ["glide", "turn", "leap", "sweep", "gallop"] }, pos: { ...playing.pos, [winner]: 0 },
+    });
+    return ok(rigged, { type: "move", piece: "w", row: throneRow(foe), column: 2 }, winner);
+  };
+
+  it("alternates the first player by round, so round 3 starts as round 1 did", () => {
+    const s1 = played();
+    const first1 = s1.first;
+    const s2 = decide(s1, first1);
+    expect(view(s2, "g0")).toMatchObject({ round: 2, first: otherOf(first1) });
+    const s3 = decide(s2, otherOf(first1));
+    expect(view(s3, "g0")).toMatchObject({ round: 3, first: first1, points: { g0: 1, g1: 1 } });
+    expect(quadrille.result(s3)).toBeNull();
+  });
+
+  it("ends the match at 2 round wins, with no third round", () => {
+    const s1 = played();
+    const w = s1.first;
+    const s3 = decide(decide(s1, w), w);
+    expect(quadrille.result(s3)).toEqual({ winner: w });
+    expect(view(s3, "g0")).toMatchObject({ step: "done", points: { [w]: 2 } });
+    expect(quadrille.nextDeadline(s3)).toBeNull();
+  });
+
+  it("ends a match 2-1 in round 3", () => {
+    const s1 = played();
+    const w = s1.first;
+    const s3 = decide(decide(decide(s1, w), otherOf(w)), otherOf(w));
+    expect(quadrille.result(s3)).toEqual({ winner: otherOf(w) });
   });
 });
