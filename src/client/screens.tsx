@@ -175,6 +175,53 @@ function TurnsPhase({ view, now, act }: { view: CipherView; now: number; act: Ac
   );
 }
 
+/** The series score, by guest. */
+function Score({ view }: { view: Exclude<GuestView, { phase: "foyer" }> }) {
+  if (!view.series) return null;
+  const { wins } = view.series;
+  return <p className="kicker">Series: {view.guests.map((g) => `${g.name} ${wins[g.id] ?? 0}`).join(" · ")}</p>;
+}
+
+/** Leaving forfeits the series, so it asks first. */
+function LeaveButton({ act }: { act: Act }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <p><button onClick={() => setAsking(true)}>Leave</button></p>;
+  return (
+    <p role="alertdialog">
+      Leave and forfeit the series? Your opponent wins at once.{" "}
+      <button onClick={() => act({ type: "leave" })}>Yes, leave</button> <button onClick={() => setAsking(false)}>Stay</button>
+    </p>
+  );
+}
+
+function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
+  const series = view.series;
+  const name = (id: string) => view.guests.find((g) => g.id === id)?.name ?? "";
+  return (
+    <>
+      <p className="kicker">The last curtain</p>
+      <h1>{!series?.winner ? "The game is over" : series.winner === view.you ? "You win the series" : `${name(series.winner)} wins the series`}</h1>
+      {series?.forfeitedBy && <p role="status">{series.forfeitedBy === view.you ? "You left, forfeiting the series." : `${name(series.forfeitedBy)} left, forfeiting the series.`}</p>}
+      <Score view={view} />
+      {series && series.results.length > 0 && (
+        <ol>{series.results.map((r, i) => <li key={i}>{r.name}: {r.winner === view.you ? "you won" : `${name(r.winner)} won`}</li>)}</ol>
+      )}
+      {view.match && (
+        <>
+          <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
+          <TurnsPhase view={view.match.view} now={now} act={act} />
+        </>
+      )}
+      <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
+      {series && (
+        <p>
+          <button disabled={series.rematched} onClick={() => act({ type: "rematch" })}>Rematch</button> {series.rematchReady} of 2 ready
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The screens once the Host has started: the match, then the end screen. */
 export function Game({ view, offset, act, error, code, links }: { view: Exclude<GuestView, { phase: "foyer" }>; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
   const now = useServerNow(offset);
@@ -187,20 +234,20 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
         {view.phase === "match" ? (
           <>
             <h1>{view.match.name}</h1>
+            <Score view={view} />
             {view.match.view.step === "secret" ? <SecretPhase view={view.match.view} now={now} act={act} /> : <TurnsPhase view={view.match.view} now={now} act={act} />}
+            <LeaveButton act={act} />
+          </>
+        ) : view.phase === "break" ? (
+          <>
+            <p className="kicker">Break · {Math.max(0, Math.ceil((view.deadline - now) / 1000))} s</p>
+            <h1>Next: {view.next.name}</h1>
+            <Score view={view} />
+            <p>{view.next.rulesSummary}</p>
+            <LeaveButton act={act} />
           </>
         ) : (
-          <>
-            <p className="kicker">The last curtain</p>
-            <h1>The game is over</h1>
-            {view.match && (
-              <>
-                <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
-                <TurnsPhase view={view.match.view} now={now} act={act} />
-              </>
-            )}
-            <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
-          </>
+          <EndScreen view={view} now={now} act={act} />
         )}
         <Party view={view} code={code} links={links} act={act} />
         {error && <p className="error">{error}</p>}

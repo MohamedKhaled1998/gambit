@@ -6,7 +6,7 @@ import { checkSecret } from "../../src/engine/cipher/secret";
 import { apply, nextDeadline, viewFor } from "../../src/engine/game";
 import type { CipherDef, CipherView, GameState, GuestView } from "../../src/shared/types";
 import { expectNoLeak } from "./leak-harness";
-import { foyerWith, must } from "./sim";
+import { foyerWith, must, playMatch } from "./sim";
 
 const startedAt = 1_000;
 const started = () => must(foyerWith(2), { type: "start", guest: "g0" }, startedAt);
@@ -157,10 +157,15 @@ describe("The Cipher's turns", () => {
   });
 
   it("is won by the only guest to guess exactly, and the end screen shows the result, both secrets and every row", () => {
-    let s = guess(inTurns(), "g0", WRONG);
-    s = guess(s, "g1", [..."18+63=9^1"], 4_000);
-    s = guess(s, "g0", B, 5_000);
-    s = guess(s, "g1", WRONG, 6_000);
+    // The first match is g0's, so this match decides the series.
+    const first = playMatch(started(), "g0", 2_000);
+    let s = must(first, { type: "tick" }, nextDeadline(first)!);
+    s = must(s, { type: "submitSecret", guest: "g0", tiles: A }, 40_000);
+    s = must(s, { type: "submitSecret", guest: "g1", tiles: B }, 40_000);
+    s = guess(s, "g0", WRONG, 41_000);
+    s = guess(s, "g1", [..."18+63=9^1"], 42_000);
+    s = guess(s, "g0", B, 43_000);
+    s = guess(s, "g1", WRONG, 44_000);
     expect(s.phase).toBe("ended");
     const v = viewFor(s, "g1") as Extract<GuestView, { phase: "ended" }>;
     expect(v.match?.result).toEqual({ winner: "g0" });

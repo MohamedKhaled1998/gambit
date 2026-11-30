@@ -33,6 +33,8 @@ export class Game extends Server<Cloudflare.Env> {
   onStart(): void {
     this.sql`CREATE TABLE IF NOT EXISTS game (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL, state TEXT NOT NULL)`;
     this.sql`CREATE TABLE IF NOT EXISTS actions (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, guest TEXT NOT NULL, action TEXT NOT NULL, at INTEGER NOT NULL, UNIQUE (guest, id))`;
+    // The seed the game began with: with the actions, enough to replay every series.
+    this.sql`CREATE TABLE IF NOT EXISTS seed (id INTEGER PRIMARY KEY CHECK (id = 1), seed INTEGER NOT NULL)`;
     this.sql`CREATE TABLE IF NOT EXISTS seats (guest TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE)`;
   }
 
@@ -74,6 +76,8 @@ export class Game extends Server<Cloudflare.Env> {
     const result = apply(newGame(seed), { type: "join", guest, name }, Date.now());
     if (!result.ok) return Response.json({ error: result.reason }, { status: 400 });
     this.save(result.state, 1);
+    this.sql`INSERT INTO seed (id, seed) VALUES (1, ${seed})`;
+    this.logAction(guest, "join", { type: "join", guest, name: result.state.guests[0]!.name }, Date.now());
     this.storeSeat(guest, hash);
     const grant: SeatGrant = { code: this.name, guest, token };
     return Response.json(grant);
@@ -165,6 +169,7 @@ export class Game extends Server<Cloudflare.Env> {
         else if (!doorsOpen(loaded.state)) connection.close(CLOSE_NO_SEAT, result.reason);
         return;
       }
+      this.logAction(id, "join", { type: "join", guest: id, name: result.state.guests.find((g) => g.id === id)!.name }, Date.now());
       this.storeSeat(id, seat.hash);
       connection.setState({ guest: id, viewHash: null });
       this.send(connection, { type: "seat", guest: id, token: seat.token });
@@ -182,7 +187,7 @@ export class Game extends Server<Cloudflare.Env> {
       const now = Date.now();
       const result = apply(loaded.state, action, now);
       if (!result.ok) return this.send(connection, { type: "error", reason: result.reason });
-      this.sql`INSERT INTO actions (id, guest, action, at) VALUES (${message.id}, ${guest}, ${JSON.stringify(action)}, ${now})`;
+      this.logAction(guest, message.id, action, now);
       if (action.type === "rejoinLink" && seat) {
         // The target's old token stops working; the Host alone is told the new one.
         this.storeSeat(action.target, seat.hash);
@@ -202,6 +207,11 @@ export class Game extends Server<Cloudflare.Env> {
     if (isDeleted(result.state)) return this.deleteGame();
     this.sql`INSERT INTO actions (id, guest, action, at) VALUES (${crypto.randomUUID()}, ${""}, ${JSON.stringify({ type: "tick" })}, ${now})`;
     this.commit(result.state, loaded.version + 1);
+  }
+
+  /** Appends to the log every series is replayed from. */
+  private logAction(guest: GuestId, id: string, action: Action, at: number): void {
+    this.sql`INSERT INTO actions (id, guest, action, at) VALUES (${id}, ${guest}, ${JSON.stringify(action)}, ${at})`;
   }
 
   /** A finished game's storage goes 30 days after the end: state, actions and seats. */

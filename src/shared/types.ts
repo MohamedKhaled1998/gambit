@@ -104,8 +104,37 @@ export interface Narration {
   seconds: number;
 }
 
+/** A match that counted toward the series: a tie is replayed and never recorded. */
+export interface SeriesResult {
+  name: string;
+  winner: GuestId;
+}
+
+/** The best of three, between the two guests in the game. */
+export interface Series {
+  /** Matches won, by guest. */
+  wins: Record<GuestId, number>;
+  /** Every counted match, in order. */
+  results: SeriesResult[];
+  /** The ids of the matches drawn since the library was last used up. */
+  played: string[];
+  /** The next match, drawn and copied in at the start of a break; null otherwise. */
+  next: MatchDef | null;
+  /** The series winner; null while it runs, and after the Host ends the game early. */
+  winner: GuestId | null;
+  /** The guest who left, forfeiting the series. */
+  forfeitedBy: GuestId | null;
+  /** The guests who have tapped Rematch on the end screen. */
+  rematch: GuestId[];
+}
+
+/** The break between matches. */
+export const BREAK_MS = 30_000;
+/** A series ends when a guest has won this many matches. */
+export const MATCHES_TO_WIN = 2;
+
 export interface GameState {
-  phase: "foyer" | "match" | "ended";
+  phase: "foyer" | "match" | "break" | "ended";
   /** Seed state for every random draw; advances as draws are made. */
   seed: number;
   host: GuestId | null;
@@ -116,6 +145,8 @@ export interface GameState {
   absent: GuestId[];
   /** The match being played, or on the end screen the match just finished; null in the Foyer and after an early end. */
   match: MatchRun | null;
+  /** The series being played, or just finished; null in the Foyer. */
+  series: Series | null;
   /** The Narrator's lines already played in full this game. */
   told: LineId[];
   /** The line for the phase now running, if any. */
@@ -132,6 +163,10 @@ export type Action =
   /** A Cipher guess of any 9 tiles, final once accepted. */
   | { type: "submitGuess"; guest: GuestId; tiles: string[] }
   | { type: "endGame"; guest: GuestId }
+  /** Starts a new series with the same guests, once both have tapped it. */
+  | { type: "rematch"; guest: GuestId }
+  /** Forfeits the series: the opponent wins at once. */
+  | { type: "leave"; guest: GuestId }
   /** The Host asks for a re-join link for a guest; the state doesn't change, the server issues the seat. */
   | { type: "rejoinLink"; guest: GuestId; target: GuestId }
   /** Who is connected right now; only the server sends it. */
@@ -150,6 +185,7 @@ export type Rejection =
   | "need exactly 2 guests to start"
   | "the game has started"
   | "the game hasn't started"
+  | "the game hasn't ended"
   | "no such step is running"
   | "you have already submitted"
   | "that secret isn't valid"
@@ -176,7 +212,22 @@ export interface NarratorLine {
   seconds: number;
 }
 
+/** The series as a guest sees it. */
+export interface SeriesView {
+  /** Matches won, by guest. */
+  wins: Record<GuestId, number>;
+  results: SeriesResult[];
+  /** The series winner; null while it runs or after an early end. */
+  winner: GuestId | null;
+  /** The series ended because a guest left. */
+  forfeitedBy: GuestId | null;
+  /** Rematch taps: how many of the two guests, and whether you are one. */
+  rematchReady: number;
+  rematched: boolean;
+}
+
 interface Seated {
+  series: SeriesView | null;
   you: GuestId;
   /** Your own in-person switch; never anyone else's. */
   inPerson: boolean;
@@ -223,6 +274,8 @@ export interface CipherView {
 export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean })
   | (Seated & { phase: "match"; match: { name: string; rulesSummary: string; view: CipherView } })
+  /** The break: the score and the next match, until `deadline`. */
+  | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
   | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView } | null });
 
@@ -246,9 +299,11 @@ export type ClientAction =
   | { type: "submitSecret"; tiles: string[] }
   | { type: "submitGuess"; tiles: string[] }
   | { type: "endGame" }
+  | { type: "rematch" }
+  | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "endGame", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "endGame", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {
