@@ -114,7 +114,7 @@ export interface GameState {
   deadline: number | null;
   /** The guests not connected right now, as the server last reported; only a marker, never a rule. */
   absent: GuestId[];
-  /** The match being played; null in the Foyer and on the end screen. */
+  /** The match being played, or on the end screen the match just finished; null in the Foyer and after an early end. */
   match: MatchRun | null;
   /** The Narrator's lines already played in full this game. */
   told: LineId[];
@@ -129,6 +129,8 @@ export type Action =
   | { type: "setInPerson"; guest: GuestId; inPerson: boolean }
   /** A Cipher secret, final once accepted. */
   | { type: "submitSecret"; guest: GuestId; tiles: string[] }
+  /** A Cipher guess of any 9 tiles, final once accepted. */
+  | { type: "submitGuess"; guest: GuestId; tiles: string[] }
   | { type: "endGame"; guest: GuestId }
   /** The Host asks for a re-join link for a guest; the state doesn't change, the server issues the seat. */
   | { type: "rejoinLink"; guest: GuestId; target: GuestId }
@@ -151,6 +153,7 @@ export type Rejection =
   | "no such step is running"
   | "you have already submitted"
   | "that secret isn't valid"
+  | "that guess isn't 9 tiles"
   | "time is up"
   | "the game has ended";
 
@@ -183,13 +186,25 @@ interface Seated {
   narrator: NarratorLine | null;
 }
 
-/** The Cipher as a guest sees it. Never the opponent's secret. */
+/** A clue for one tile of a guess: right place, in the secret elsewhere, or not (left) in it. Shown with a mark too: ✓ ↔ ✕. */
+export type Clue = "green" | "yellow" | "red";
+export const CLUE_MARKS: Record<Clue, string> = { green: "✓", yellow: "↔", red: "✕" };
+
+/** One guess with its clues; an empty row (no tiles, no clues) when the guest didn't guess. */
+export interface ClueRow {
+  tiles: string[];
+  clues: Clue[];
+}
+
+/** The Cipher as a guest sees it. Never the opponent's secret before the match ends, nor their guess before the turn's reveal. */
 export interface CipherView {
   type: "cipher";
-  step: "secret" | "done";
+  step: "secret" | "turns" | "done";
   /** Your own secret once you have submitted (or been given one); null before. */
   secret: string[] | null;
-  /** Whether you have submitted. */
+  /** The opponent's secret, once the match is done; null before. */
+  opponentSecret: string[] | null;
+  /** Whether you have submitted (a secret in the secret step, a guess in a turn). */
   submitted: boolean;
   /** How many of the two guests are ready: "1 of 2 ready". */
   ready: number;
@@ -197,13 +212,19 @@ export interface CipherView {
   deadline: number | null;
   tiles: string[];
   secretLength: number;
+  /** Every revealed turn: `mine` is your guess against the opponent's secret, `theirs` the opponent's against yours. */
+  turns: { mine: ClueRow; theirs: ClueRow }[];
+  /** Your guess this turn, once made; null before. */
+  guess: string[] | null;
+  /** Whether the opponent has guessed this turn: only that, never what. */
+  opponentGuessed: boolean;
 }
 
 export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean })
   | (Seated & { phase: "match"; match: { name: string; rulesSummary: string; view: CipherView } })
-  /** The end screen; for now the Host's start goes straight here. */
-  | (Seated & { phase: "ended" });
+  /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
+  | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView } | null });
 
 /** Message envelope. */
 export type ServerMessage =
@@ -223,10 +244,11 @@ export type ClientAction =
   | { type: "start" }
   | { type: "setInPerson"; inPerson: boolean }
   | { type: "submitSecret"; tiles: string[] }
+  | { type: "submitGuess"; tiles: string[] }
   | { type: "endGame" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "endGame", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "endGame", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

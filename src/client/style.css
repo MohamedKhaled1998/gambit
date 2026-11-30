@@ -31,3 +31,14 @@ main > h1 { animation: rise-in .6s var(--ease); }
 .valid { color: #1b6e3c; }
 .keyboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
 .keyboard button { font-size: 1.4rem; padding: 0.6rem 0; }
+
+/* Facing boards: two columns, each one grid, every tile under the matching secret tile. */
+.stage main.stage-main > .boards { max-width: 56rem; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.board { min-width: 0; }
+.row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; margin: 2px 0; }
+.tile { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #ffffff44; font-size: clamp(.8rem, 3.4vw, 1.4rem); position: relative; }
+.tile small { font-size: .6em; line-height: 1; }
+.tile.secret { border-color: var(--leaf); }
+.tile.green { background: #1d6b45; } .tile.yellow { background: #8a6d10; } .tile.red { background: #7a2a26; }
+.row.typing .tile { border-color: var(--leaf); }

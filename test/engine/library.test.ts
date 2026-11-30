@@ -6,17 +6,30 @@ import { PRELUDE_GUESTS } from "../../src/shared/types";
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 
-/** Plays a match between two guests who never act: the clock alone must bring a win or a tie. */
+/**
+ * Plays a match between two simulated guests. Neither acts until the turns, so the clock sets the secrets;
+ * then the first guest guesses the other's secret (read from the state, as a lucky guest would) and the
+ * second guesses wrong. A match with no turn limit can't end on the clock alone.
+ */
 function runToResult(def: MatchDef, seed: number): MatchResult {
   const type = MATCH_TYPES[def.type] as unknown as import("../../src/engine/match-type").MatchType;
   const guests: [GuestId, GuestId] = ["g0", "g1"];
   let { state } = type.start(def, guests, seed, 0);
-  for (let i = 0; i < 10_000; i++) {
+  for (let i = 0; i < 100; i++) {
     const done = type.result(state);
     if (done) return done;
     const at = type.nextDeadline(state);
     if (at === null) throw new Error(`${def.name} is waiting on no deadline and has no result`);
     state = type.tick(state, at);
+    const secrets = (state as { secrets?: Record<GuestId, string[]> }).secrets;
+    if (secrets && (state as { step?: string }).step === "turns") {
+      const wrong = Array(secrets.g0!.length).fill("0");
+      for (const [g, tiles] of [["g0", secrets.g1!], ["g1", wrong]] as const) {
+        const r = type.apply(state, { type: "submitGuess", tiles } as never, g, at);
+        if (!r.ok) throw new Error(r.reason);
+        state = r.state;
+      }
+    }
   }
   throw new Error(`${def.name} never ended`);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { CipherView, ClientAction, GuestView, PublicGuest } from "../shared/types";
+import { CLUE_MARKS, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type PublicGuest } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
 import { rejoinLink } from "./connection";
@@ -88,7 +88,94 @@ function SecretPhase({ view, now, act }: { view: CipherView; now: number; act: A
   );
 }
 
-/** The screens once the Host has started. For now that is the end screen alone: the series comes next. */
+const clock = (view: CipherView, now: number) => {
+  const left = view.deadline === null ? 0 : Math.max(0, Math.ceil((view.deadline - now) / 1000));
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+};
+
+/** One row of a board: every tile sits under the matching secret tile, with its clue as colour and mark. */
+function BoardRow({ row, length, typing, label }: { row: ClueRow | null; length: number; typing?: string[]; label: string }) {
+  const tiles = row ? row.tiles : typing ?? [];
+  return (
+    <div className={`row${typing ? " typing" : ""}`} role="row" aria-label={label}>
+      {Array.from({ length }, (_, i) => {
+        const clue: Clue | undefined = row?.clues[i];
+        return (
+          <span key={i} role="cell" className={`tile${clue ? ` ${clue}` : ""}`}>
+            {tiles[i] ?? ""}
+            {clue && <small aria-label={clue}>{CLUE_MARKS[clue]}</small>}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What a board's secret row shows: the tiles pinned down as green, or the whole secret. */
+function secretRow(rows: ClueRow[], full: string[] | null, length: number): string[] {
+  if (full) return full;
+  const pinned: string[] = Array(length).fill("");
+  for (const r of rows) r.clues.forEach((c, i) => { if (c === "green") pinned[i] = r.tiles[i]!; });
+  return pinned;
+}
+
+/** Facing boards: your guesses against their secret on the left, theirs against yours on the right. */
+function Boards({ view, typing }: { view: CipherView; typing: string[] | null }) {
+  const n = view.secretLength;
+  const mine = view.turns.map((t) => t.mine);
+  const theirs = view.turns.map((t) => t.theirs);
+  const current = view.step === "turns";
+  const opponentSecret = secretRow(mine, view.opponentSecret, n);
+  return (
+    <div className="boards">
+      <section className="board" aria-label="Your guesses">
+        <p className="kicker">Your guesses</p>
+        <div className="row secret-row" role="row" aria-label="Their secret">
+          {opponentSecret.map((t, i) => <span key={i} role="cell" className={`tile secret${t ? " green" : ""}`}>{t || "?"}</span>)}
+        </div>
+        {mine.map((r, i) => <BoardRow key={i} row={r} length={n} label={`Your guess ${i + 1}`} />)}
+        {current && (view.guess ? <BoardRow row={{ tiles: view.guess, clues: [] }} length={n} label="Your guess, waiting" /> : <BoardRow row={null} length={n} typing={typing ?? []} label="Your guess" />)}
+      </section>
+      <section className="board" aria-label="Their guesses">
+        <p className="kicker">Their guesses</p>
+        <div className="row secret-row" role="row" aria-label="Your secret">
+          {(view.secret ?? []).map((t, i) => <span key={i} role="cell" className="tile secret">{t}</span>)}
+        </div>
+        {theirs.map((r, i) => <BoardRow key={i} row={r} length={n} label={`Their guess ${i + 1}`} />)}
+        {current && <p className="hint" role="status">{view.opponentGuessed ? "They have guessed" : "They haven't guessed yet"}</p>}
+      </section>
+    </div>
+  );
+}
+
+/** The turns: the boards, with the tile keyboard below them. */
+function TurnsPhase({ view, now, act }: { view: CipherView; now: number; act: Act }) {
+  const [tiles, setTiles] = useState<string[]>([]);
+  const guessing = view.step === "turns" && !view.guess;
+  // A new turn starts with an empty row.
+  useEffect(() => { if (!view.guess) setTiles([]); }, [view.turns.length, view.guess]);
+  return (
+    <>
+      {view.step === "turns" && <p className="kicker">Turn {view.turns.length + 1} · {clock(view, now)} · {view.ready} of 2 ready</p>}
+      <Boards view={view} typing={guessing ? tiles : null} />
+      {guessing && (
+        <>
+          <div className="keyboard">
+            {view.tiles.map((t) => (
+              <button key={t} disabled={tiles.length >= view.secretLength} onClick={() => setTiles([...tiles, t])}>{t}</button>
+            ))}
+          </div>
+          <p>
+            <button disabled={tiles.length === 0} onClick={() => setTiles(tiles.slice(0, -1))}>Undo</button>{" "}
+            <button disabled={tiles.length !== view.secretLength} onClick={() => act({ type: "submitGuess", tiles })}>Guess (final)</button>
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
+/** The screens once the Host has started: the match, then the end screen. */
 export function Game({ view, offset, act, error, code, links }: { view: Exclude<GuestView, { phase: "foyer" }>; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
   const now = useServerNow(offset);
   const notice = useSound(view, now);
@@ -100,12 +187,18 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
         {view.phase === "match" ? (
           <>
             <h1>{view.match.name}</h1>
-            <SecretPhase view={view.match.view} now={now} act={act} />
+            {view.match.view.step === "secret" ? <SecretPhase view={view.match.view} now={now} act={act} /> : <TurnsPhase view={view.match.view} now={now} act={act} />}
           </>
         ) : (
           <>
             <p className="kicker">The last curtain</p>
             <h1>The game is over</h1>
+            {view.match && (
+              <>
+                <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
+                <TurnsPhase view={view.match.view} now={now} act={act} />
+              </>
+            )}
             <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
           </>
         )}

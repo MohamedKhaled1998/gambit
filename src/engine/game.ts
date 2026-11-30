@@ -78,11 +78,12 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (!hasBothGuests(state)) return reject("need exactly 2 guests to start");
       return { ok: true, state: startMatch(state, now) };
     }
-    case "submitSecret": {
+    case "submitSecret":
+    case "submitGuess": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
       const run = matchOf(state.match);
-      const r = run.type.apply(run.state, { type: "submitSecret", tiles: action.tiles }, action.guest, now);
+      const r = run.type.apply(run.state, { type: action.type, tiles: action.tiles }, action.guest, now);
       if (!r.ok) return r;
       return { ok: true, state: settle(state, r.state, now) };
     }
@@ -114,13 +115,22 @@ function startMatch(state: GameState, now: number): GameState {
 function settle(state: GameState, matchState: unknown, now: number, def = state.match!.def): GameState {
   const next: GameState = { ...state, match: { def, state: matchState } };
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
-  if (type.result(matchState)) return end(next, now);
+  const result = type.result(matchState);
+  if (result && "tie" in result) {
+    // A tie is replayed with new secrets, drawn from the advanced seed, and never counts.
+    const [a, b] = state.guests;
+    // The match's own seed advance never feeds back, so the game's seed moves on before each replay.
+    const [replaySeed, seed] = drawInt(state.seed, 0, 0x7fffffff);
+    const fresh = type.start(def, [a!.id, b!.id], replaySeed, now);
+    return settle({ ...state, seed }, fresh.state, now, def);
+  }
+  if (result) return end(next, now, true);
   return { ...next, deadline: type.nextDeadline(matchState) };
 }
 
 /** The end screen; the game's storage is deleted `DELETE_AFTER_MS` later. */
-function end(state: GameState, now: number): GameState {
-  return { ...structuredClone(state), phase: "ended", match: null, narration: null, deadline: now + DELETE_AFTER_MS };
+function end(state: GameState, now: number, keepMatch = false): GameState {
+  return { ...structuredClone(state), phase: "ended", match: keepMatch ? state.match : null, narration: null, deadline: now + DELETE_AFTER_MS };
 }
 
 /** The clock: the end screen's deadline passes and the game is due for deletion. */
@@ -148,8 +158,12 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       const run = matchOf(state.match);
       return { ...seated, phase: "match", match: { name: state.match.def.name, rulesSummary: state.match.def.rulesSummary, view: run.type.viewFor(run.state, guest) as CipherView } };
     }
-    case "ended":
-      return { ...seated, phase: "ended" };
+    case "ended": {
+      if (!state.match) return { ...seated, phase: "ended", match: null };
+      const run = matchOf(state.match);
+      const result = run.type.result(run.state)!;
+      return { ...seated, phase: "ended", match: { name: state.match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView } };
+    }
     case "foyer":
       return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host };
   }
