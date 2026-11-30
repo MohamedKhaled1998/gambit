@@ -42,3 +42,23 @@ main > h1 { animation: rise-in .6s var(--ease); }
 .tile.secret { border-color: var(--leaf); }
 .tile.green { background: #1d6b45; } .tile.yellow { background: #8a6d10; } .tile.red { background: #7a2a26; }
 .row.typing .tile { border-color: var(--leaf); }
+
+/* The Weave: the board scales to the phone's width, the tray of 14 colours sits below it. */
+.weave-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0 .6rem; border-bottom: 1px solid #c9a24a55; margin-bottom: .6rem; }
+.weave-who { display: flex; align-items: center; gap: .4rem; } .weave-who.right { order: 3; flex-direction: row-reverse; text-align: right; }
+.weave-who.turn > div:first-of-type { color: var(--leaf); }
+.weave-mid { order: 2; text-align: center; }
+.weave-pips { display: flex; gap: 3px; } .weave-pip { width: .6rem; height: .6rem; border: 1px solid var(--leaf); transform: rotate(45deg); } .weave-pip.on { background: var(--leaf); }
+.weave-phase { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
+.weave-clock { font-family: "Bodoni Moda", serif; font-size: 1.5rem; } .weave-clock.low { color: #e46a5e; }
+.weave-status { text-align: center; min-height: 1.3rem; }
+.weave-choose { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.weave-board { width: 100%; max-width: 28rem; height: auto; display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.weave-tray { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: .6rem auto 0; max-width: 28rem; }
+.weave-chip { aspect-ratio: 1; border-radius: 50%; padding: 0; margin: 0; position: relative; font-family: "Bodoni Moda", serif; font-weight: 700; font-size: 1.05rem; border: 2px solid transparent; touch-action: none; }
+.weave-chip:disabled { opacity: .4; } .weave-chip.out { opacity: .18; }
+.weave-chip sub { position: absolute; bottom: -2px; right: -2px; font: 600 .6rem Inter, sans-serif; background: var(--ink); color: var(--paper); border: 1px solid var(--leaf); border-radius: 999px; padding: 0 .25rem; }
+.weave-chip.lone { outline: 2px dashed var(--leaf); outline-offset: 2px; }
+.weave-lone { position: absolute; top: -4px; left: -2px; font-size: .55rem; color: var(--leaf); }
+.weave-actions { display: flex; gap: .5rem; justify-content: center; margin-top: .6rem; }
+.weave-ghost { position: fixed; z-index: 60; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.1rem "Bodoni Moda", serif; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 6px 18px #0009; }

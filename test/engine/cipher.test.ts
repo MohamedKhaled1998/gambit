@@ -13,7 +13,7 @@ const started = () => intoPlay(must(foyerWith(2), { type: "start", guest: "g0" }
 const secretSeconds = THE_CIPHER.secretSeconds * 1000;
 const cipherView = (s: GameState, guest: string): CipherView => {
   const v = viewFor(s, guest) as Extract<GuestView, { phase: "match" }>;
-  return v.match.view!;
+  return v.match.view as CipherView;
 };
 const A = [..."18+63=9^2"];
 const B = [..."2×3^2=9×2"];
@@ -169,7 +169,7 @@ describe("The Cipher's turns", () => {
     expect(s.phase).toBe("ended");
     const v = viewFor(s, "g1") as Extract<GuestView, { phase: "ended" }>;
     expect(v.match?.result).toEqual({ winner: "g0" });
-    const cv = v.match!.view!;
+    const cv = v.match!.view as CipherView;
     expect(cv).toMatchObject({ step: "done", secret: B, opponentSecret: A });
     expect(cv.turns).toHaveLength(2);
     expect(cv.turns[1]!.theirs.clues).toEqual(Array(9).fill("green"));

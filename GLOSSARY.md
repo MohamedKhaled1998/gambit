@@ -40,7 +40,7 @@ _Avoid_: Game (for the whole contest), session, tournament, best-of
 
 **Match**:
 One game in a series, of a match type with its settings (name, rules text, timings, think time); it ends in a win for one guest, or in a tie, which is replayed and not counted.
-_Avoid_: Game, round, challenge, minigame
+_Avoid_: Game, challenge, minigame
 
 **Break**:
 The 30 seconds between matches, showing the series score and the next match.
@@ -101,3 +101,25 @@ _Avoid_: Round, step, go
 **Clue**:
 The green (right place), yellow (elsewhere) or red (not in it) mark, with ✓, ↔ or ✕, that each tile of a guess gets against the secret.
 _Avoid_: Hint, feedback, result
+
+## The Weave
+
+**Round**:
+One game inside a match of The Weave, played on its own board; the first guest to win two rounds wins the match. A round is never a Cipher turn and never a whole match.
+_Avoid_: Game, hand, leg, set
+
+**Thread**:
+A coloured piece, lettered A to N so it never relies on hue alone, that a guest places on an empty square of the board; there are two of each colour, shared by both guests. A Thread is pending, and private to its placer, until they confirm it with Place; then it is final and public.
+_Avoid_: Piece, token, stone, string
+
+**Anchor**:
+A grey piece fixed on a board from the start; two Anchors of a letter are a pair that must be joined like any other.
+_Avoid_: Fixed piece, endpoint, terminal
+
+**Knot**:
+The claim, called on a guest's turn instead of placing, that the board can no longer be untangled; the other guest must then answer it in the Unravelling.
+_Avoid_: Tangle, challenge, accusation
+
+**Unravelling**:
+The 5 minutes a guest gets to answer a Knot by drawing a valid path for every pair; joining them all wins the round, giving up or running out of time loses it to the caller.
+_Avoid_: Proof, solve, defence

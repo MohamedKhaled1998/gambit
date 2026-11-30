@@ -10,6 +10,7 @@ import {
   type ApplyResult,
   type CipherDef,
   type CipherView,
+  type WeaveView,
   type Intro,
   type IntroView,
   type GameState,
@@ -107,13 +108,16 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
       return introAction(state, action, now);
     }
+    case "chooseFirst":
+    case "placeThreads":
     case "submitSecret":
     case "submitGuess": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
       if (state.match.intro) return reject("no such step is running");
       const run = matchOf(state.match);
-      const r = run.type.apply(run.state, { type: action.type, tiles: action.tiles }, action.guest, now);
+      const { guest: _, ...own } = action;
+      const r = run.type.apply(run.state, own, action.guest, now);
       if (!r.ok) return r;
       return { ok: true, state: settle(state, r.state, now) };
     }
@@ -272,7 +276,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     case "match": {
       if (!state.match) return null;
       const { def, intro } = state.match;
-      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView);
+      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView);
       return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, intro: intro && introView(state, intro, guest), view } };
     }
     case "break": {
@@ -284,7 +288,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       const run = matchOf(state.match);
       if (state.match.intro) return null;
       const result = run.type.result(run.state)!;
-      return { ...seated, phase: "ended", match: { name: state.match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView } };
+      return { ...seated, phase: "ended", match: { name: state.match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView } };
     }
     case "foyer":
       return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host };

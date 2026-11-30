@@ -1,4 +1,5 @@
 import { cipher } from "./cipher/cipher";
+import { weave } from "./weave/weave";
 import type { GuestId, MatchDef, MatchResult, Rejection } from "../shared/types";
 
 /**
@@ -21,4 +22,7 @@ export interface MatchType<Def extends MatchDef = MatchDef, State = unknown, Act
 }
 
 /** Every match type the game can play, by the `type` its matches name. */
-export const MATCH_TYPES: Record<string, MatchType<never, never, never>> = { cipher: cipher as unknown as MatchType<never, never, never> };
+export const MATCH_TYPES: Record<string, MatchType<never, never, never>> = {
+  cipher: cipher as unknown as MatchType<never, never, never>,
+  weave: weave as unknown as MatchType<never, never, never>,
+};

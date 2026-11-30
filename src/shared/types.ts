@@ -103,6 +103,35 @@ export interface CipherDef extends MatchDef {
   example: { anaSecret: string; benSecret: string; anaGuess: string; benGuess: string };
 }
 
+/** The Weave's Thread colours, A to N, two Threads of each. */
+export const WEAVE_COLOURS = [..."ABCDEFGHIJKLMN"] as const;
+/** How many Threads of one colour there are. */
+export const THREADS_PER_COLOUR = 2;
+
+/** A Weave board: a name and grid rows, `.` playable, `#` blocked, any other letter an Anchor. */
+export interface WeaveBoard {
+  id: string;
+  name: string;
+  rows: string[];
+}
+
+/** The Weave's match definition: the common fields plus its own settings. */
+export interface WeaveDef extends MatchDef {
+  type: "weave";
+  boards: WeaveBoard[];
+  /** Rounds a guest must win to win the match. */
+  roundsToWin: number;
+  chooseSeconds: number;
+  turnSeconds: number;
+  unravelSeconds: number;
+}
+
+/** A Thread on a board: the square (row * columns + column) and its colour letter. */
+export interface Thread {
+  cell: number;
+  colour: string;
+}
+
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
@@ -199,6 +228,10 @@ export type Action =
   | { type: "submitSecret"; guest: GuestId; tiles: string[] }
   /** A Cipher guess of any 9 tiles, final once accepted. */
   | { type: "submitGuess"; guest: GuestId; tiles: string[] }
+  /** The Weave's chooser picks who goes first: "me" or "you". */
+  | { type: "chooseFirst"; guest: GuestId; first: "me" | "you" }
+  /** The Weave's turn: 1 Thread on a round's first turn, then 2 of different colours, final once accepted. */
+  | { type: "placeThreads"; guest: GuestId; threads: Thread[] }
   | { type: "endGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
   | { type: "skipPrelude"; guest: GuestId }
@@ -234,6 +267,11 @@ export type Rejection =
   | "that secret isn't valid"
   | "that guess isn't 9 tiles"
   | "time is up"
+  | "it isn't your turn"
+  | "that square can't take a Thread"
+  | "that colour already has both Threads down"
+  | "that turn places the wrong number of Threads"
+  | "a turn's Threads must be different colours"
   | "the game has ended";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
@@ -314,6 +352,27 @@ export interface CipherView {
   opponentGuessed: boolean;
 }
 
+/** The Weave as a guest sees it: the board and every confirmed Thread are public. A pending Thread lives only in its placer's client until Place. */
+export interface WeaveView {
+  type: "weave";
+  step: "choose" | "turns" | "done";
+  board: WeaveBoard;
+  /** Every confirmed Thread. */
+  threads: Thread[];
+  /** The round now being played, from 1. */
+  round: number;
+  /** Rounds won, by guest. */
+  points: Record<GuestId, number>;
+  roundsToWin: number;
+  /** Who is choosing who goes first, while step is choose; null after. */
+  chooser: GuestId | null;
+  /** Whose turn it is to place, while step is turns; null otherwise. */
+  mover: GuestId | null;
+  /** How many Threads the turn places: 1 on a round's first turn, then 2. */
+  place: number;
+  deadline: number | null;
+}
+
 /** The Prelude as a guest sees it: the beats and when they began, by server time. */
 export interface PreludeView {
   beats: PreludeBeat[];
@@ -345,7 +404,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | null;
+  view: CipherView | WeaveView | null;
 }
 
 export type GuestView =
@@ -354,7 +413,7 @@ export type GuestView =
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
-  | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView } | null });
+  | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView | WeaveView } | null });
 
 /** Message envelope. */
 export type ServerMessage =
@@ -375,6 +434,8 @@ export type ClientAction =
   | { type: "setInPerson"; inPerson: boolean }
   | { type: "submitSecret"; tiles: string[] }
   | { type: "submitGuess"; tiles: string[] }
+  | { type: "chooseFirst"; first: "me" | "you" }
+  | { type: "placeThreads"; threads: Thread[] }
   | { type: "endGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
@@ -383,7 +444,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

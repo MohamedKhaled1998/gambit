@@ -7,6 +7,7 @@ Every match in Two-Faced's one-on-one series. Terms follow `GLOSSARY.md`; the se
 | Match | Match type | Think time (first play / later plays) |
 |---|---|---|
 | The Cipher | Cipher | 90 s / 30 s |
+| The Weave (not yet drawn: it joins the library with its Prelude) | Weave | 2 min / 30 s |
 
 ## Library-wide rules
 
@@ -86,3 +87,49 @@ Each tile of a guess gets a clue against the secret:
   > Build a secret equation of nine tiles, using `0–9 + − × ÷ ^ =`: one `=`, both sides equal, no operators side by side or at an end, no leading zeros, every `÷` exact, no `0^0`. Then guess each other's secret. Green ✓: right place. Yellow ↔: elsewhere. Red ✕: not in it. Only one of you cracking it wins.
 
   The card also holds the precedence (`^` right to left, then `× ÷`, then `+ −`), the timings (5 minutes for the secret, 5 minutes a turn; a missed secret is drawn at random, a missed guess is an empty row) and the worked example.
+
+## The Weave
+
+*Take turns placing coloured Threads on a shared board, two at a time, so that every pair can still be joined by its own path. Think the board has tangled beyond repair? Call a Knot.*
+
+Match type **Weave**. Two guests, played in turns, in **rounds**: the first guest to win 2 rounds wins the match, so a match is at most 3 rounds and can't tie. The Weave is not in the library until its Prelude exists (ticket 09); until then only the engine tests start it.
+
+### Boards
+
+A board is data: a name and grid rows, where `.` is playable, `#` is blocked and a letter is an **Anchor**. A board is up to 11×11 and is scaled to the phone's width. Anchors are grey, fixed from the start, and come in pairs. Blocked squares are not part of the board.
+
+| Board | Size | Anchors |
+|---|---|---|
+| The Staircase | 11×11 | one pair, X |
+| The Rings | 11×11 | none |
+| The Open Floor | 9×9 | two pairs, X and Y |
+| The Little Hall (placeholder name; the Prelude's worked-example board) | 7×7 | one pair, X |
+| The Empty Room (placeholder name) | 7×7 | none |
+
+The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests only, joins every board's starting Anchors with paths that obey the path rules below. The game has no solver at play time.
+
+### Threads
+
+- 14 colours, lettered A to N, **two Threads of each**, shared by both guests: either may place any colour.
+- Every Thread shows its letter, so the match is playable without telling colours apart.
+- A **path** counts only if it joins a pair through orthogonally adjacent empty squares, never visits a square twice, shares no square with another path, never passes through any piece (Anchors included) and is at least 6 squares long counting both ends. (Paths are drawn in the Unravelling, a later ticket.)
+
+### A round
+
+1. **The board.** The round draws a board from the seed, never one already used in the match. Both guests see it.
+2. **Choosing: 60 s.** The **chooser** picks "I go first" or "You go first". In round 1 the chooser is the winner of a seeded coin toss; in later rounds it is the loser of the previous round. If the chooser doesn't pick in time, they go first. The other guest sees the board and "choosing…".
+3. **Turns: 3 minutes each,** with no limit on their number. The first turn of a round places **1 Thread**; every later turn places **exactly 2 Threads of different colours**. Each Thread goes on an **empty playable square** (not blocked, not an Anchor, not already holding a Thread), and only while its colour has fewer than 2 Threads down. A placement may complete a pair. Nothing else is checked: the board may already be tangled.
+4. **Pending and confirmed.** A guest drags Threads onto the board, taps a pending Thread to take it back, and confirms with **Place**. Pending Threads are private to the placer; confirmed Threads are final and public.
+5. **Timeout.** A guest who doesn't place within their 3 minutes loses the round. The clock never waits for anyone.
+6. **Next round.** The winner of a round scores 1 point. The loser chooses the next round, on a new board.
+7. Calling a **Knot** and the **Unravelling** (5 minutes) are added by ticket 08; until then a round ends only by timeout.
+
+### What each guest sees
+
+- The board, the round, both guests' round points and every confirmed Thread.
+- Who is choosing, or whose turn it is, and the clock.
+- Their own pending Threads, in their own client only; never the opponent's.
+
+### Think time
+
+- **Think time:** 2 minutes on first play, 30 s on later plays.

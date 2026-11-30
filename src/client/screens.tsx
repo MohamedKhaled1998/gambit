@@ -5,6 +5,7 @@ import { MaskIcon } from "./mask";
 import { rejoinLink } from "./connection";
 import { Caption } from "./caption";
 import { useSound } from "./audio";
+import { WeaveScreen } from "./weave";
 
 type Act = (action: ClientAction) => void;
 
@@ -269,8 +270,17 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
       )}
       {view.match && (
         <>
-          <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
-          <TurnsPhase view={view.match.view!} now={now} act={act} />
+          {view.match.view.type === "weave" ? (
+            <>
+              <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You won the match" : "You lost the match"}</p>
+              <WeaveScreen view={view.match.view} guests={view.guests} you={view.you} now={now} act={act} />
+            </>
+          ) : (
+            <>
+              <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
+              <TurnsPhase view={view.match.view} now={now} act={act} />
+            </>
+          )}
         </>
       )}
       <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
@@ -281,6 +291,13 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
       )}
     </>
   );
+}
+
+/** The running match's own screen, by match type. */
+function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "match" }>; now: number; act: Act }) {
+  const v = view.match.view!;
+  if (v.type === "weave") return <WeaveScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />;
+  return v.step === "secret" ? <SecretPhase view={v} now={now} act={act} /> : <TurnsPhase view={v} now={now} act={act} />;
 }
 
 /** The screens once the Host has started: the match, then the end screen. */
@@ -296,7 +313,7 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
           <>
             <h1>{view.match.name}</h1>
             <Score view={view} />
-            {view.match.intro ? <IntroPhase intro={view.match.intro} now={now} act={act} /> : view.match.view!.step === "secret" ? <SecretPhase view={view.match.view!} now={now} act={act} /> : <TurnsPhase view={view.match.view!} now={now} act={act} />}
+            {view.match.intro ? <IntroPhase intro={view.match.intro} now={now} act={act} /> : <MatchScreen view={view} now={now} act={act} />}
             <RulesButton card={view.match.rulesCard} />
             <LeaveButton act={act} />
           </>
