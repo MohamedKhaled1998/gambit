@@ -29,6 +29,7 @@ export const CASES: LeakCase[] = [
     phases: ["match"],
     setState: (s, guest, v) => {
       const m = structuredClone(s.match!);
+      if (!m.state) return s;
       (m.state as { secrets: Record<string, string[]> }).secrets[guest] = tilesFrom(v);
       return { ...s, match: m };
     },
@@ -38,6 +39,7 @@ export const CASES: LeakCase[] = [
     phases: ["match"],
     setState: (s, guest, v) => {
       const m = structuredClone(s.match!);
+      if (!m.state) return s;
       const cur = (m.state as { current?: Record<string, string[] | null> }).current;
       // Only a guess already made can change; whether one was made is public.
       if (cur && cur[guest]) cur[guest] = tilesFrom(v);
@@ -61,7 +63,7 @@ export function arbState(): fc.Arbitrary<GameState> {
         if (r.ok) s = r.state;
       }
       if (stage === "guessing") {
-        for (const [step, id, tiles] of [["start", "g0"], ["submitSecret", "g0", [..."18+63=9^2"]], ["submitSecret", "g1", [..."2×3^2=9×2"]], ["submitGuess", "g0", [..."123456789"]]] as const) {
+        for (const [step, id, tiles] of [["start", "g0"], ["skipPrelude", "g0"], ["skipPrelude", "g1"], ["ready", "g0"], ["ready", "g1"], ["submitSecret", "g0", [..."18+63=9^2"]], ["submitSecret", "g1", [..."2×3^2=9×2"]], ["submitGuess", "g0", [..."123456789"]]] as const) {
           const r = apply(s, { type: step, guest: id, ...(tiles ? { tiles: [...tiles] } : {}) } as never, 0);
           if (r.ok) s = r.state;
         }

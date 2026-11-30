@@ -8,12 +8,16 @@ import {
   MAX_NAME_LENGTH,
   type Action,
   type ApplyResult,
+  type CipherDef,
   type CipherView,
+  type Intro,
+  type IntroView,
   type GameState,
   type GuestId,
   type GuestView,
 } from "../shared/types";
 import { LIBRARY } from "../content/library";
+import { clues } from "./cipher/clues";
 import { drawMask } from "./masks";
 import { MATCH_TYPES, type MatchType } from "./match-type";
 import { drawInt } from "./random";
@@ -96,10 +100,18 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (!hasBothGuests(state)) return reject("need exactly 2 guests to start");
       return { ok: true, state: startSeries(state, now) };
     }
+    case "skipPrelude":
+    case "ready":
+    case "replayPrelude": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
+      return introAction(state, action, now);
+    }
     case "submitSecret":
     case "submitGuess": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
+      if (state.match.intro) return reject("no such step is running");
       const run = matchOf(state.match);
       const r = run.type.apply(run.state, { type: action.type, tiles: action.tiles }, action.guest, now);
       if (!r.ok) return r;
@@ -122,7 +134,7 @@ function matchOf(run: NonNullable<GameState["match"]>): { type: MatchType; state
 
 /** A new series: nothing won, the library unplayed, and a first match drawn. Used by the Host's start and the rematch. */
 function startSeries(state: GameState, now: number): GameState {
-  const series: Series = { wins: { [state.guests[0]!.id]: 0, [state.guests[1]!.id]: 0 }, results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [] };
+  const series: Series = { taught: [], wins: { [state.guests[0]!.id]: 0, [state.guests[1]!.id]: 0 }, results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [] };
   const [def, seed, played] = draw(state.seed, series.played);
   return startMatch({ ...structuredClone(state), seed, series: { ...series, played } }, def, now);
 }
@@ -136,26 +148,62 @@ function draw(seed: number, played: string[]): [MatchDef, number, string[]] {
   return [def, next, fresh.length > 0 ? [...played, def.id] : [def.id]];
 }
 
-/** Starts a match of `def`: its definition is copied into the state. */
+/** Starts a match of `def`: its definition is copied into the state, and its Prelude (first play in the series) or think time opens. */
 function startMatch(state: GameState, def: MatchDef, now: number): GameState {
+  const taught = state.series!.taught.includes(def.id);
+  const series = { ...state.series!, taught: taught ? state.series!.taught : [...state.series!.taught, def.id] };
+  return openIntro({ ...state, series, phase: "match", narration: null }, def, taught, now);
+}
+
+const preludeMs = (def: MatchDef): number => def.prelude.reduce((n, b) => n + b.seconds, 0) * 1000;
+
+/** The Prelude (unless `later`), or think time, before the match's own phases. */
+function openIntro(state: GameState, def: MatchDef, later: boolean, now: number): GameState {
+  const prelude = !later && def.prelude.length > 0;
+  const intro: Intro = { step: prelude ? "prelude" : "think", later, startedAt: now, acted: [], replayAt: null };
+  return { ...state, match: { def, state: null, intro }, deadline: now + (prelude ? preludeMs(def) : thinkMs(def, later)) };
+}
+
+const thinkMs = (def: MatchDef, later: boolean): number => (later ? def.thinkSeconds.later : def.thinkSeconds.first) * 1000;
+
+/** Skipping, readying and replaying: the Prelude and think time's actions. */
+function introAction(state: GameState, action: Extract<Action, { type: "skipPrelude" | "ready" | "replayPrelude" }>, now: number): ApplyResult {
+  const intro = state.match!.intro;
+  const wanted = action.type === "skipPrelude" ? "prelude" : "think";
+  if (!intro || intro.step !== wanted) return reject("no such step is running");
+  if (state.deadline !== null && now >= state.deadline) return reject("time is up");
+  const next = structuredClone(state);
+  const i = next.match!.intro!;
+  if (action.type === "replayPrelude") {
+    i.replayAt = now;
+    return { ok: true, state: next };
+  }
+  if (i.acted.includes(action.guest)) return reject("you have already submitted");
+  i.acted.push(action.guest);
+  if (i.acted.length < GUESTS_PER_GAME) return { ok: true, state: next };
+  return { ok: true, state: advanceIntro(next, now) };
+}
+
+/** The Prelude is over, or think time is: on to think time, or to play. */
+function advanceIntro(state: GameState, now: number): GameState {
+  const { def, intro } = state.match!;
+  if (intro!.step === "prelude") {
+    return { ...state, match: { def, state: null, intro: { ...intro!, step: "think", startedAt: now, acted: [], replayAt: null } }, deadline: now + thinkMs(def, intro!.later) };
+  }
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
   const [matchSeed, seed] = drawInt(state.seed, 0, 0x7fffffff);
   const { state: matchState } = type.start(def, [state.guests[0]!.id, state.guests[1]!.id], matchSeed, now);
-  return settle({ ...state, phase: "match", seed, narration: null }, matchState, now, def);
+  return settle({ ...state, seed }, matchState, now, def);
 }
 
 /** Stores the match's new state; a tie is replayed, a win goes into the series, and the deadline is set. */
 function settle(state: GameState, matchState: unknown, now: number, def = state.match!.def): GameState {
-  const next: GameState = { ...state, match: { def, state: matchState } };
+  const next: GameState = { ...state, match: { def, state: matchState, intro: null } };
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
   const result = type.result(matchState);
   if (result && "tie" in result) {
-    // A tie is replayed with new secrets, drawn from the advanced seed, and never counts.
-    const [a, b] = state.guests;
-    // The match's own seed advance never feeds back, so the game's seed moves on before each replay.
-    const [replaySeed, seed] = drawInt(state.seed, 0, 0x7fffffff);
-    const fresh = type.start(def, [a!.id, b!.id], replaySeed, now);
-    return settle({ ...state, seed }, fresh.state, now, def);
+    // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the Prelude and thinks for the later length.
+    return openIntro(state, def, true, now);
   }
   if (result) return finishMatch(next, def, result.winner, now);
   return { ...next, deadline: type.nextDeadline(matchState) };
@@ -189,6 +237,9 @@ function end(state: GameState, now: number, keepMatch = false, outcome: { winner
 
 /** The clock: the end screen's deadline passes and the game is due for deletion. */
 function tick(state: GameState, now: number): GameState {
+  if (state.phase === "match" && state.match?.intro) {
+    return state.deadline !== null && now >= state.deadline ? advanceIntro(structuredClone(state), now) : state;
+  }
   if (state.phase === "match" && state.match) {
     const run = matchOf(state.match);
     return settle(state, run.type.tick(run.state, now), now);
@@ -220,8 +271,9 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
   switch (state.phase) {
     case "match": {
       if (!state.match) return null;
-      const run = matchOf(state.match);
-      return { ...seated, phase: "match", match: { name: state.match.def.name, rulesSummary: state.match.def.rulesSummary, view: run.type.viewFor(run.state, guest) as CipherView } };
+      const { def, intro } = state.match;
+      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView);
+      return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, intro: intro && introView(state, intro, guest), view } };
     }
     case "break": {
       if (!state.series?.next || state.deadline === null) return null;
@@ -230,12 +282,43 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     case "ended": {
       if (!state.match) return { ...seated, phase: "ended", match: null };
       const run = matchOf(state.match);
+      if (state.match.intro) return null;
       const result = run.type.result(run.state)!;
       return { ...seated, phase: "ended", match: { name: state.match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView } };
     }
     case "foyer":
       return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host };
   }
+}
+
+function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
+  const def = state.match!.def;
+  const at = intro.step === "prelude" ? intro.startedAt : intro.replayAt;
+  const cipher = def.type === "cipher" ? (def as CipherDef) : null;
+  const tiles = (s: string) => [...s];
+  return {
+    step: intro.step,
+    deadline: state.deadline!,
+    ready: intro.acted.length,
+    acted: intro.acted.includes(guest),
+    prelude:
+      at === null
+        ? null
+        : {
+            beats: def.prelude.map((b) => ({ ...b })),
+            startedAt: at,
+            example: cipher && {
+              anaSecret: tiles(cipher.example.anaSecret),
+              benSecret: tiles(cipher.example.benSecret),
+              turn: {
+                mine: { tiles: tiles(cipher.example.anaGuess), clues: clues(tiles(cipher.example.anaGuess), tiles(cipher.example.benSecret)) },
+                theirs: { tiles: tiles(cipher.example.benGuess), clues: clues(tiles(cipher.example.benGuess), tiles(cipher.example.anaSecret)) },
+              },
+            },
+            tiles: cipher ? [...cipher.tiles] : [],
+            secretLength: cipher?.secretLength ?? 0,
+          },
+  };
 }
 
 /** When the next `tick` is due, or null when nothing is waiting on the clock. */

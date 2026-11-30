@@ -6,14 +6,14 @@ import { checkSecret } from "../../src/engine/cipher/secret";
 import { apply, nextDeadline, viewFor } from "../../src/engine/game";
 import type { CipherDef, CipherView, GameState, GuestView } from "../../src/shared/types";
 import { expectNoLeak } from "./leak-harness";
-import { foyerWith, must, playMatch } from "./sim";
+import { foyerWith, intoPlay, must, playMatch } from "./sim";
 
 const startedAt = 1_000;
-const started = () => must(foyerWith(2), { type: "start", guest: "g0" }, startedAt);
+const started = () => intoPlay(must(foyerWith(2), { type: "start", guest: "g0" }, startedAt), startedAt);
 const secretSeconds = THE_CIPHER.secretSeconds * 1000;
 const cipherView = (s: GameState, guest: string): CipherView => {
   const v = viewFor(s, guest) as Extract<GuestView, { phase: "match" }>;
-  return v.match.view;
+  return v.match.view!;
 };
 const A = [..."18+63=9^2"];
 const B = [..."2×3^2=9×2"];
@@ -159,7 +159,7 @@ describe("The Cipher's turns", () => {
   it("is won by the only guest to guess exactly, and the end screen shows the result, both secrets and every row", () => {
     // The first match is g0's, so this match decides the series.
     const first = playMatch(started(), "g0", 2_000);
-    let s = must(first, { type: "tick" }, nextDeadline(first)!);
+    let s = intoPlay(must(first, { type: "tick" }, nextDeadline(first)!), 39_000);
     s = must(s, { type: "submitSecret", guest: "g0", tiles: A }, 40_000);
     s = must(s, { type: "submitSecret", guest: "g1", tiles: B }, 40_000);
     s = guess(s, "g0", WRONG, 41_000);
@@ -169,7 +169,7 @@ describe("The Cipher's turns", () => {
     expect(s.phase).toBe("ended");
     const v = viewFor(s, "g1") as Extract<GuestView, { phase: "ended" }>;
     expect(v.match?.result).toEqual({ winner: "g0" });
-    const cv = v.match!.view;
+    const cv = v.match!.view!;
     expect(cv).toMatchObject({ step: "done", secret: B, opponentSecret: A });
     expect(cv.turns).toHaveLength(2);
     expect(cv.turns[1]!.theirs.clues).toEqual(Array(9).fill("green"));
@@ -184,9 +184,12 @@ describe("The Cipher's turns", () => {
     s = guess(s, "g0", first.g1!, at);
     s = guess(s, "g1", first.g0!, at);
     expect(s.phase).toBe("match");
+    // The replay skips the Prelude and thinks for the later length before its secret step.
+    expect(nextDeadline(s)).toBe(at + 30_000);
+    s = intoPlay(s, at + 1_000);
     expect(cipherView(s, "g0")).toMatchObject({ step: "secret", secret: null, submitted: false, ready: 0, turns: [] });
-    expect(nextDeadline(s)).toBe(at + secretSeconds);
-    s = must(s, { type: "tick" }, at + secretSeconds);
+    expect(nextDeadline(s)).toBe(at + 1_000 + secretSeconds);
+    s = must(s, { type: "tick" }, at + 1_000 + secretSeconds);
     const again = secretsOf(s);
     expect(again.g0).not.toEqual(first.g0);
     expect(again.g1).not.toEqual(first.g1);

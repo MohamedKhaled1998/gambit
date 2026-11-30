@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { apply, newGame, nextDeadline, viewFor } from "../../src/engine/game";
 import type { Action, GameState, GuestView } from "../../src/shared/types";
 import { expectNoLeak } from "./leak-harness";
-import { foyerWith, must, playMatch } from "./sim";
+import { foyerWith, intoPlay, must, playMatch } from "./sim";
 
-const started = () => must(foyerWith(2), { type: "start", guest: "g0" }, 1_000);
+const started = () => intoPlay(must(foyerWith(2), { type: "start", guest: "g0" }, 1_000), 1_000);
 const breakEnd = (s: GameState) => nextDeadline(s)!;
 const view = <P extends GuestView["phase"]>(s: GameState, guest: string) => viewFor(s, guest) as Extract<GuestView, { phase: P }>;
 /** Waits out the break, starting the next match. */
@@ -101,7 +101,7 @@ describe("Rematch", () => {
     expect(s.phase).toBe("match");
     expect(s.guests.map((g) => g.id)).toEqual(["g0", "g1"]);
     expect(view<"match">(s, "g0").series).toMatchObject({ wins: { g0: 0, g1: 0 }, results: [], winner: null });
-    expect(nextDeadline(s)).toBe(51_000 + 5 * 60_000);
+    expect(nextDeadline(s)).toBe(51_000 + 96_000);
   });
 
   it("is refused before the series has ended", () => {
@@ -132,6 +132,7 @@ describe("Replaying a series", () => {
       { action: { type: "join", guest: "g0", name: "A" }, at: 0 },
       { action: { type: "join", guest: "g1", name: "B" }, at: 1 },
       { action: { type: "start", guest: "g0" }, at: 1_000 },
+      ...(["skipPrelude", "ready"] as const).flatMap((type) => (["g0", "g1"] as const).map((guest) => ({ action: { type, guest } as Action, at: 1_000 }))),
       // Match one: a tie, replayed with new secrets (never submitted, so drawn at the deadline).
       { action: { type: "tick" }, at: 1_000 + 300_000 },
     ];
@@ -140,12 +141,16 @@ describe("Replaying a series", () => {
     log.push(
       { action: { type: "submitGuess", guest: "g0", tiles: secrets.secrets.g1! }, at: 302_000 },
       { action: { type: "submitGuess", guest: "g1", tiles: secrets.secrets.g0! }, at: 302_001 },
-      // The replay: g0 wins.
+      // The replay: g0 wins, after the shorter think time.
+      { action: { type: "ready", guest: "g0" }, at: 302_500 },
+      { action: { type: "ready", guest: "g1" }, at: 302_501 },
       { action: { type: "submitSecret", guest: "g0", tiles: A }, at: 303_000 },
       { action: { type: "submitSecret", guest: "g1", tiles: B }, at: 303_001 },
       { action: { type: "submitGuess", guest: "g0", tiles: B }, at: 304_000 },
       { action: { type: "submitGuess", guest: "g1", tiles: wrong }, at: 304_001 },
       { action: { type: "tick" }, at: 334_001 },
+      { action: { type: "ready", guest: "g0" }, at: 334_500 },
+      { action: { type: "ready", guest: "g1" }, at: 334_501 },
       { action: { type: "submitSecret", guest: "g0", tiles: A }, at: 335_000 },
       { action: { type: "submitSecret", guest: "g1", tiles: B }, at: 335_001 },
       { action: { type: "submitGuess", guest: "g0", tiles: B }, at: 336_000 },

@@ -52,6 +52,22 @@ export const PRELUDE_GUESTS: PublicGuest[] = [
 export interface PreludeBeat {
   seconds: number;
   caption: string;
+  /** What the match's real screen shows during the beat. */
+  scene?: PreludeScene;
+}
+
+/** The Cipher Prelude's scenes, in order; each draws the match's own screens with Ana and Ben. */
+export type PreludeScene = "title" | "tiles" | "rules" | "secrets" | "guesses" | "green" | "yellow" | "red" | "win";
+
+/** The beat playing `elapsedMs` after a Prelude started; null before it or once it is over. Every phone reads the game's clock, so all show the same beat. */
+export function preludeBeatAt(beats: readonly PreludeBeat[], elapsedMs: number): number | null {
+  if (elapsedMs < 0) return null;
+  let at = 0;
+  for (let i = 0; i < beats.length; i++) {
+    at += beats[i]!.seconds * 1000;
+    if (elapsedMs < at) return i;
+  }
+  return null;
 }
 
 /**
@@ -66,6 +82,8 @@ export interface MatchDef {
   /** About 40 words, speaking to the guest as "you". */
   rulesSummary: string;
   workedExample: string;
+  /** Text only: the rules, precedence, timings and worked example, opened from the rules button. */
+  rulesCard: string;
   /** The worked example and rules, narrated and captioned. */
   prelude: PreludeBeat[];
   /** Think time after the Prelude: on a match's first play in a series, and on later plays. */
@@ -81,12 +99,29 @@ export interface CipherDef extends MatchDef {
   secretLength: number;
   secretSeconds: number;
   turnSeconds: number;
+  /** The Prelude's worked example: Ana's and Ben's secrets, and each one's guess at the other's. */
+  example: { anaSecret: string; benSecret: string; anaGuess: string; benGuess: string };
 }
 
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
+  /** The match type's state; null until play begins, while the Prelude and think time run. */
   state: unknown;
+  /** The Prelude or think time before play; null once play has begun. */
+  intro: Intro | null;
+}
+
+/** The Prelude, then think time, before a match's own phases. */
+export interface Intro {
+  step: "prelude" | "think";
+  /** A later play in the series: no Prelude, and the shorter think time. */
+  later: boolean;
+  startedAt: number;
+  /** Guests who skipped the Prelude (step prelude) or are ready (step think). */
+  acted: GuestId[];
+  /** When think time last had the Prelude replayed; the clock doesn't stop for it. */
+  replayAt: number | null;
 }
 
 /** How a match ends: a win for one guest, or a tie, which the series replays. */
@@ -116,6 +151,8 @@ export interface Series {
   wins: Record<GuestId, number>;
   /** Every counted match, in order. */
   results: SeriesResult[];
+  /** The ids of the matches whose Prelude has played in this series. */
+  taught: string[];
   /** The ids of the matches drawn since the library was last used up. */
   played: string[];
   /** The next match, drawn and copied in at the start of a break; null otherwise. */
@@ -163,6 +200,12 @@ export type Action =
   /** A Cipher guess of any 9 tiles, final once accepted. */
   | { type: "submitGuess"; guest: GuestId; tiles: string[] }
   | { type: "endGame"; guest: GuestId }
+  /** Skips the Prelude; it ends early once both guests have. Final once made. */
+  | { type: "skipPrelude"; guest: GuestId }
+  /** Ready in think time; it ends early once both guests are. Final once made. */
+  | { type: "ready"; guest: GuestId }
+  /** Plays the Prelude again during think time; the clock goes on. */
+  | { type: "replayPrelude"; guest: GuestId }
   /** Starts a new series with the same guests, once both have tapped it. */
   | { type: "rematch"; guest: GuestId }
   /** Forfeits the series: the opponent wins at once. */
@@ -271,9 +314,43 @@ export interface CipherView {
   opponentGuessed: boolean;
 }
 
+/** The Prelude as a guest sees it: the beats and when they began, by server time. */
+export interface PreludeView {
+  beats: PreludeBeat[];
+  startedAt: number;
+  /** The worked example's tiles, for the match's real screens. */
+  example: { anaSecret: string[]; benSecret: string[]; /** The one pair of guesses, with their clues against the secrets, as in a revealed turn. */ turn: { mine: ClueRow; theirs: ClueRow } } | null;
+  tiles: string[];
+  secretLength: number;
+}
+
+/** The Prelude or think time before play. `ready` counts the two guests who have skipped or are ready: "1 of 2 ready". */
+export interface IntroView {
+  step: "prelude" | "think";
+  deadline: number;
+  ready: number;
+  /** You have skipped (Prelude) or are ready (think time). */
+  acted: boolean;
+  /** The Prelude now playing: from the start, or from its latest replay in think time; null otherwise. */
+  prelude: PreludeView | null;
+}
+
+/** What every match screen carries, with the Rules card for the rules button. */
+export interface MatchSeen {
+  /** The match's id: its narration files are named by it. */
+  matchId: string;
+  name: string;
+  rulesSummary: string;
+  rulesCard: string;
+  /** Before play; null once it has begun. */
+  intro: IntroView | null;
+  /** The match type's view; null before play begins. */
+  view: CipherView | null;
+}
+
 export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean })
-  | (Seated & { phase: "match"; match: { name: string; rulesSummary: string; view: CipherView } })
+  | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
@@ -299,11 +376,14 @@ export type ClientAction =
   | { type: "submitSecret"; tiles: string[] }
   | { type: "submitGuess"; tiles: string[] }
   | { type: "endGame" }
+  | { type: "skipPrelude" }
+  | { type: "ready" }
+  | { type: "replayPrelude" }
   | { type: "rematch" }
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "endGame", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

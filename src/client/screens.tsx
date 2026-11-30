@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLUE_MARKS, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type PublicGuest } from "../shared/types";
+import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type PublicGuest } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
 import { rejoinLink } from "./connection";
@@ -175,6 +175,67 @@ function TurnsPhase({ view, now, act }: { view: CipherView; now: number; act: Ac
   );
 }
 
+const SCENE_CLUES: Partial<Record<PreludeScene, Clue[]>> = { green: ["green"], yellow: ["green", "yellow"], red: ["green", "yellow", "red"] };
+
+/** The Prelude's picture for a scene, drawn with the match's real tiles and boards, played by Ana and Ben. */
+function PreludeScreen({ prelude, scene }: { prelude: PreludeView; scene: PreludeScene | undefined }) {
+  const ex = prelude.example;
+  if (!ex) return null;
+  const n = prelude.secretLength;
+  if (scene === "title") return <h1>{PRELUDE_GUESTS.map((g) => g.name).join(" and ")} play…</h1>;
+  if (scene === "tiles" || scene === "rules") {
+    return (
+      <>
+        <div className="keyboard" aria-label="The tiles">{prelude.tiles.map((t) => <button key={t} disabled>{t}</button>)}</div>
+        {scene === "rules" && <p className="secret" aria-label="Ana's secret">{ex.anaSecret.join(" ")}</p>}
+      </>
+    );
+  }
+  const shown = SCENE_CLUES[scene ?? "win"];
+  // A clue not yet taught is drawn as a plain tile.
+  const row = (r: ClueRow): ClueRow => ({ tiles: r.tiles, clues: r.clues.map((c) => (!shown || shown.includes(c) ? c : null)) as unknown as Clue[] });
+  const guessed = scene !== "secrets";
+  const view: CipherView = {
+    type: "cipher", step: "turns", secret: ex.anaSecret, opponentSecret: null, submitted: false, ready: 0, deadline: null, tiles: prelude.tiles, secretLength: n,
+    turns: scene === "guesses" || !guessed ? [] : [{ mine: row(ex.turn.mine), theirs: row(ex.turn.theirs) }],
+    guess: null, opponentGuessed: false,
+  };
+  return <Boards view={{ ...view, step: "done" }} typing={null} />;
+}
+
+/** The Prelude, then think time: both phones read the same beat off the game's clock. */
+function IntroPhase({ intro, now, act }: { intro: IntroView; now: number; act: Act }) {
+  const left = Math.max(0, Math.ceil((intro.deadline - now) / 1000));
+  const p = intro.prelude;
+  const beat = p ? preludeBeatAt(p.beats, now - p.startedAt) : null;
+  const current = p && beat !== null ? p.beats[beat]! : null;
+  return (
+    <>
+      <p className="kicker">{intro.step === "prelude" ? "The Prelude" : "Think time"} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
+      {p && current && <><PreludeScreen prelude={p} scene={current.scene} /><p className="caption" role="status">{current.caption}</p></>}
+      {intro.step === "prelude" ? (
+        <p><button disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude</button> {intro.ready} of 2 ready</p>
+      ) : (
+        <p>
+          <button disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready</button>{" "}
+          <button onClick={() => act({ type: "replayPrelude" })}>Replay the Prelude</button> {intro.ready} of 2 ready
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The rules button, there all match: opens the Rules card. */
+function RulesButton({ card }: { card: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <p><button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close the rules" : "Rules"}</button></p>
+      {open && <section className="rules-card" aria-label="Rules card">{card.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}</section>}
+    </>
+  );
+}
+
 /** The series score, by guest. */
 function Score({ view }: { view: Exclude<GuestView, { phase: "foyer" }> }) {
   if (!view.series) return null;
@@ -209,7 +270,7 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
       {view.match && (
         <>
           <p role="status">{"tie" in view.match.result ? "A tie" : view.match.result.winner === view.you ? "You cracked it: you win" : "They cracked it first: you lose"}</p>
-          <TurnsPhase view={view.match.view} now={now} act={act} />
+          <TurnsPhase view={view.match.view!} now={now} act={act} />
         </>
       )}
       <ul>{view.guests.map((g) => <li key={g.id}><Name guest={g} /></li>)}</ul>
@@ -235,7 +296,8 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
           <>
             <h1>{view.match.name}</h1>
             <Score view={view} />
-            {view.match.view.step === "secret" ? <SecretPhase view={view.match.view} now={now} act={act} /> : <TurnsPhase view={view.match.view} now={now} act={act} />}
+            {view.match.intro ? <IntroPhase intro={view.match.intro} now={now} act={act} /> : view.match.view!.step === "secret" ? <SecretPhase view={view.match.view!} now={now} act={act} /> : <TurnsPhase view={view.match.view!} now={now} act={act} />}
+            <RulesButton card={view.match.rulesCard} />
             <LeaveButton act={act} />
           </>
         ) : view.phase === "break" ? (

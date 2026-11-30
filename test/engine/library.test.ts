@@ -3,6 +3,7 @@ import { LIBRARY } from "../../src/content/library";
 import { MATCH_TYPES } from "../../src/engine/match-type";
 import type { GuestId, MatchDef, MatchResult } from "../../src/shared/types";
 import { PRELUDE_GUESTS } from "../../src/shared/types";
+import { entryProblems } from "../../src/content/entry-checks";
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 
@@ -70,4 +71,22 @@ describe("library entry checks", () => {
       });
     });
   }
+});
+
+describe("library entry checks reject an incomplete match", () => {
+  const good = LIBRARY[0]!;
+  it("fails a match missing its Prelude, Rules card or think times", () => {
+    expect(entryProblems(good)).toEqual([]);
+    expect(entryProblems({ ...good, prelude: [] })).toContain("Prelude script");
+    expect(entryProblems({ ...good, rulesCard: " " })).toContain("Rules card");
+    expect(entryProblems({ ...good, workedExample: "" })).toContain("worked example");
+    expect(entryProblems({ ...good, thinkSeconds: { first: 0, later: 30 } })).toContain("think times");
+    expect(entryProblems({ ...good, thinkSeconds: { first: 90, later: undefined as never } })).toContain("think times");
+  });
+});
+
+describe("every match in the library", () => {
+  it("passes the entry checks", () => {
+    for (const m of LIBRARY) expect(entryProblems(m), m.name).toEqual([]);
+  });
 });

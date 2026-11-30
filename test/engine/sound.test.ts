@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { apply, newGame, viewFor } from "../../src/engine/game";
 import { NARRATOR } from "../../src/content/narrator";
 import { LIBRARY } from "../../src/content/library";
-import { IN_PERSON_CUE_VOLUME, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
+import { IN_PERSON_CUE_VOLUME, preludeAudible, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
 import { PRELUDE_GUESTS, type Action, type GameState, type GuestView } from "../../src/shared/types";
 import { must } from "./sim";
 
@@ -79,5 +79,23 @@ describe("what the Narrator says", () => {
       expect(beat.caption.replace(made, "")).not.toMatch(/\b(Guest|Dana|Eli)\b/);
       for (const n of beat.caption.match(made) ?? []) expect(allowed.has(n)).toBe(true);
     }
+  });
+});
+
+describe("the Prelude's narration", () => {
+  const play = () => must(seated(), { type: "start", guest: "g0" }, 1_000);
+  it("plays on the Speaker's phone and a remote guest's, never on an in-person guest's, which shows captions only", () => {
+    const s = play();
+    expect(preludeAudible(soundRole(view(s, "g0")), view(s, "g0"))).toBe(true);
+    expect(preludeAudible("remote", view(s, "g1"))).toBe(true);
+    expect(preludeAudible(soundRole(view(s, "g1")), view(s, "g1"))).toBe(false);
+  });
+
+  it("plays only while a Prelude is showing", () => {
+    expect(preludeAudible("speaker", view(seated(), "g0"))).toBe(false);
+    let s = play();
+    s = must(must(s, { type: "skipPrelude", guest: "g0" }, 2_000), { type: "skipPrelude", guest: "g1" }, 2_000);
+    expect(preludeAudible("speaker", view(s, "g0"))).toBe(false);
+    expect(preludeAudible("speaker", view(must(s, { type: "replayPrelude", guest: "g1" }, 3_000), "g0"))).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CUES, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole, type CueId, type SoundRole } from "../shared/sound";
+import { CUES, preludeAudible, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole, type CueId, type SoundRole } from "../shared/sound";
 import type { GuestView } from "../shared/types";
 
 /**
@@ -249,6 +249,22 @@ export function useSound(view: GuestView, now: number): string | null {
     if (!narrationAudible(role, view) || now - view.narrator.startedAt > LATE_MS) return;
     void speak(`line-${view.narrator.id}-${view.narrator.first ? "first" : "short"}`, view.narrator.startedAt - now);
   }, [key, running]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The Prelude's beats, each spoken at its place on the game's clock, so both phones stay in step; an in-person guest's phone only shows captions.
+  const prelude = view.phase === "match" ? view.match.intro?.prelude ?? null : null;
+  const preludeKey = prelude ? `prelude:${prelude.startedAt}` : null;
+  useEffect(() => {
+    if (!prelude || !preludeKey || !running || spoken.current.has(preludeKey)) return;
+    spoken.current.add(preludeKey);
+    if (!preludeAudible(role, view) || view.phase !== "match") return;
+    let at = prelude.startedAt;
+    prelude.beats.forEach((b, i) => {
+      if (now - at <= LATE_MS) void speak(`prelude-${view.phase === "match" ? view.match.matchId : ""}-${i + 1}`, at - now);
+      at += b.seconds * 1000;
+    });
+  }, [preludeKey, running]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the Prelude, or replaying it, cuts off what is left of the last run.
+  useEffect(() => { stopSpeaking(); }, [preludeKey, view.phase === "match" && !view.match.intro]);
 
   return notice?.text ?? null;
 }
