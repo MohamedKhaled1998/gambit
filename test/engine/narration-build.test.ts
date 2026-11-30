@@ -1,20 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { LIBRARY } from "../../src/content/library";
-import { NARRATOR } from "../../src/content/narrator";
-import { manifestFor, narrationScript, planBuild, type Existing } from "../../src/content/narration-script";
+import type { MatchDef } from "../../src/shared/types";
+import type { NarratorLineDef } from "../../src/content/narrator";
+import { manifestFor, narrationScript as script, planBuild, type Existing } from "../../src/content/narration-script";
+
+const NARRATOR: Record<string, NarratorLineDef> = {
+  hello: { first: "Welcome to the house.", seconds: 5, short: "Welcome." },
+  break: { first: "Take a breath.", seconds: 4, short: "Break." },
+};
+const LIBRARY = [{ id: "cipher", prelude: [{ seconds: 5, caption: "Ana builds a secret." }, { seconds: 5, caption: "Ben guesses." }] }] as unknown as MatchDef[];
+const narrationScript = () => script(LIBRARY, NARRATOR);
 
 const done = (script = narrationScript()): Map<string, Existing> =>
   new Map(script.map((l) => [l.id, { manifest: manifestFor(l, "voice-1"), wav: true, opus: true, aac: true }]));
 const lookup = (m: Map<string, Existing>) => (id: string): Existing => m.get(id) ?? { manifest: null, wav: false, opus: false, aac: false };
 
 describe("the narration content build", () => {
-  it("scripts the Overture, every Narrator line and every Prelude beat, each with its own file", () => {
+  it("scripts every Narrator line and every Prelude beat, each with its own file", () => {
     const script = narrationScript();
     const ids = script.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain("overture");
     for (const id of Object.keys(NARRATOR)) expect(ids).toEqual(expect.arrayContaining([`line-${id}-first`, `line-${id}-short`]));
     for (const def of LIBRARY) for (let i = 1; i <= def.prelude.length; i++) expect(ids).toContain(`prelude-${def.id}-${i}`);
+  });
+
+  it("scripts nothing while the library and the Narrator have no lines", () => {
+    expect(script([], {})).toEqual([]);
   });
 
   it("generates every line when nothing is built yet", () => {

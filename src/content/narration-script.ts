@@ -1,5 +1,6 @@
 import { LIBRARY } from "./library";
-import { NARRATOR, OVERTURE } from "./narrator";
+import type { MatchDef } from "../shared/types";
+import { NARRATOR, type NarratorLineDef } from "./narrator";
 
 /**
  * The Narrator's script as the content build sees it: every line to be spoken, a manifest per generated file,
@@ -34,13 +35,13 @@ export interface Manifest {
   scriptHash: string;
 }
 
-/** Every line to speak: the Overture, each Narrator line in full and short, and every beat of every Prelude. */
-export function narrationScript(): ScriptLine[] {
-  const lines: ScriptLine[] = [{ id: "overture", text: OVERTURE.text }];
-  for (const [id, line] of Object.entries(NARRATOR)) {
+/** Every line to speak: each Narrator line in full and short, and every beat of every Prelude. */
+export function narrationScript(library: readonly MatchDef[] = LIBRARY, narrator: Record<string, NarratorLineDef> = NARRATOR): ScriptLine[] {
+  const lines: ScriptLine[] = [];
+  for (const [id, line] of Object.entries(narrator)) {
     lines.push({ id: `line-${id}-first`, text: line.first }, { id: `line-${id}-short`, text: line.short });
   }
-  for (const def of LIBRARY) def.prelude.forEach((beat, i) => lines.push({ id: `prelude-${def.id}-${i + 1}`, text: beat.caption }));
+  for (const def of library) def.prelude.forEach((beat, i) => lines.push({ id: `prelude-${def.id}-${i + 1}`, text: beat.caption }));
   return lines;
 }
 

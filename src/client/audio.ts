@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { beatAt } from "./prelude";
-import { OVERTURE } from "../content/narrator";
-import { cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole, type CueId, type SoundRole } from "../shared/sound";
-import type { Announcement, GuestView } from "../shared/types";
+import { CUES, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole, type CueId, type SoundRole } from "../shared/sound";
+import type { GuestView } from "../shared/types";
 
 /**
  * Sound on this phone: Web Audio for the temporary music (a synthesised pad with loop points) and the cues, and
@@ -108,24 +106,16 @@ export function stopSpeaking(): void {
   speaking.clear();
 }
 
-const TONES: Record<CueId, number[]> = {
-  danceStart: [392, 523, 659],
-  lightsOut: [330, 247, 196],
-  sentDown: [294, 233, 175],
-  vote: [440, 440, 587],
-  unmasking: [523, 392, 262],
-  rightAnswer: [660, 880],
-  favoursReceived: [523, 659, 784],
-  gift: [],
-  musicStop: [],
-};
+/** The notes of each cue, by id. None yet: each match brings its own. */
+const TONES: Record<CueId, number[]> = {};
 
 /** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */
 export function playCue(cue: CueId, role: SoundRole): void {
-  const volume = cueVolume(role, cue);
+  const kind = CUES[cue]?.kind;
+  const volume = kind ? cueVolume(role, kind) : 0;
   const c = awake();
   if (!c || !master || volume === 0) return;
-  TONES[cue].forEach((hz, i) => {
+  (TONES[cue] ?? []).forEach((hz, i) => {
     const osc = c.createOscillator();
     const g = c.createGain();
     const t = c.currentTime + i * 0.12;
@@ -208,16 +198,9 @@ export function stopMusic(): void {
   music = null;
 }
 
-/** The match a view announces, wherever its phase keeps it. */
-function announcementOf(view: GuestView): Announcement | null {
-  if (view.phase === "mingle" || view.phase === "dance" || view.phase === "cellar" || view.phase === "lastDance") return view.announcement;
-  if (view.phase === "sentDown") return view.cellarGame;
-  return null;
-}
-
 /**
  * Plays this phone's share of the sound for the views as they arrive, and returns the on-screen notice for the
- * cues that are shown as well as heard: the gift, and the moment the music stops.
+ * cues that are shown as well as heard.
  */
 export function useSound(view: GuestView, now: number): string | null {
   const role = soundRole(view);
@@ -226,8 +209,6 @@ export function useSound(view: GuestView, now: number): string | null {
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(null);
   const noticeId = useRef(0);
   const spoken = useRef(new Set<string>());
-  const announcement = announcementOf(view);
-  const prelude = view.prelude;
   const key = (view.narrator && `${view.narrator.id}:${view.narrator.startedAt}`) ?? null;
   /** A line that started long ago is not replayed late, out of step with its captions. */
   const LATE_MS = 1500;
@@ -235,12 +216,11 @@ export function useSound(view: GuestView, now: number): string | null {
   // Cues and the notices that go with them.
   useEffect(() => {
     const cues = cuesBetween(prev.current, view);
-    if (prev.current?.phase === "dance" && view.phase !== "dance") cues.push("musicStop");
     prev.current = view;
     for (const cue of cues) {
       playCue(cue, role);
-      if (cue === "musicStop") setNotice({ text: "The music stops.", id: ++noticeId.current });
-      if (cue === "gift") setNotice({ text: "A favour came your way.", id: ++noticeId.current });
+      const text = CUES[cue]?.onScreen ? cue : null;
+      if (text) setNotice({ text, id: ++noticeId.current });
     }
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -251,14 +231,13 @@ export function useSound(view: GuestView, now: number): string | null {
     return () => clearTimeout(t);
   }, [notice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Music while the party plays; never on an In-person guest's phone. Retries once audio is unlocked or resumed.
+  // Music while a match plays; never on an In-person guest's phone, nor with this phone's music switch off. Retries once audio is unlocked or resumed.
   const [off] = useMusicOff();
-  const quiet = view.phase === "unmasking" || off;
-  const playing = view.phase !== "foyer" && view.phase !== "ended";
+  const playing = false;
   useEffect(() => {
-    if (playing && musicAudible(role) && !quiet && running) startMusic();
+    if (playing && musicAudible(role) && !off && running) startMusic();
     else stopMusic();
-  }, [playing, role, quiet, running]);
+  }, [playing, role, off, running]);
 
   // A new phase cuts off the last phase's speech before its own line starts.
   useEffect(() => { stopSpeaking(); }, [view.phase]);
@@ -270,30 +249,6 @@ export function useSound(view: GuestView, now: number): string | null {
     if (!narrationAudible(role, view) || now - view.narrator.startedAt > LATE_MS) return;
     void speak(`line-${view.narrator.id}-${view.narrator.first ? "first" : "short"}`, view.narrator.startedAt - now);
   }, [key, running]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The Overture, as the doors close.
-  const overture = view.phase === "mingle" ? view.overtureUntil : null;
-  useEffect(() => {
-    if (overture === null || !running || spoken.current.has("overture")) return;
-    spoken.current.add("overture");
-    if (role !== "inPerson" && now - (overture - OVERTURE.seconds * 1000) <= LATE_MS) void speak("overture");
-  }, [overture, running]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Skipping to the Rules card stops the Prelude's speech.
-  const skipped = prelude?.skipped === true;
-  useEffect(() => { if (skipped) stopSpeaking(); }, [skipped]);
-
-  // The Prelude's beats, each when it begins, on the phones that speak.
-  useEffect(() => {
-    if (!running || !announcement || !prelude || prelude.skipped || now < prelude.startsAt || now >= prelude.endsAt) return;
-    const playing = beatAt(announcement.prelude, prelude.startsAt, now);
-    if (!playing) return;
-    const index = announcement.prelude.indexOf(playing.beat) + 1;
-    const k = `prelude-${announcement.id}-${index}-${prelude.startsAt}`;
-    if (spoken.current.has(k)) return;
-    spoken.current.add(k);
-    if (role !== "inPerson" && playing.elapsed <= LATE_MS) void speak(`prelude-${announcement.id}-${index}`);
-  }, [now, announcement, prelude, role, running]);
 
   return notice?.text ?? null;
 }

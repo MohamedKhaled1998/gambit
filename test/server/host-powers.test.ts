@@ -6,8 +6,8 @@ const rejoinOf = (c: Client) => c.messages.find((m): m is Extract<ServerMessage,
 
 describe("a re-join link", () => {
   it("gives a guest a fresh seat token and invalidates the old one", async () => {
-    const { code, guests } = await startedGame(4);
-    const [host, bo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+    const { code, guests } = await startedGame();
+    const [host, bo] = guests;
     host.client.send({ type: "action", id: "rj", action: { type: "rejoinLink", target: bo.guest } });
     await host.client.until(() => !!rejoinOf(host.client));
     const fresh = rejoinOf(host.client)!;
@@ -24,18 +24,18 @@ describe("a re-join link", () => {
   });
 
   it("is the Host's alone", async () => {
-    const { guests } = await startedGame(4);
-    const [, bo, cy] = guests as [(typeof guests)[0], (typeof guests)[0], (typeof guests)[0]];
-    bo.client.send({ type: "action", id: "rj", action: { type: "rejoinLink", target: cy.guest } });
+    const { guests } = await startedGame();
+    const [host, bo] = guests;
+    bo.client.send({ type: "action", id: "rj", action: { type: "rejoinLink", target: host.guest } });
     await bo.client.until(() => bo.client.errors().includes("only the Host can do that"));
     expect(rejoinOf(bo.client)).toBeUndefined();
   });
 });
 
-describe("leaving, absence and ending early over the socket", () => {
+describe("absence over the socket", () => {
   it("marks a guest whose socket closed as disconnected, and clears it when they return", async () => {
-    const { code, guests } = await startedGame(4);
-    const [host, bo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+    const { code, guests } = await startedGame();
+    const [host, bo] = guests;
     const flag = () => (host.client.lastView() as GuestView).guests.find((g) => g.id === bo.guest)!.disconnected;
     expect(flag()).toBe(false);
     bo.client.ws.close();
@@ -45,23 +45,10 @@ describe("leaving, absence and ending early over the socket", () => {
     back.ws.close();
   });
 
-  it("tells everyone a guest left the party and passes the Host role on when the Host leaves", async () => {
-    const { guests } = await startedGame(4);
-    const [host, bo] = guests as [(typeof guests)[0], (typeof guests)[0]];
-    host.client.send({ type: "action", id: "bye", action: { type: "leave" } });
-    await bo.client.until(() => (bo.client.lastView() as GuestView).guests.find((g) => g.id === host.guest)!.left);
-    expect(bo.client.lastView()).toMatchObject({ host: bo.guest });
-    // The same action id never applies twice.
-    host.client.send({ type: "action", id: "bye", action: { type: "leave" } });
-  });
-
-  it("lets the Host end the game early", async () => {
-    const { guests } = await startedGame(4);
-    const [host, bo] = guests as [(typeof guests)[0], (typeof guests)[0]];
-    bo.client.send({ type: "action", id: "end", action: { type: "endGame" } });
-    await bo.client.until(() => bo.client.errors().includes("only the Host can do that"));
+  it("has nothing for the Host to end early until a series runs: the Foyer and the end screen both refuse", async () => {
+    const { guests } = await startedGame();
+    const [host] = guests;
     host.client.send({ type: "action", id: "end", action: { type: "endGame" } });
-    await bo.client.until(() => bo.client.lastView()?.phase === "ended");
-    expect(bo.client.lastView()).toMatchObject({ phase: "ended", lastMask: null });
+    await host.client.until(() => host.client.errors().includes("the game has ended"));
   });
 });

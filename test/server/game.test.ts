@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GuestView } from "../../src/shared/types";
-import { LIBRARY } from "../../src/content/library";
 import { env } from "cloudflare:workers";
 import { abortAllDurableObjects, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { createGame } from "../../src/server/create";
-import { Client, createGameOverHttp } from "./helpers";
+import { Client, createGameOverHttp, startedGame } from "./helpers";
 
 describe("creating a game", () => {
   it("gives the Host an Invitation code and a seat", async () => {
@@ -39,29 +37,47 @@ describe("the Foyer over WebSockets", () => {
     expect(guest.client.lastView()!.guests).toHaveLength(2);
   });
 
-  it("closes the doors when the Host starts, and refuses a late guest", async () => {
+  it("starts only with exactly two guests, then closes the doors and refuses a late guest", async () => {
     const grant = await createGameOverHttp("Ana");
     const host = await Client.connect(grant.code, grant.token);
-    for (const n of ["Bo", "Cy", "Di"]) await (await Client.connect(grant.code)).join(grant.code, n);
-    await host.until(() => (host.lastView()?.guests.length ?? 0) === 4);
+    await host.until(() => host.views().length > 0);
+    expect(host.lastView()).toMatchObject({ canStart: false });
+    host.send({ type: "action", id: "early", action: { type: "start" } });
+    await host.until(() => host.errors().includes("need exactly 2 guests to start"));
+    await (await Client.connect(grant.code)).join(grant.code, "Bo");
+    await host.until(() => (host.lastView()?.guests.length ?? 0) === 2);
+    expect(host.lastView()).toMatchObject({ canStart: true });
     host.send({ type: "action", id: "s1", action: { type: "start" } });
-    await host.until(() => host.lastView()?.phase === "mingle");
+    await host.until(() => host.lastView()?.phase === "ended");
     const late = await Client.connect(grant.code);
     await late.until(() => late.errors().includes("doors are closed"));
     expect(late.lastView()).toBeUndefined();
+  });
+
+  it("tells a third guest the game is full, and closes their socket", async () => {
+    const grant = await createGameOverHttp("Ana");
+    const host = await Client.connect(grant.code, grant.token);
+    await (await Client.connect(grant.code)).join(grant.code, "Bo");
+    await host.until(() => (host.lastView()?.guests.length ?? 0) === 2);
+    const third = await Client.connect(grant.code);
+    third.send({ type: "join", name: "Cy" });
+    await third.until(() => third.errors().includes("this game is full"));
+    await third.until(() => third.closed !== null);
+    expect(third.closed!.code).toBe(4004);
+    expect(third.lastView()).toBeUndefined();
+    expect(host.lastView()!.guests).toHaveLength(2);
   });
 
   it("lets only the Host remove a guest, and closes the removed guest's socket", async () => {
     const grant = await createGameOverHttp("Ana");
     const host = await Client.connect(grant.code, grant.token);
     const bo = await (await Client.connect(grant.code)).join(grant.code, "Bo");
-    const cy = await (await Client.connect(grant.code)).join(grant.code, "Cy");
-    bo.client.send({ type: "action", id: "r0", action: { type: "removeGuest", target: cy.guest } });
+    bo.client.send({ type: "action", id: "r0", action: { type: "removeGuest", target: grant.guest } });
     await bo.client.until(() => bo.client.errors().includes("only the Host can do that"));
-    host.send({ type: "action", id: "r1", action: { type: "removeGuest", target: cy.guest } });
-    await cy.client.until(() => cy.client.closed !== null);
-    await host.until(() => host.lastView()?.guests.length === 2);
-    const back = await Client.connect(grant.code, cy.token);
+    host.send({ type: "action", id: "r1", action: { type: "removeGuest", target: bo.guest } });
+    await bo.client.until(() => bo.client.closed !== null);
+    await host.until(() => host.lastView()?.guests.length === 1);
+    const back = await Client.connect(grant.code, bo.token);
     await back.until(() => back.closed !== null);
     expect(back.lastView()).toBeUndefined();
   });
@@ -112,14 +128,14 @@ describe("the loop", () => {
     const grant = await createGameOverHttp("Ana");
     const host = await Client.connect(grant.code, grant.token);
     const bo = await (await Client.connect(grant.code)).join(grant.code, "Bo");
-    const cy = await (await Client.connect(grant.code)).join(grant.code, "Cy");
-    await host.until(() => host.lastView()?.guests.length === 3);
-    host.send({ type: "action", id: "same", action: { type: "removeGuest", target: bo.guest } });
     await host.until(() => host.lastView()?.guests.length === 2);
-    host.send({ type: "action", id: "same", action: { type: "removeGuest", target: cy.guest } });
+    host.send({ type: "action", id: "same", action: { type: "removeGuest", target: bo.guest } });
+    await host.until(() => host.lastView()?.guests.length === 1);
+    // The same id again, now aimed at a guest who is gone, is dropped without an error.
+    host.send({ type: "action", id: "same", action: { type: "removeGuest", target: "nobody" } });
     host.send({ type: "action", id: "other", action: { type: "removeGuest", target: "nobody" } });
     await host.until(() => host.errors().includes("no such guest"));
-    expect(host.lastView()!.guests.map((g) => g.name)).toEqual(["Ana", "Cy"]);
+    expect(host.errors().filter((e) => e === "no such guest")).toHaveLength(1);
   });
 
   it("sends a view again only when its hash changes", async () => {
@@ -171,96 +187,32 @@ describe("the loop", () => {
 });
 
 describe("the clock", () => {
-  async function startedGame() {
-    const grant = await createGameOverHttp("Ana");
-    const host = await Client.connect(grant.code, grant.token);
-    const others = [];
-    for (const n of ["Bo", "Cy", "Di"]) others.push(await (await Client.connect(grant.code)).join(grant.code, n));
-    await host.until(() => (host.lastView()?.guests.length ?? 0) === 4);
-    host.send({ type: "action", id: "s", action: { type: "start" } });
-    await host.until(() => host.lastView()?.phase === "mingle");
-    return { grant, host, others };
-  }
-  /** A started game whose Dance is a Race match: these tests answer choices, and the Dance is drawn at random. */
-  async function startedRaceGame() {
-    for (;;) {
-      const game = await startedGame();
-      const name = (game.host.lastView() as Extract<GuestView, { phase: "mingle" }>).announcement.name;
-      if (LIBRARY.find((m) => m.name === name)?.type === "race") return game;
-    }
-  }
-  const alarmOf = (code: string) =>
-    runInDurableObject(env.Game.get(env.Game.idFromName(code)), async (_i, state) => state.storage.getAlarm());
-
-  /** Fires the alarm at the Mingle's end, then on through the Narrator's line and the Prelude until the match is under way. */
-  async function intoMatch(code: string, host: Client, mingleDeadline: number) {
-    const stub = env.Game.get(env.Game.idFromName(code));
-    let at = mingleDeadline + 10;
-    for (let i = 0; i < 5; i++) {
-      vi.setSystemTime(at);
-      await runDurableObjectAlarm(stub);
-      await host.until(() => host.lastView()?.phase === "dance");
-      const v = host.lastView() as Extract<GuestView, { phase: "dance" }>;
-      if (!v.prelude) return;
-      at = v.prelude.endsAt + 10;
-    }
-    throw new Error("the Prelude never ended");
-  }
-
   afterEach(() => vi.useRealTimers());
 
-  it("keeps one alarm on the Mingle's deadline and stamps views with the server's time", async () => {
-    const { grant, host } = await startedGame();
-    const view = host.views().at(-1)!;
-    const mingle = view.view as Extract<GuestView, { phase: "mingle" }>;
-    expect(await alarmOf(grant.code)).toBe(mingle.deadline);
-    expect(Math.abs(view.now - Date.now())).toBeLessThan(5000);
-  });
-
-  it("fires a tick at the earliest deadline that moves the Mingle into the Dance and re-sets the alarm", async () => {
-    const { grant, host } = await startedRaceGame();
-    const mingle = host.lastView() as Extract<GuestView, { phase: "mingle" }>;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    await intoMatch(grant.code, host, mingle.deadline);
-    const dance = host.lastView() as Extract<GuestView, { phase: "dance" }>;
-    expect(dance.step!.index).toBe(0);
-    expect(await alarmOf(grant.code)).toBe(dance.step!.deadline);
-  });
-
-  it("accepts an answer before the deadline by server time, once, and rejects one after it", async () => {
-    const { grant, host, others } = await startedRaceGame();
-    const mingle = host.lastView() as Extract<GuestView, { phase: "mingle" }>;
+  it("keeps no alarm in the Foyer", async () => {
+    const grant = await createGameOverHttp("Ana");
     const stub = env.Game.get(env.Game.idFromName(grant.code));
-    vi.useFakeTimers({ toFake: ["Date"] });
-    await intoMatch(grant.code, host, mingle.deadline);
-    // A match with a study phase takes answers only once the prompt is hidden.
-    const study = (host.lastView() as Extract<GuestView, { phase: "dance" }>).step!;
-    if (study.stage === "study") {
-      vi.setSystemTime(study.deadline + 10);
-      await runDurableObjectAlarm(stub);
-      await host.until(() => (host.lastView() as Extract<GuestView, { phase: "dance" }>).step?.stage === "answer");
-    }
-    host.send({ type: "action", id: "a1", action: { type: "answer", position: 1 } });
-    await host.until(() => (host.lastView() as { step?: { yourAnswer: number | null } }).step?.yourAnswer === 1);
-    // Another guest's view never carries it.
-    expect((others[0]!.client.lastView() as Extract<GuestView, { phase: "dance" }>).step!.yourAnswer).toBeNull();
-    host.send({ type: "action", id: "a2", action: { type: "answer", position: 2 } });
-    await host.until(() => host.errors().includes("already answered"));
-    vi.setSystemTime(mingle.deadline + 900_000);
-    others[1]!.client.send({ type: "action", id: "late", action: { type: "answer", position: 0 } });
-    await others[1]!.client.until(() => others[1]!.client.errors().includes("too late"));
+    expect(await runInDurableObject(stub, async (_i, state) => state.storage.getAlarm())).toBeNull();
   });
 
-  it("buys points with favours over the socket", async () => {
-    const { grant, host } = await startedGame();
-    const mingle = host.lastView() as Extract<GuestView, { phase: "mingle" }>;
+  it("deletes its storage 30 days after the end, by alarm", async () => {
+    const game = await startedGame();
+    const host = game.guests[0].client;
+    const stub = env.Game.get(env.Game.idFromName(game.code));
+    const alarm = () => runInDurableObject(stub, async (_, state) => state.storage.getAlarm());
+    const endedAt = Date.now();
+    // The alarm waits 30 days after the end.
+    expect(await alarm()).toBeGreaterThanOrEqual(endedAt + 30 * 24 * 60 * 60_000 - 5000);
+    const rows = () =>
+      runInDurableObject(stub, async (_, state) =>
+        ["game", "actions", "seats"].map((t) => (state.storage.sql.exec(`SELECT count(*) AS n FROM ${t}`).one() as { n: number }).n),
+      );
+    expect((await rows()).every((n) => n > 0)).toBe(true);
     vi.useFakeTimers({ toFake: ["Date"] });
-    await intoMatch(grant.code, host, mingle.deadline);
-    const before = host.lastView() as Extract<GuestView, { phase: "dance" }>;
-    const was = before.ranking.find((r) => r.guest === grant.guest)!.points;
-    host.send({ type: "action", id: "b", action: { type: "buyPoints", favours: 2 } });
-    await host.until(() => (host.lastView() as { favours?: number }).favours === 8);
-    // The Dance is drawn at random, so the rate is whatever its match sets.
-    expect((host.lastView() as Extract<GuestView, { phase: "dance" }>).ranking.find((r) => r.guest === grant.guest)!.points).toBe(was + 2 * before.buyRate);
+    vi.setSystemTime(endedAt + 30 * 24 * 60 * 60_000 + 10_000);
+    await runDurableObjectAlarm(stub);
+    expect(await rows()).toEqual([0, 0, 0]);
+    expect(await alarm()).toBeNull();
+    await host.until(() => host.closed !== null);
   });
 });

@@ -1,20 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CODE_LENGTH, CODE_LETTERS, makeInvitationCode, normaliseInvitationCode } from "../../src/engine/codes";
-import { apply, chatAccess, doorsOpen, newGame, nextDeadline, viewFor } from "../../src/engine/game";
+import { apply, doorsOpen, isDeleted, newGame, nextDeadline, viewFor } from "../../src/engine/game";
 import type { Action, GameState } from "../../src/shared/types";
 import { expectNoLeak } from "./leak-harness";
+import { foyerWith, must } from "./sim";
 
-function must(state: GameState, action: Action, now = 0): GameState {
-  const r = apply(state, action, now);
-  if (!r.ok) throw new Error(`rejected: ${r.reason}`);
-  return r.state;
-}
-function foyerWith(n: number): GameState {
-  let s = newGame(42);
-  for (let i = 0; i < n; i++) s = must(s, { type: "join", guest: `g${i}`, name: `Guest ${i}` }, i);
-  return s;
-}
 
 describe("Invitation codes", () => {
   it("are five letters without look-alikes", () => {
@@ -42,23 +33,23 @@ describe("the Foyer", () => {
     expect(viewFor(s, "g1")?.host).toBe("g0");
   });
 
-  it("shows every guest, as masks and names, in every guest's view", () => {
-    const s = foyerWith(3);
-    for (const g of ["g0", "g1", "g2"]) {
+  it("shows both guests, as masks and names, in every guest's view", () => {
+    const s = foyerWith(2);
+    for (const g of ["g0", "g1"]) {
       const v = viewFor(s, g)!;
-      expect(v.guests.map((x) => x.name)).toEqual(["Guest 0", "Guest 1", "Guest 2"]);
+      expect(v.guests.map((x) => x.name)).toEqual(["Guest 0", "Guest 1"]);
       expect(v.guests.every((x) => x.mask.colour && x.mask.shape)).toBe(true);
       expect(v.you).toBe(g);
     }
   });
 
   it("gives each guest a different mask", () => {
-    const masks = foyerWith(10).guests.map((g) => `${g.mask.colour}/${g.mask.shape}`);
-    expect(new Set(masks).size).toBe(10);
+    const masks = foyerWith(2).guests.map((g) => `${g.mask.colour}/${g.mask.shape}`);
+    expect(new Set(masks).size).toBe(2);
   });
 
   it("gives the same masks to the same seed", () => {
-    expect(foyerWith(5).guests.map((g) => g.mask)).toEqual(foyerWith(5).guests.map((g) => g.mask));
+    expect(foyerWith(2).guests.map((g) => g.mask)).toEqual(foyerWith(2).guests.map((g) => g.mask));
   });
 
   it("needs a name of 1-20 characters", () => {
@@ -68,34 +59,36 @@ describe("the Foyer", () => {
     expect(must(s, { type: "join", guest: "a", name: "  Ana " }).guests[0]?.name).toBe("Ana");
   });
 
-  it("holds at most 10 guests", () => {
-    expect(apply(foyerWith(10), { type: "join", guest: "x", name: "X" }, 0)).toEqual({ ok: false, reason: "the Foyer is full" });
+  it("takes exactly two guests: a third is told the game is full", () => {
+    expect(apply(foyerWith(2), { type: "join", guest: "x", name: "X" }, 0)).toEqual({ ok: false, reason: "this game is full" });
+    expect(viewFor(foyerWith(2), "x")).toBeNull();
   });
 
-  it("lets only the Host remove a guest", () => {
-    const s = foyerWith(3);
-    expect(apply(s, { type: "removeGuest", guest: "g1", target: "g2" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
-    const after = must(s, { type: "removeGuest", guest: "g0", target: "g2" });
-    expect(viewFor(after, "g1")!.guests.map((g) => g.id)).toEqual(["g0", "g1"]);
-    expect(viewFor(after, "g2")).toBeNull();
+  it("lets only the Host remove a guest, and frees the seat", () => {
+    const s = foyerWith(2);
+    expect(apply(s, { type: "removeGuest", guest: "g1", target: "g0" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
+    const after = must(s, { type: "removeGuest", guest: "g0", target: "g1" });
+    expect(viewFor(after, "g0")!.guests.map((g) => g.id)).toEqual(["g0"]);
+    expect(viewFor(after, "g1")).toBeNull();
+    expect(must(after, { type: "join", guest: "g2", name: "Late" }).guests).toHaveLength(2);
   });
 
   it("won't remove the Host or a stranger", () => {
-    const s = foyerWith(3);
+    const s = foyerWith(2);
     expect(apply(s, { type: "removeGuest", guest: "g0", target: "g0" }, 0)).toEqual({ ok: false, reason: "the Host can't be removed" });
     expect(apply(s, { type: "removeGuest", guest: "g0", target: "zz" }, 0)).toEqual({ ok: false, reason: "no such guest" });
   });
 
-  it("starts only with 4-10 guests and only from the Host", () => {
-    expect(apply(foyerWith(3), { type: "start", guest: "g0" }, 0)).toEqual({ ok: false, reason: "need 4-10 guests to start" });
-    expect(apply(foyerWith(4), { type: "start", guest: "g1" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
-    for (const n of [4, 7, 10]) expect(must(foyerWith(n), { type: "start", guest: "g0" }).phase).toBe("mingle");
+  it("starts only with exactly two guests and only from the Host", () => {
+    expect(apply(foyerWith(1), { type: "start", guest: "g0" }, 0)).toEqual({ ok: false, reason: "need exactly 2 guests to start" });
+    expect(apply(foyerWith(2), { type: "start", guest: "g1" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
+    expect(must(foyerWith(2), { type: "start", guest: "g0" }).phase).toBe("ended");
   });
 
-  it("tells the Host whether the start button is enabled", () => {
-    expect(viewFor(foyerWith(3), "g0")).toMatchObject({ phase: "foyer", canStart: false });
-    expect(viewFor(foyerWith(4), "g0")).toMatchObject({ phase: "foyer", canStart: true });
-    expect(viewFor(foyerWith(4), "g1")).toMatchObject({ canStart: false });
+  it("enables the start button only for the Host, and only with exactly two guests", () => {
+    expect(viewFor(foyerWith(1), "g0")).toMatchObject({ phase: "foyer", canStart: false });
+    expect(viewFor(foyerWith(2), "g0")).toMatchObject({ phase: "foyer", canStart: true });
+    expect(viewFor(foyerWith(2), "g1")).toMatchObject({ canStart: false });
   });
 
   it("tells only the Host that guests can be removed", () => {
@@ -104,32 +97,29 @@ describe("the Foyer", () => {
   });
 
   it("keeps the doors open until the game starts", () => {
-    expect(doorsOpen(foyerWith(4))).toBe(true);
-    expect(doorsOpen(must(foyerWith(4), { type: "start", guest: "g0" }))).toBe(false);
+    expect(doorsOpen(foyerWith(2))).toBe(true);
+    expect(doorsOpen(must(foyerWith(2), { type: "start", guest: "g0" }))).toBe(false);
   });
 
   it("closes the doors and fixes the seats when the game starts", () => {
-    const started = must(foyerWith(4), { type: "start", guest: "g0" });
-    expect(apply(started, { type: "join", guest: "late", name: "Late" }, 0)).toEqual({ ok: false, reason: "doors are closed" });
-    expect(apply(started, { type: "removeGuest", guest: "g0", target: "g1" }, 0)).toEqual({ ok: false, reason: "the game has started" });
-    expect(apply(started, { type: "start", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the game has started" });
-    expect(viewFor(started, "g2")).toMatchObject({ phase: "mingle", you: "g2" });
-    expect(viewFor(started, "g2")!.guests).toHaveLength(4);
+    const started = must(foyerWith(2), { type: "start", guest: "g0" });
+    expect(apply(started, { type: "join", guest: "late", name: "Late" }, 0)).toEqual({ ok: false, reason: "the game has ended" });
+    expect(viewFor(started, "g1")).toMatchObject({ phase: "ended", you: "g1" });
+    expect(viewFor(started, "g1")!.guests).toHaveLength(2);
   });
 
   it("won't seat the same guest twice", () => {
     expect(apply(foyerWith(2), { type: "join", guest: "g0", name: "Again" }, 0)).toEqual({ ok: false, reason: "already joined" });
   });
 
-  it("has no deadline and no chats in the Foyer, and a tick changes nothing", () => {
-    const s = foyerWith(4);
+  it("has no deadline in the Foyer, and a tick changes nothing", () => {
+    const s = foyerWith(2);
     expect(nextDeadline(s)).toBeNull();
-    expect(chatAccess(s, "g0")).toEqual([]);
     expect(must(s, { type: "tick" }, 5)).toEqual(s);
   });
 
   it("does not mutate the state it is given", () => {
-    const s = foyerWith(4);
+    const s = foyerWith(2);
     const copy = structuredClone(s);
     apply(s, { type: "start", guest: "g0" }, 0);
     apply(s, { type: "join", guest: "n", name: "N" }, 0);
@@ -144,4 +134,29 @@ describe("leaks", () => {
   it("the harness notices when public data changes", () => {
     expect(() => expectNoLeak({ extra: [{ name: "name", set: (g, v) => ({ ...g, name: String(v) || "x" }) }] })).toThrow();
   }, 60_000);
+});
+
+describe("ending the game early", () => {
+  it("is refused in the Foyer, where there is nothing to end, and on the end screen", () => {
+    expect(apply(foyerWith(2), { type: "endGame", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the game hasn't started" });
+    const ended = must(foyerWith(2), { type: "start", guest: "g0" });
+    expect(apply(ended, { type: "endGame", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the game has ended" });
+  });
+
+  it("deletes the game 30 days after the end, by a tick", () => {
+    const ended = must(foyerWith(2), { type: "start", guest: "g0" }, 100);
+    const due = nextDeadline(ended)!;
+    expect(due).toBe(100 + 30 * 24 * 60 * 60_000);
+    expect(isDeleted(must(ended, { type: "tick" }, due - 1))).toBe(false);
+    expect(isDeleted(must(ended, { type: "tick" }, due))).toBe(true);
+  });
+});
+
+describe("the end screen", () => {
+  it("still lets the Host show a re-join link, and nothing else", () => {
+    const ended = must(foyerWith(2), { type: "start", guest: "g0" });
+    expect(apply(ended, { type: "rejoinLink", guest: "g0", target: "g1" }, 0)).toEqual({ ok: true, state: ended });
+    expect(apply(ended, { type: "rejoinLink", guest: "g1", target: "g0" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
+    expect(apply(ended, { type: "setInPerson", guest: "g1", inPerson: true }, 0)).toEqual({ ok: false, reason: "the game has ended" });
+  });
 });

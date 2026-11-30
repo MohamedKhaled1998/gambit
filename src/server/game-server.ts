@@ -1,19 +1,15 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
-import { apply, chatAccess, doorsOpen, newGame, nextDeadline, viewFor } from "../engine/game";
-import { isDeleted } from "../engine/last-dance";
+import { apply, doorsOpen, isDeleted, newGame, nextDeadline, viewFor } from "../engine/game";
 import {
+  CLOSE_FULL,
   CLOSE_NO_SEAT,
   CLOSE_REMOVED,
   CLOSE_TAKEN_OVER,
   type Action,
-  type ChatId,
-  type ChatMessage,
   type ClientMessage,
   type GameState,
   type GuestId,
   isClientAction,
-  MAX_MESSAGE_LENGTH,
-  MESSAGE_PAGE,
   type SeatGrant,
   type ServerMessage,
 } from "../shared/types";
@@ -37,7 +33,6 @@ export class Game extends Server<Cloudflare.Env> {
   onStart(): void {
     this.sql`CREATE TABLE IF NOT EXISTS game (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL, state TEXT NOT NULL)`;
     this.sql`CREATE TABLE IF NOT EXISTS actions (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, guest TEXT NOT NULL, action TEXT NOT NULL, at INTEGER NOT NULL, UNIQUE (guest, id))`;
-    this.sql`CREATE TABLE IF NOT EXISTS messages (seq INTEGER PRIMARY KEY AUTOINCREMENT, chat TEXT NOT NULL, guest TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)`;
     this.sql`CREATE TABLE IF NOT EXISTS seats (guest TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE)`;
   }
 
@@ -124,7 +119,6 @@ export class Game extends Server<Cloudflare.Env> {
     this.syncPresence(loaded);
     const now = this.load()!;
     this.sendViews(now.state, now.version);
-    for (const { chat } of chatAccess(loaded.state, seat.guest)) this.sendPage(connection, chat, null);
   }
 
   async onClose(connection: Connection<ConnState>): Promise<void> {
@@ -138,33 +132,6 @@ export class Game extends Server<Cloudflare.Env> {
     const result = apply(loaded.state, { type: "presence", present }, Date.now());
     if (!result.ok || JSON.stringify(result.state.absent) === JSON.stringify(loaded.state.absent)) return;
     this.commit(result.state, loaded.version + 1);
-  }
-
-  // --- chat: outside the game state, delivered to a chat's members only ---
-
-  /** The page of `chat` just older than `before` (the latest page when null), oldest first. */
-  private sendPage(connection: Connection, chat: ChatId, before: number | null): void {
-    const rows = this.sql<ChatMessage>`SELECT seq, chat, guest, body, at FROM messages WHERE chat = ${chat} AND seq < ${before ?? Number.MAX_SAFE_INTEGER} ORDER BY seq DESC LIMIT ${MESSAGE_PAGE + 1}`;
-    this.send(connection, { type: "history", chat, messages: rows.slice(0, MESSAGE_PAGE).reverse(), more: rows.length > MESSAGE_PAGE });
-  }
-
-  private canRead(state: GameState, guest: GuestId | null | undefined, chat: ChatId): boolean {
-    return !!guest && chatAccess(state, guest).some((c) => c.chat === chat);
-  }
-
-  private post(connection: Connection<ConnState>, loaded: { state: GameState }, chat: unknown, body: unknown): void {
-    const guest = connection.state?.guest;
-    if (!guest) return this.send(connection, { type: "error", reason: "no seat" });
-    const access = typeof chat === "string" ? chatAccess(loaded.state, guest).find((c) => c.chat === chat) : undefined;
-    if (!access || typeof chat !== "string") return this.send(connection, { type: "error", reason: "no such chat" });
-    if (!access.canPost) return this.send(connection, { type: "error", reason: "this chat is read-only" });
-    const text = typeof body === "string" ? body.trim() : "";
-    if (text === "") return this.send(connection, { type: "error", reason: "empty message" });
-    if ([...text].length > MAX_MESSAGE_LENGTH) return this.send(connection, { type: "error", reason: "message too long" });
-    const at = Date.now();
-    const seq = this.sql<{ seq: number }>`INSERT INTO messages (chat, guest, body, at) VALUES (${chat}, ${guest}, ${text}, ${at}) RETURNING seq`[0]!.seq;
-    const message: ServerMessage = { type: "message", message: { seq, chat, guest, body: text, at } };
-    for (const c of this.getConnections<ConnState>()) if (this.canRead(loaded.state, c.state?.guest, chat)) this.send(c, message);
   }
 
   /** A second tab takes the seat and closes the old socket. */
@@ -194,7 +161,8 @@ export class Game extends Server<Cloudflare.Env> {
       const result = apply(loaded.state, { type: "join", guest: id, name: String(message.name ?? "") }, Date.now());
       if (!result.ok) {
         this.send(connection, { type: "error", reason: result.reason });
-        if (!doorsOpen(loaded.state)) connection.close(CLOSE_NO_SEAT, result.reason);
+        if (result.reason === "this game is full") connection.close(CLOSE_FULL, result.reason);
+        else if (!doorsOpen(loaded.state)) connection.close(CLOSE_NO_SEAT, result.reason);
         return;
       }
       this.storeSeat(id, seat.hash);
@@ -202,14 +170,6 @@ export class Game extends Server<Cloudflare.Env> {
       this.send(connection, { type: "seat", guest: id, token: seat.token });
       this.commit(result.state, loaded.version + 1);
       return;
-    }
-
-    if (message.type === "post") return this.post(connection, loaded, message.chat, message.body);
-
-    if (message.type === "loadHistory") {
-      if (typeof message.chat !== "string" || !this.canRead(loaded.state, guest, message.chat)) return this.send(connection, { type: "error", reason: "no such chat" });
-      const before = Number(message.before);
-      return this.sendPage(connection, message.chat, Number.isFinite(before) ? before : null);
     }
 
     if (message.type === "action") {
@@ -237,16 +197,14 @@ export class Game extends Server<Cloudflare.Env> {
     const loaded = this.load();
     if (!loaded) return;
     const now = Date.now();
-    // Who is connected is the one thing only the server knows; the Jury is counted from it.
-    const present = [...new Set([...this.getConnections<ConnState>()].flatMap((c) => (c.state?.guest ? [c.state.guest] : [])))];
-    const result = apply(loaded.state, { type: "tick", present }, now);
+    const result = apply(loaded.state, { type: "tick" }, now);
     if (!result.ok) return;
     if (isDeleted(result.state)) return this.deleteGame();
     this.sql`INSERT INTO actions (id, guest, action, at) VALUES (${crypto.randomUUID()}, ${""}, ${JSON.stringify({ type: "tick" })}, ${now})`;
     this.commit(result.state, loaded.version + 1);
   }
 
-  /** A finished game's storage goes 30 days after the end: state, actions, messages and seats. */
+  /** A finished game's storage goes 30 days after the end: state, actions and seats. */
   private async deleteGame(): Promise<void> {
     for (const c of this.getConnections()) c.close(CLOSE_NO_SEAT, "this game has been deleted");
     await this.ctx.storage.deleteAlarm();
@@ -258,11 +216,9 @@ export class Game extends Server<Cloudflare.Env> {
   // --- the loop: save, send views, set the alarm -------------------------
 
   private commit(state: GameState, version: number): void {
-    const before = this.load()?.state;
     this.save(state, version);
     this.dropRemovedSeats(state);
     this.sendViews(state, version);
-    this.openNewChats(before, state);
     const deadline = nextDeadline(state);
     if (deadline === null) void this.ctx.storage.deleteAlarm();
     else void this.ctx.storage.setAlarm(deadline);
@@ -276,17 +232,6 @@ export class Game extends Server<Cloudflare.Env> {
       for (const c of this.getConnections<ConnState>()) {
         if (c.state?.guest === row.guest) c.close(CLOSE_REMOVED, "removed from the Foyer");
       }
-    }
-  }
-
-  /** A guest who can now read a chat they couldn't (the Balcony at unmasking, a new Room) is sent its latest page. */
-  private openNewChats(before: GameState | undefined, state: GameState): void {
-    if (!before) return;
-    for (const c of this.getConnections<ConnState>()) {
-      const guest = c.state?.guest;
-      if (!guest) continue;
-      const had = new Set(chatAccess(before, guest).map((a) => a.chat));
-      for (const { chat } of chatAccess(state, guest)) if (!had.has(chat)) this.sendPage(c, chat, null);
     }
   }
 

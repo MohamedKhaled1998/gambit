@@ -1,4 +1,4 @@
-:root { --ink: #12121a; --plum: #1f1426; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; }
+:root { --ink: #12121a; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; }
 body { margin: 0; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 100vh; }
 /* The gold glow and paper grain sit on their own fixed layer, painted once: a fixed body background repaints the whole screen on every scroll and every tick. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
@@ -8,80 +8,20 @@ body::after { content: ""; position: fixed; inset: 6px; border: 1px solid var(--
 main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
 h1, h2, h3 { font-family: "Bodoni Moda", serif; font-weight: 500; }
 h1 em, h2 em, .kicker { font-style: italic; }
-.salon { transition: background-color 2.4s var(--ease); }
 button { transition: background-color .6s var(--ease); }
-.stage, .candle, .talk { transition: opacity 1.2s var(--ease), background-color .6s var(--ease); }
 input, button { font: inherit; padding: .6rem .8rem; margin: .25rem 0; border: 1px solid var(--leaf); background: transparent; color: var(--paper); }
 button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
 ul { list-style: none; padding: 0; } li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
 .error { color: var(--paper); font-style: italic; }
-.rail { display: flex; gap: .5rem; padding: 0; margin: 0 0 1rem; } .rail li { flex: 1; border: 0; border-bottom: 3px solid #ffffff22; padding: .3rem 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
-.rail .here { border-color: var(--leaf); opacity: 1; } .rail .done { border-color: var(--paper); }
-.candle { display: flex; align-items: flex-end; gap: .5rem; } .wax { width: 1rem; height: 3rem; background: #ffffff18; display: flex; align-items: flex-end; } .wax div { width: 100%; height: 100%; background: var(--leaf); box-shadow: 0 0 .8rem rgba(201,162,74,.7); transform-origin: bottom; transition: transform .25s linear; will-change: transform; }
-.prompt { font-size: 2.2rem; text-align: center; } .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .choices button { font-size: 1.4rem; padding: 1rem; }
-.choices .picked { background: #c9a24a44; } .choices .right { background: #efe6d255; } .choices .wrong { background: #ffffff10; text-decoration: line-through; }
-.ranking { padding: 0; } .ranking li { counter-increment: none; } .ranking .me { color: var(--leaf); }
-
-.maskless { display: inline-block; width: 40px; height: 40px; }
-
-.gift-cue { animation: gift-glow 2.4s ease-out; }
-@keyframes gift-glow { from { background: rgba(212, 175, 55, 0.45); } to { background: transparent; } }
-
-/* Talk: a sheet under the stage on a phone, a column beside it on a desktop. No sound, vibration, previews or counts: only a dot. */
-.salon { display: flex; flex-direction: column; min-height: 100vh; }
-.salon main { flex: 1; width: 100%; box-sizing: border-box; }
-.talk { border-top: 1px solid var(--leaf); background: #1b1b27; position: sticky; bottom: 0; }
-.talk-bar { display: flex; gap: .5rem; padding: 0 1rem; } .talk-bar button { flex: 1; }
-.talk-body { display: none; max-height: 55vh; overflow-y: auto; padding: 0 1rem 1rem; } .talk.up .talk-body { display: block; }
-.dot { display: inline-block; width: .6rem; height: .6rem; margin-left: .4rem; border-radius: 50%; background: var(--leaf); }
-.messages li { align-items: flex-start; border: 0; } .messages .me { color: var(--leaf); }
-.pick { display: block; } .chats li { padding: 0; }
-.cover { min-height: 100vh; background: #fff; color: #333; cursor: pointer; }
-@media (min-width: 900px) {
-  .salon { flex-direction: row; }
-  .talk { position: static; width: 22rem; border-top: 0; border-left: 1px solid var(--leaf); }
-  .talk-body { display: block; max-height: none; }
-  .talk-bar button:first-child { display: none; }
-}
-.colour-strip { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; padding: 0; } .colour-strip .swatch { display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #12121a; vertical-align: middle; }
-.prompt-masks { display: flex; justify-content: center; gap: .25rem; flex-wrap: wrap; }
-.choices.with-masks button { display: flex; flex-direction: column; align-items: center; gap: .25rem; font-size: .9rem; }
-
-.tile-grid { display: grid; gap: .35rem; justify-items: center; }
-.tile-grid button { width: 100%; aspect-ratio: 1; }
-.stage.lights-out .tile-grid button { background: #00000066; }
-
 .caption { font-style: italic; border-left: 3px solid currentColor; padding: 0.25rem 0.75rem; margin: 0.5rem 0; }
-.prelude { border: 1px dashed currentColor; padding: 0.5rem; margin: 0.5rem 0; }
-.rules-card { border: 1px solid currentColor; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
 .notice { font-weight: bold; text-align: center; margin: 0.5rem 0; }
 
-/* Spotlight stage: the stage fills the screen; the rail is thin and the candle burns in its corner. */
-.salon main.stage-main { max-width: none; position: relative; }
-.salon main.stage-main > * { max-width: 40rem; margin-left: auto; margin-right: auto; }
-.rail { position: sticky; top: 0; z-index: 3; }
-.candle { position: absolute; top: 2.2rem; right: 1rem; max-width: none !important; margin: 0 !important; }
-.candle::before { content: ""; position: absolute; inset: -1.5rem -1.5rem auto auto; width: 6rem; height: 6rem; background: radial-gradient(circle, rgba(201,162,74,.35), transparent 70%); pointer-events: none; }
+/* Spotlight stage: the stage fills the screen. */
+.stage main.stage-main { max-width: none; }
+.stage main.stage-main > * { max-width: 40rem; margin-left: auto; margin-right: auto; }
 
-/* Tension is light: the stage closes to a soft spotlight over 2.4s; the guests involved stay lit. */
-.salon::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 2.4s var(--ease); will-change: opacity;
-  background: radial-gradient(ellipse 60% 40% at 50% 45%, transparent 0, rgba(8,8,14,.78) 75%); }
-.salon.dim::before { opacity: 1; }
-.lit { position: relative; z-index: 2; }
-.salon.plum { background-color: var(--plum); }
-.salon.plum::before { background: radial-gradient(ellipse 80% 60% at 50% 45%, transparent 0, rgba(31,20,38,.5) 80%); opacity: 1; }
-.salon.plum.dim::before { background: radial-gradient(ellipse 60% 40% at 50% 45%, transparent 0, rgba(20,8,28,.85) 75%); }
-.salon.plum .talk { background: #2a1c34; }
-@media (max-width: 899px) { .salon.dim .talk { display: none; } }
-
-/* The unmasking: the mask floats up and fades, then the name is written in. */
-.float-off { animation: float-off 1.6s var(--ease) forwards; }
-.written { display: inline-block; font-family: "Bodoni Moda", serif; font-style: italic; clip-path: inset(0 100% 0 0); animation: write-in 1.2s steps(14, end) 1.6s forwards; }
-@keyframes float-off { from { transform: translateY(0); opacity: 1; filter: blur(0); } to { transform: translateY(-1.6rem); opacity: 0; filter: blur(3px); } }
-@keyframes write-in { to { clip-path: inset(0 0 0 0); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
 main > h1 { animation: rise-in .6s var(--ease); }
 .kicker { font-family: "Bodoni Moda", serif; font-style: italic; color: var(--leaf); margin: 0 0 -.5rem; letter-spacing: .04em; }
-@media (prefers-reduced-motion: reduce) { .float-off, .written, main > h1 { animation: none; } .written { clip-path: none; } .float-off { opacity: 0; } }
-@media (max-width: 480px) { main { padding: 1.5rem .75rem; } .prompt { font-size: 1.6rem; } .candle { top: 3rem; } }
-.music-switch { font-size: .75rem; padding: .25rem .6rem; margin: 0 0 .5rem; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { main > h1 { animation: none; } }
+@media (max-width: 480px) { main { padding: 1.5rem .75rem; } }
