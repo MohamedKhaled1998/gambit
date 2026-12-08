@@ -262,8 +262,9 @@ function IntroPhase({ intro, now, act, name, matchNo }: { intro: IntroView; now:
       {p && <div className="stepbar" aria-hidden="true">{p.beats.map((_, i) => <span key={i} className={beat !== null && i <= beat ? "on" : ""} />)}</div>}
       {(!current || current.scene === "title" || !prelude) && (
         <div className="intro-title">
-          <p className="kicker">{prelude ? `Match ${matchNo} of the series` : `Before ${name}`}</p>
-          <h1>{prelude ? name : "Plan your strategy"}</h1>
+          <p className="kicker">{`Match ${matchNo} of the series`}</p>
+          <h1>{name}</h1>
+          {!prelude && <p className="muted">Think time: plan your strategy.</p>}
         </div>
       )}
       {p && current && (
@@ -278,7 +279,7 @@ function IntroPhase({ intro, now, act, name, matchNo }: { intro: IntroView; now:
         ) : (
           <>
             <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of 2</button>
-            <button className="quiet" onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
+            <button className="secondary" onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
           </>
         )}
       </DockSlot>

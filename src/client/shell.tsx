@@ -12,11 +12,11 @@ export function clockText(deadline: number, now: number): string {
 }
 
 /** The fixed header: the menu button, the phase with the running clock, and the series score. It stays put while the phases change under it. */
-export function ShellHeader({ phase, deadline, now, score, onMenu }: { phase: string; deadline: number | null; now: number; score: string | null; onMenu: () => void }) {
+export function ShellHeader({ phase, deadline, now, score, onMenu }: { phase: string; deadline: number | null; now: number; score: string | null; onMenu?: (() => void) | undefined }) {
   const low = deadline !== null && deadline - now < 30_000;
   return (
     <header className="shell-header">
-      <button className="quiet menu-button" aria-label="Menu" aria-haspopup="dialog" onClick={onMenu}>☰</button>
+      {onMenu ? <button className="quiet menu-button" aria-label="Menu" aria-haspopup="dialog" onClick={onMenu}>☰</button> : <span />}
       <div className="shell-phase">
         <div className="weave-phase">{phase}</div>
         {deadline !== null && <div className={`shell-clock${low ? " low" : ""}`} role="timer">{clockText(deadline, now)}</div>}
