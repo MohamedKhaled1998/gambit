@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest } from "../shared/types";
+import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
 import { forgetSeat, rejoinLink } from "./connection";
@@ -358,7 +358,7 @@ function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>): string {
   return `${wins[me.id] ?? 0} – ${wins[them.id] ?? 0}`;
 }
 
-/** The end screen: the series winner, the score, each match's result, then Rematch and Leave. */
+/** The end screen: the series winner, the score, each match's result, then Rematch, One more and Leave. */
 function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
   const series = view.series;
   const name = (id: string) => nameOf(view, id);
@@ -380,12 +380,31 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
           <span className="small">{r.winner === view.you ? "You won" : `${name(r.winner)} won`}</span>
         </div>
       ))}
+      {view.oneMore && <OneMore one={view.oneMore} act={act} />}
       {series && (
         <DockSlot>
           <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of 2</button>
         </DockSlot>
       )}
     </section>
+  );
+}
+
+/** One more: the Host picks a match (unplayed first), then each guest accepts. */
+function OneMore({ one, act }: { one: OneMoreView; act: Act }) {
+  return (
+    <div className="panel">
+      <p className="kicker">One more</p>
+      <div className="row">
+        {one.choices.map((c) => (
+          <button key={c.id} disabled={!one.canPick} aria-pressed={one.picked === c.id} onClick={() => act({ type: "pickOneMore", match: c.id })}>{c.name}{c.played ? " (played)" : ""}</button>
+        ))}
+      </div>
+      {!one.canPick && !one.picked && <p className="small muted">The Host picks a match.</p>}
+      {one.picked && (
+        <button disabled={one.acceptedByYou} onClick={() => act({ type: "acceptOneMore" })}>{one.acceptedByYou ? "One more ✓" : "One more"} · {one.accepted} of 2</button>
+      )}
+    </div>
   );
 }
 

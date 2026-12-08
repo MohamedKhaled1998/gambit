@@ -47,7 +47,7 @@ const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyRes
 
 export function apply(state: GameState, action: Action, now: number): ApplyResult {
   // A finished game takes no more play, but its Host can still hand a guest a re-join link.
-  const open = action.type === "tick" || action.type === "presence" || action.type === "rejoinLink" || action.type === "rematch";
+  const open = action.type === "tick" || action.type === "presence" || action.type === "rejoinLink" || action.type === "rematch" || action.type === "pickOneMore" || action.type === "acceptOneMore";
   if (!open && state.phase === "ended") return reject("the game has ended");
   switch (action.type) {
     case "presence":
@@ -73,6 +73,23 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       const rematch = [...state.series.rematch, action.guest];
       if (rematch.length < GUESTS_PER_GAME) return { ok: true, state: { ...state, series: { ...state.series, rematch } } };
       return { ok: true, state: startSeries({ ...structuredClone(state), narration: null }, now) };
+    }
+    case "pickOneMore": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase !== "ended" || state.deadline === null || !state.series) return reject("the game hasn't ended");
+      if (action.guest !== state.host) return reject("only the Host can do that");
+      if (!LIBRARY.some((m) => m.id === action.match)) return reject("no such match");
+      return { ok: true, state: { ...state, series: { ...state.series, oneMore: { pick: action.match, accepted: [] } } } };
+    }
+    case "acceptOneMore": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase !== "ended" || state.deadline === null || !state.series) return reject("the game hasn't ended");
+      const one = state.series.oneMore;
+      if (!one?.pick) return reject("no such step is running");
+      if (one.accepted.includes(action.guest)) return reject("you have already submitted");
+      const accepted = [...one.accepted, action.guest];
+      if (accepted.length < GUESTS_PER_GAME) return { ok: true, state: { ...state, series: { ...state.series, oneMore: { pick: one.pick, accepted } } } };
+      return { ok: true, state: startOneMore(state, one.pick, now) };
     }
     case "setInPerson": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
@@ -206,6 +223,21 @@ function startSeries(state: GameState, now: number): GameState {
   const series: Series = { taught: [], wins: { [state.guests[0]!.id]: 0, [state.guests[1]!.id]: 0 }, results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [] };
   const [def, seed, played] = draw(state.seed, series.played, state.allowed);
   return startMatch({ ...structuredClone(state), seed, series: { ...series, played } }, def, now);
+}
+
+/** One more: a new single-match series of the picked match, with the same guests and allowed matches. */
+function startOneMore(state: GameState, pick: string, now: number): GameState {
+  const [a, b] = state.guests;
+  const series: Series = { taught: [], wins: { [a!.id]: 0, [b!.id]: 0 }, results: [], played: [pick], next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [] };
+  const def = structuredClone(LIBRARY.find((m) => m.id === pick)!);
+  return startMatch({ ...structuredClone(state), seriesLength: "single", series, narration: null }, def, now);
+}
+
+/** Every match of the library for One more's pick, those not played in the series first. */
+function oneMoreChoices(state: GameState): { id: string; name: string; played: boolean }[] {
+  const played = state.series!.results.map((r) => r.name);
+  const all = LIBRARY.map((m) => ({ id: m.id, name: m.name, played: played.includes(m.name) }));
+  return [...all.filter((c) => !c.played), ...all.filter((c) => c.played)];
 }
 
 /** Draws the next match from the allowed matches, never repeating one until all have been played. */
@@ -361,7 +393,13 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     }
     case "ended": {
       if (state.match?.intro) return null;
-      return { ...seated, phase: "ended", match: state.match ? finishedView(state.match, guest) : null };
+      return { ...seated, phase: "ended", match: state.match ? finishedView(state.match, guest) : null, oneMore: state.series && {
+        choices: oneMoreChoices(state),
+        picked: state.series.oneMore?.pick ?? null,
+        accepted: state.series.oneMore?.accepted.length ?? 0,
+        acceptedByYou: state.series.oneMore?.accepted.includes(guest) ?? false,
+        canPick: guest === state.host,
+      } };
     }
     case "foyer":
       return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host,

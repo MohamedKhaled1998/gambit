@@ -303,6 +303,8 @@ export interface Series {
   rematch: GuestId[];
   /** The guests who have tapped Ready in the break. */
   breakReady: GuestId[];
+  /** One more, on the end screen: the Host's pick (a match id) and the guests who have accepted it. */
+  oneMore?: { pick: string | null; accepted: GuestId[] };
 }
 
 /** The break between matches. */
@@ -374,6 +376,10 @@ export type Action =
   | { type: "replayPrelude"; guest: GuestId }
   /** Starts a new series with the same guests, once both have tapped it. */
   | { type: "rematch"; guest: GuestId }
+  /** The Host's pick for One more: any match of the library; end screen only. */
+  | { type: "pickOneMore"; guest: GuestId; match: string }
+  /** A guest accepts the picked One more; it starts once both have. */
+  | { type: "acceptOneMore"; guest: GuestId }
   /** Forfeits the series: the opponent wins at once. */
   | { type: "leave"; guest: GuestId }
   /** The Host asks for a re-join link for a guest; the state doesn't change, the server issues the seat. */
@@ -445,6 +451,19 @@ export interface SeriesView {
   /** Rematch taps: how many of the two guests, and whether you are one. */
   rematchReady: number;
   rematched: boolean;
+}
+
+/** One more as a guest sees it on the end screen. */
+export interface OneMoreView {
+  /** Every match of the library, those not played in the series first. */
+  choices: { id: string; name: string; played: boolean }[];
+  /** The Host's pick, or null. */
+  picked: string | null;
+  /** How many of the two guests have accepted, and whether you have. */
+  accepted: number;
+  acceptedByYou: boolean;
+  /** You may pick (the Host). */
+  canPick: boolean;
 }
 
 interface Seated {
@@ -664,7 +683,7 @@ export type GuestView =
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** You have tapped Ready. */ readied: boolean })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
-  | (Seated & { phase: "ended"; match: FinishedMatchView | null });
+  | (Seated & { phase: "ended"; match: FinishedMatchView | null; /** One more; null when no series ran. */ oneMore: OneMoreView | null });
 
 /** Message envelope. */
 export type ServerMessage =
@@ -699,10 +718,12 @@ export type ClientAction =
   | { type: "ready" }
   | { type: "replayPrelude" }
   | { type: "rematch" }
+  | { type: "pickOneMore"; match: string }
+  | { type: "acceptOneMore" }
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {
