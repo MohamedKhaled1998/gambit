@@ -322,9 +322,20 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   &.quad-fit .quad-status { flex: none; margin: 0; min-height: 2.6em; font-size: var(--text-sm); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 .3em; }
   &.quad-fit .quad-editor { flex: none; }
 }
-/* An iPad in landscape sets the Cipher's two boards side by side. */
-@media (min-width: 900px) and (orientation: landscape) {
+/* An iPad in landscape (1024 px and wider) splits the stage in two columns: the Cipher's two boards;
+   the Weave's or the Quadrille's board beside its tray or Routines. A portrait iPad keeps the phone layout. */
+@media (min-width: 1024px) and (orientation: landscape) {
   :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .boards { flex-direction: row; }
   :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .board { flex: 1 1 0; max-height: none; }
   :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .board-theirs .tiles { max-width: none; }
+
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit:is(.weave-fit, .quad-fit) {
+    display: grid; column-gap: var(--space-4); row-gap: 0;
+    grid-template-rows: repeat(14, min-content) 1fr; align-content: start;
+  }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit:is(.weave-fit, .quad-fit) > * { grid-column: 2; min-width: 0; }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.weave-fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.quad-fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.weave-fit > .weave-board { grid-column: 1; grid-row: 1 / -1; height: 100%; align-self: stretch; margin: 0; }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.quad-fit > .quad-boardwrap { grid-column: 1; grid-row: 1 / -1; }
 }
