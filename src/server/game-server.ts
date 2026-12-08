@@ -22,6 +22,9 @@ interface ConnState {
   viewHash: string | null;
 }
 
+/** Whether `id` is a guest or an onlooker of this game. */
+const isSeated = (state: GameState, id: GuestId): boolean => state.guests.some((g) => g.id === id) || state.onlookers.some((o) => o.id === id);
+
 /**
  * One Durable Object per game: a thin shell that loads the state, applies the
  * action, saves, sends views and sets the alarm. No game rules live here, and
@@ -102,18 +105,13 @@ export class Game extends Server<Cloudflare.Env> {
     }
     const token = new URL(ctx.request.url).searchParams.get("token");
     if (!token) {
-      // No token, no seat; the connection may only ask to join while the doors are open.
-      if (!doorsOpen(loaded.state)) {
-        this.send(connection, { type: "error", reason: "doors are closed" });
-        connection.close(CLOSE_NO_SEAT, "doors are closed");
-        return;
-      }
+      // No token, no seat; the connection may only ask to join. Once the doors close only Watch is accepted, and the join says so.
       connection.setState({ guest: null, viewHash: null });
       return;
     }
     const hash = await hashSeatToken(token);
     const seat = this.sql<{ guest: string }>`SELECT guest FROM seats WHERE token_hash = ${hash}`[0];
-    if (!seat || !viewFor(loaded.state, seat.guest)) {
+    if (!seat || !isSeated(loaded.state, seat.guest)) {
       this.send(connection, { type: "error", reason: "no seat for this token" });
       connection.close(CLOSE_NO_SEAT, "no seat");
       return;
@@ -162,14 +160,15 @@ export class Game extends Server<Cloudflare.Env> {
     if (message.type === "join") {
       if (guest || !seat) return this.send(connection, { type: "error", reason: "already joined" });
       const id = crypto.randomUUID();
-      const result = apply(loaded.state, { type: "join", guest: id, name: String(message.name ?? "") }, Date.now());
+      const role = message.role === "watch" ? "watch" : "play";
+      const result = apply(loaded.state, { type: "join", guest: id, name: String(message.name ?? ""), role }, Date.now());
       if (!result.ok) {
         this.send(connection, { type: "error", reason: result.reason });
         if (result.reason === "this game is full") connection.close(CLOSE_FULL, result.reason);
-        else if (!doorsOpen(loaded.state)) connection.close(CLOSE_NO_SEAT, result.reason);
+        else if (role === "play" && !doorsOpen(loaded.state)) connection.close(CLOSE_NO_SEAT, result.reason);
         return;
       }
-      this.logAction(id, "join", { type: "join", guest: id, name: result.state.guests.find((g) => g.id === id)!.name }, Date.now());
+      this.logAction(id, "join", { type: "join", guest: id, name: [...result.state.guests, ...result.state.onlookers].find((g) => g.id === id)!.name, role }, Date.now());
       this.storeSeat(id, seat.hash);
       connection.setState({ guest: id, viewHash: null });
       this.send(connection, { type: "seat", guest: id, token: seat.token });
@@ -235,7 +234,7 @@ export class Game extends Server<Cloudflare.Env> {
   }
 
   private dropRemovedSeats(state: GameState): void {
-    const seated = new Set(state.guests.map((g) => g.id));
+    const seated = new Set([...state.guests, ...state.onlookers].map((g) => g.id));
     for (const row of this.sql<{ guest: string }>`SELECT guest FROM seats`) {
       if (seated.has(row.guest)) continue;
       this.sql`DELETE FROM seats WHERE guest = ${row.guest}`;

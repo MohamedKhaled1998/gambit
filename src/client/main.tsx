@@ -15,12 +15,12 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState(new URLSearchParams(location.search).get("code") ?? "");
-  const [pendingJoin, setPendingJoin] = useState<{ code: string; name: string } | null>(null);
+  const [pendingJoin, setPendingJoin] = useState<{ code: string; name: string; role: "play" | "watch" } | null>(null);
   const [full, setFull] = useState(false);
   const link = useRef<ReturnType<typeof connect> | null>(null);
 
   useEffect(() => {
-    const target = seat ? { code: seat.code, token: seat.token, join: undefined } : pendingJoin ? { code: pendingJoin.code, token: null, join: pendingJoin.name } : null;
+    const target = seat ? { code: seat.code, token: seat.token, join: undefined, role: "play" as const } : pendingJoin ? { code: pendingJoin.code, token: null, join: pendingJoin.name, role: pendingJoin.role } : null;
     if (!target) return;
     const handlers = {
       onView: (v: GuestView, o: number) => { setError(null); setOffset(o); setView(v); },
@@ -32,7 +32,7 @@ function App() {
         else if (c === CLOSE_TAKEN_OVER) setError("This game is open in another tab.");
       },
     };
-    const conn = connect(target.code, target.token, handlers, target.join);
+    const conn = connect(target.code, target.token, handlers, target.join, target.role);
     link.current = conn;
     return () => conn.close();
   }, [seat, pendingJoin]);
@@ -52,7 +52,7 @@ function App() {
 
   if (full) return <Full back={() => { setFull(false); setError(null); setPendingJoin(null); }} />;
   if (!seat && !view) {
-    return <Home name={name} setName={setName} code={code} setCode={setCode} error={error} host={create} join={() => { setError(null); setPendingJoin({ code, name }); }} />;
+    return <Home name={name} setName={setName} code={code} setCode={setCode} error={error} host={create} join={() => { setError(null); setPendingJoin({ code, name, role: "play" }); }} watch={() => { setError(null); setPendingJoin({ code, name, role: "watch" }); }} />;
   }
   if (!view) return <><Loading />{error && <p className="error loading-error">{error}</p>}</>;
 

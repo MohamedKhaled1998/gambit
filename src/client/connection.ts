@@ -35,12 +35,12 @@ export interface Handlers {
 }
 
 /** One socket to the game; draws nothing, decides nothing. */
-export function connect(code: string, token: string | null, handlers: Handlers, joinName?: string) {
+export function connect(code: string, token: string | null, handlers: Handlers, joinName?: string, role: "play" | "watch" = "play") {
   const scheme = location.protocol === "https:" ? "wss" : "ws";
   const query = token ? `?token=${encodeURIComponent(token)}` : "";
   const ws = new WebSocket(`${scheme}://${location.host}/parties/game/${code}${query}`);
   ws.onopen = () => {
-    if (!token && joinName !== undefined) send({ type: "join", name: joinName });
+    if (!token && joinName !== undefined) send({ type: "join", name: joinName, role });
   };
   ws.onmessage = (event) => {
     const message = JSON.parse(String(event.data)) as ServerMessage;

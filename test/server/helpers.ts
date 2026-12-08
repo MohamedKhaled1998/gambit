@@ -59,13 +59,22 @@ export class Client {
   errors() {
     return this.messages.filter((m) => m.type === "error").map((m) => (m as { reason: string }).reason);
   }
-  async join(code: string, name: string): Promise<{ client: Client; guest: string; token: string }> {
-    this.send({ type: "join", name });
+  async join(code: string, name: string, role?: "play" | "watch"): Promise<{ client: Client; guest: string; token: string }> {
+    this.send({ type: "join", name, role });
     await this.until(() => this.messages.some((m) => m.type === "seat"));
     const seat = this.messages.find((m) => m.type === "seat") as { guest: string; token: string };
     await this.until(() => this.views().length > 0);
     return { client: this, guest: seat.guest, token: seat.token };
   }
+}
+
+/** Joins to watch and waits only for the seat: an onlooker is shown the Foyer, and nothing once play has begun. */
+export async function watchGame(code: string, name: string): Promise<{ client: Client; guest: string; token: string }> {
+  const client = await Client.connect(code);
+  client.send({ type: "join", name, role: "watch" });
+  await client.until(() => client.messages.some((m) => m.type === "seat"));
+  const seat = client.messages.find((m) => m.type === "seat") as { guest: string; token: string };
+  return { client, guest: seat.guest, token: seat.token };
 }
 
 export type Seated = { client: Client; guest: string; token: string };

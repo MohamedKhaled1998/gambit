@@ -25,6 +25,8 @@ export type GuestId = string;
 /** A game takes exactly two guests. */
 export const GUESTS_PER_GAME = 2;
 export const MAX_NAME_LENGTH = 20;
+/** Onlookers a game holds. */
+export const MAX_ONLOOKERS = 20;
 export const CODE_LENGTH = 5;
 
 export interface GuestRecord {
@@ -326,6 +328,8 @@ export interface GameState {
   seed: number;
   host: GuestId | null;
   guests: GuestRecord[];
+  /** The Gallery: who joined to watch, in arrival order. Their ids share the guests' id space. */
+  onlookers: GuestRecord[];
   /** When the current phase ends; null in the Foyer and once the game is deleted. */
   deadline: number | null;
   /** The guests not connected right now, as the server last reported; only a marker, never a rule. */
@@ -341,7 +345,10 @@ export interface GameState {
 }
 
 export type Action =
-  | { type: "join"; guest: GuestId; name: string }
+  /** Joins to play (the default) or to watch; Watch is the only choice once both seats are taken or the doors have closed. */
+  | { type: "join"; guest: GuestId; name: string; role?: "play" | "watch" }
+  /** Foyer only: an onlooker takes a free seat, or a guest (not the Host) gives theirs up to watch. */
+  | { type: "switchRole"; guest: GuestId; role: "play" | "watch" }
   | { type: "removeGuest"; guest: GuestId; target: GuestId }
   | { type: "start"; guest: GuestId }
   /** The Host's series length; Foyer only. */
@@ -391,6 +398,9 @@ export type Action =
 export type Rejection =
   | "doors are closed"
   | "this game is full"
+  | "onlookers can't act on play"
+  | "the Host keeps their seat"
+  | "no seat is free"
   | "name needed"
   | "name too long"
   | "already joined"
@@ -473,6 +483,8 @@ interface Seated {
   inPerson: boolean;
   host: GuestId;
   guests: PublicGuest[];
+  /** The Gallery: the onlookers' masks and names. */
+  gallery: { id: GuestId; name: string; mask: Mask }[];
   /** The Narrator's line for this phase. */
   narrator: NarratorLine | null;
 }
@@ -694,12 +706,13 @@ export type ServerMessage =
   | { type: "error"; reason: string };
 
 export type ClientMessage =
-  | { type: "join"; name: string }
+  | { type: "join"; name: string; role?: "play" | "watch" }
   | { type: "action"; id: string; action: ClientAction };
 
 /** An action as a client sends it; the server fills in the acting guest. */
 export type ClientAction =
   | { type: "removeGuest"; target: GuestId }
+  | { type: "switchRole"; role: "play" | "watch" }
   | { type: "start" }
   | { type: "setSeriesLength"; length: SeriesLength }
   | { type: "setAllowedMatches"; matches: string[] }
@@ -723,7 +736,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

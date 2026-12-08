@@ -7,6 +7,7 @@ import {
   type Series,
   GUESTS_PER_GAME,
   MAX_NAME_LENGTH,
+  MAX_ONLOOKERS,
   type Action,
   type ApplyResult,
   type CipherDef,
@@ -19,6 +20,7 @@ import {
   type IntroView,
   type GameState,
   type GuestId,
+  type GuestRecord,
   type FinishedMatchView,
   type GuestView,
   type MatchRun,
@@ -35,17 +37,21 @@ import { preludeWeaveView } from "./weave/prelude";
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
 export function newGame(seed: number): GameState {
-  return { seriesLength: "best-of-three", allowed: LIBRARY.map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
+  return { seriesLength: "best-of-three", allowed: LIBRARY.map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
 }
 
 /** A stored state with the fields later versions added filled in, so a game saved before them still plays. */
 export function normalizeState(state: GameState): GameState {
-  return { ...state, seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? LIBRARY.map((m) => m.id) };
+  return { ...state, seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? LIBRARY.map((m) => m.id), onlookers: state.onlookers ?? [] };
 }
 
 const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyResult => ({ ok: false, reason });
 
+/** The actions an onlooker may take; everything else touches play, and is rejected. */
+const ONLOOKER_ACTIONS: readonly Action["type"][] = ["join", "switchRole", "setInPerson", "presence", "tick"];
+
 export function apply(state: GameState, action: Action, now: number): ApplyResult {
+  if ("guest" in action && !ONLOOKER_ACTIONS.includes(action.type) && state.onlookers.some((o) => o.id === action.guest)) return reject("onlookers can't act on play");
   // A finished game takes no more play, but its Host can still hand a guest a re-join link.
   const open = action.type === "tick" || action.type === "presence" || action.type === "rejoinLink" || action.type === "rematch" || action.type === "pickOneMore" || action.type === "acceptOneMore";
   if (!open && state.phase === "ended") return reject("the game has ended");
@@ -92,9 +98,10 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       return { ok: true, state: startOneMore(state, one.pick, now) };
     }
     case "setInPerson": {
-      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       const next = structuredClone(state);
-      next.guests.find((g) => g.id === action.guest)!.inPerson = action.inPerson === true;
+      const who = [...next.guests, ...next.onlookers].find((g) => g.id === action.guest);
+      if (!who) return reject("no such guest");
+      who.inPerson = action.inPerson === true;
       return { ok: true, state: next };
     }
     case "rejoinLink": {
@@ -104,17 +111,34 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       return { ok: true, state };
     }
     case "join": {
-      if (state.phase !== "foyer") return reject("doors are closed");
-      if (state.guests.some((g) => g.id === action.guest)) return reject("already joined");
-      if (state.guests.length >= GUESTS_PER_GAME) return reject("this game is full");
+      const watching = action.role === "watch";
+      if (!watching && state.phase !== "foyer") return reject("doors are closed");
+      if (everyone(state).some((g) => g.id === action.guest)) return reject("already joined");
+      if (!watching && state.guests.length >= GUESTS_PER_GAME) return reject("this game is full");
+      if (watching && state.onlookers.length >= MAX_ONLOOKERS) return reject("this game is full");
       const name = action.name.trim();
       if (name.length === 0) return reject("name needed");
       if ([...name].length > MAX_NAME_LENGTH) return reject("name too long");
-      const [mask, seed] = drawMask(state.seed, state.guests.map((g) => g.mask));
+      const [mask, seed] = drawMask(state.seed, everyone(state).map((g) => g.mask));
+      if (watching) return { ok: true, state: { ...state, seed, onlookers: [...state.onlookers, { id: action.guest, name, mask, joinedAt: now, inPerson: true }] } };
       return {
         ok: true,
         state: { ...state, seed, host: state.host ?? action.guest, guests: [...state.guests, { id: action.guest, name, mask, joinedAt: now }] },
       };
+    }
+    case "switchRole": {
+      if (state.phase !== "foyer") return reject("the game has started");
+      if (action.role === "play") {
+        const me = state.onlookers.find((o) => o.id === action.guest);
+        if (!me) return reject(state.guests.some((g) => g.id === action.guest) ? "already joined" : "no such guest");
+        if (state.guests.length >= GUESTS_PER_GAME) return reject("no seat is free");
+        return { ok: true, state: { ...state, guests: [...state.guests, me], onlookers: state.onlookers.filter((o) => o.id !== me.id) } };
+      }
+      const me = state.guests.find((g) => g.id === action.guest);
+      if (!me) return reject(state.onlookers.some((o) => o.id === action.guest) ? "already joined" : "no such guest");
+      if (me.id === state.host) return reject("the Host keeps their seat");
+      if (state.onlookers.length >= MAX_ONLOOKERS) return reject("this game is full");
+      return { ok: true, state: { ...state, guests: state.guests.filter((g) => g.id !== me.id), onlookers: [...state.onlookers, me] } };
     }
     case "removeGuest": {
       if (state.phase !== "foyer") return reject("the game has started");
@@ -210,6 +234,9 @@ function matchAction(state: GameState, action: Action & { guest: GuestId }, now:
 export function doorsOpen(state: GameState): boolean {
   return state.phase === "foyer";
 }
+
+/** Guests and onlookers: everyone with a mask. */
+const everyone = (state: GameState): GuestRecord[] => [...state.guests, ...state.onlookers];
 
 const hasBothGuests = (state: GameState): boolean => state.guests.length === GUESTS_PER_GAME;
 
@@ -360,8 +387,11 @@ export const isDeleted = (s: GameState): boolean => s.phase === "ended" && s.dea
 
 /** Everything a guest may see; null for someone who has no seat. */
 export function viewFor(state: GameState, guest: GuestId): GuestView | null {
-  const me = state.guests.find((g) => g.id === guest);
+  const me = state.guests.find((g) => g.id === guest) ?? state.onlookers.find((o) => o.id === guest);
   if (!me || state.host === null) return null;
+  const watching = !state.guests.some((g) => g.id === guest);
+  // An onlooker sees only the Foyer for now; the public view of play is a later step.
+  if (watching && state.phase !== "foyer") return null;
   const guests = state.guests.map(({ id, name, mask }) => ({ id, name, mask: { ...mask }, disconnected: state.absent.includes(id) }));
   const series = state.series && {
     wins: { ...state.series.wins },
@@ -371,7 +401,8 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     rematchReady: state.series.rematch.length,
     rematched: state.series.rematch.includes(guest),
   };
-  const seated = { series, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest) };
+  const gallery = state.onlookers.map(({ id, name, mask }) => ({ id, name, mask: { ...mask } }));
+  const seated = { series, gallery, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest) };
   switch (state.phase) {
     case "match": {
       if (!state.match) return null;

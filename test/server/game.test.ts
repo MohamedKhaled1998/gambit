@@ -50,6 +50,7 @@ describe("the Foyer over WebSockets", () => {
     host.send({ type: "action", id: "s1", action: { type: "start" } });
     await host.until(() => host.lastView()?.phase === "match");
     const late = await Client.connect(grant.code);
+    late.send({ type: "join", name: "Cy" });
     await late.until(() => late.errors().includes("doors are closed"));
     expect(late.lastView()).toBeUndefined();
   });

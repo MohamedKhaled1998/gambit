@@ -11,8 +11,8 @@ type Act = (action: ClientAction) => void;
 const entranceHeader = (phase: string) => <ShellHeader phase={phase} deadline={null} now={0} score={null} />;
 
 /** The house's opening card: your name, then Host a game (the primary button) or join with an Invitation code. */
-export function Home({ name, setName, code, setCode, error, host, join }: {
-  name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; host: () => void; join: () => void;
+export function Home({ name, setName, code, setCode, error, host, join, watch }: {
+  name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; host: () => void; join: () => void; watch: () => void;
 }) {
   const named = name.trim().length > 0;
   return (
@@ -36,6 +36,7 @@ export function Home({ name, setName, code, setCode, error, host, join }: {
       <DockSlot>
         <button className="primary" disabled={!named} onClick={host}>Host a game</button>
         <button className="secondary" disabled={!named || code.length !== CODE_LENGTH} onClick={join}>Join with an Invitation code</button>
+        <button className="secondary" disabled={!named || code.length !== CODE_LENGTH} onClick={watch}>Watch with an Invitation code</button>
       </DockSlot>
     </Shell>
   );
@@ -47,7 +48,7 @@ export function Full({ back }: { back: () => void }) {
     <Shell phaseKey="full" header={entranceHeader("Two-Faced")}>
       <section className="entrance">
         <h1>This game is full</h1>
-        <div className="panel">Two guests have already taken their seats. Ask the Host for a new Invitation code.</div>
+        <div className="panel">Two guests have already taken their seats and the Gallery is full. Ask the Host for a new Invitation code.</div>
       </section>
       <DockSlot><button className="primary" onClick={back}>Back</button></DockSlot>
     </Shell>
