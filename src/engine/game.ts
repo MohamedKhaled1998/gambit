@@ -389,9 +389,6 @@ export const isDeleted = (s: GameState): boolean => s.phase === "ended" && s.dea
 export function viewFor(state: GameState, guest: GuestId): GuestView | null {
   const me = state.guests.find((g) => g.id === guest) ?? state.onlookers.find((o) => o.id === guest);
   if (!me || state.host === null) return null;
-  const watching = !state.guests.some((g) => g.id === guest);
-  // An onlooker sees only the Foyer for now; the public view of play is a later step.
-  if (watching && state.phase !== "foyer") return null;
   const guests = state.guests.map(({ id, name, mask }) => ({ id, name, mask: { ...mask }, disconnected: state.absent.includes(id) }));
   const series = state.series && {
     wins: { ...state.series.wins },

@@ -68,9 +68,12 @@ export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
 
   viewFor(state, guest): CipherView {
     const def = state.def;
+    // An onlooker is no guest: they see the public view, from the first guest's side, with no secret before the match ends.
+    const watching = !state.guests.includes(guest);
+    if (watching) guest = state.guests[0]!;
     const other = state.guests.find((g) => g !== guest)!;
-    const secret = state.secrets[guest];
     const done = state.step === "done";
+    const secret = watching && !done ? null : state.secrets[guest];
     const row = (tiles: string[], against: string[]): ClueRow => ({ tiles: [...tiles], clues: tiles.length ? clues(tiles, against) : [] });
     const turning = state.step === "turns";
     return {
@@ -78,14 +81,14 @@ export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
       step: state.step,
       secret: secret ? [...secret] : null,
       opponentSecret: done && state.secrets[other] ? [...state.secrets[other]!] : null,
-      submitted: turning ? state.current[guest] !== null : state.submitted.includes(guest),
+      submitted: !watching && (turning ? state.current[guest] !== null : state.submitted.includes(guest)),
       ready: turning ? state.guests.filter((g) => state.current[g] !== null).length : state.submitted.length,
       deadline: state.deadline,
       tiles: [...def.tiles],
       secretLength: def.secretLength,
-      turns: state.turns.map((t) => ({ mine: row(t[guest]!, state.secrets[other]!), theirs: row(t[other]!, secret!) })),
-      guess: turning && state.current[guest] ? [...state.current[guest]!] : null,
-      opponentGuessed: turning && state.current[other] !== null,
+      turns: state.turns.map((t) => ({ mine: row(t[guest]!, state.secrets[other]!), theirs: row(t[other]!, state.secrets[guest]!) })),
+      guess: !watching && turning && state.current[guest] ? [...state.current[guest]!] : null,
+      opponentGuessed: !watching && turning && state.current[other] !== null,
     };
   },
 

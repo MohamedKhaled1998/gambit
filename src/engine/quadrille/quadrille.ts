@@ -151,6 +151,8 @@ export const quadrille: QuadrilleType = {
 
   viewFor(state, guest): QuadrilleView {
     const [a, b] = state.guests;
+    // An onlooker is no guest: no draft of theirs, and no Routine of either side face up before it is used.
+    const seated = state.guests.includes(guest);
     const slots = (g: GuestId): RoutineSlot[] => {
       const own = g === guest || state.step === "done";
       const editing = state.step === "routine" || (state.step === "reorder" && state.reorderer === g);
@@ -184,7 +186,7 @@ export const quadrille: QuadrilleType = {
       reorderer: state.reorderer,
       deadline: state.step === "moves" ? state.clockEnds : state.deadline,
       routines: { [a]: slots(a), [b]: slots(b) },
-      draft: (state.step === "routine" || state.step === "reorder") && (state.step === "routine" || state.reorderer === guest) ? [...state.draft[guest]!] : null,
+      draft: seated && (state.step === "routine" || state.step === "reorder") && (state.step === "routine" || state.reorderer === guest) ? [...state.draft[guest]!] : null,
       ready: [...state.ready],
       legal: mine && state.step === "moves" ? legalOf(state, state.penalty ?? guest) : [],
       penalty: state.penalty,
