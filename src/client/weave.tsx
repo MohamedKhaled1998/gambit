@@ -162,7 +162,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
 
       {view.lastRound && view.step !== "unravel" && view.step !== "turns" && (
         <div className="weave-result" role="status">
-          <h2>{view.lastRound.winner === you ? "You take the round" : `${guest(view.lastRound.winner)?.name ?? "They"} takes the round`}</h2>
+          <h2>{view.lastRound.winner === you && !demo ? "You take the round" : `${guest(view.lastRound.winner)?.name ?? "They"} takes the round`}</h2>
           <p className="muted">{`${ROUND_END[view.lastRound.why][0]!.toUpperCase()}${ROUND_END[view.lastRound.why].slice(1)}.`}</p>
           <p className="weave-score">{view.points[you] ?? 0} – {view.points[guests.find((g) => g.id !== you)?.id ?? ""] ?? 0}</p>
         </div>
@@ -170,7 +170,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
       {view.step === "unravel" && view.unravel && (
         <div className="weave-unravel">
           <p role="status" className="weave-status">
-            {proving ? <><b>{guest(view.unravel.caller)?.name ?? "They"} called a Knot.</b> Draw every path to prove the board isn't knotted.</> : <><b>You called a Knot.</b> {guest(view.unravel.prover)?.name ?? "They"} is trying to untangle the board…</>}
+            {proving && !demo ? <><b>{guest(view.unravel.caller)?.name ?? "They"} called a Knot.</b> Draw every path to prove the board isn't knotted.</> : <><b>{demo ? `${guest(view.unravel.caller)?.name ?? "They"} called a Knot.` : "You called a Knot."}</b> {guest(view.unravel.prover)?.name ?? "They"} is trying to untangle the board…</>}
           </p>
           <ul className="weave-checklist" aria-label="Pairs joined">
             {view.unravel.checklist.map((c) => (
@@ -179,7 +179,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
               </li>
             ))}
           </ul>
-          <p className="hint">{proving ? "Drag from a Thread to its partner. For a Thread on its own, drag at least 5 squares and let go: its partner goes where you stop. Tap a path to erase it." : `You see each path as ${guest(view.unravel.prover)?.name ?? "they"} draws it.`}</p>
+          <p className="hint">{proving && !demo ? "Drag from a Thread to its partner. For a Thread on its own, drag at least 5 squares and let go: its partner goes where you stop. Tap a path to erase it." : `You see each path as ${guest(view.unravel.prover)?.name ?? "they"} draws it.`}</p>
           {proving && (
             <DockSlot>
               {giveUpAsk ? (
@@ -200,17 +200,17 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
           <p className="kicker">{view.board.name}</p>
           {view.round === 1 && !view.lastRound ? (
             <>
-              <div className="coin" aria-hidden="true">{view.chooser === you ? "You" : guest(view.chooser ?? "")?.name}</div>
-              <p className="muted">The coin picks {view.chooser === you ? "you" : guest(view.chooser ?? "")?.name} to choose.</p>
+              <div className="coin" aria-hidden="true">{view.chooser === you && !demo ? "You" : guest(view.chooser ?? "")?.name}</div>
+              <p className="muted">The coin picks {view.chooser === you && !demo ? "you" : guest(view.chooser ?? "")?.name} to choose.</p>
             </>
           ) : (
-            <p className="muted">{view.chooser === you ? "You lost the last round, so you choose." : `${guest(view.chooser ?? "")?.name ?? "They"} lost the last round, so they choose.`}</p>
+            <p className="muted">{view.chooser === you && !demo ? "You lost the last round, so you choose." : `${guest(view.chooser ?? "")?.name ?? "They"} lost the last round, so they choose.`}</p>
           )}
         </div>
       )}
       {view.step === "turns" && (
         <p role="status" className="weave-status">
-          {mine ? <>Your turn · drag <b>{view.place === 1 ? "one Thread" : "two Threads of different colours"}</b> onto the board ({pending.length} of {view.place}){pending.length > 0 && <button className="quiet small" onClick={() => setPending([])}>Clear</button>}</> : `${guest(view.mover ?? "")?.name ?? "They"} is placing…`}
+          {mine && !demo ? <>Your turn · drag <b>{view.place === 1 ? "one Thread" : "two Threads of different colours"}</b> onto the board ({pending.length} of {view.place}){pending.length > 0 && <button className="quiet small" onClick={() => setPending([])}>Clear</button>}</> : `${guest(view.mover ?? "")?.name ?? "They"} is placing…`}
         </p>
       )}
 
@@ -244,7 +244,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
           </div>
         </DockSlot>
       )}
-      {view.step === "choose" && (view.chooser === you ? (
+      {view.step === "choose" && (view.chooser === you && !demo ? (
         <>
           <p className="hint">If the clock runs out, you go first.</p>
           <DockSlot>

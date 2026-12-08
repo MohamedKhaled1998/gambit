@@ -526,7 +526,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
   const head = headerFor(view);
   return (
     <>
-      <Shell phaseKey={phaseKeyOf(view)}
+      <Shell phaseKey={phaseKeyOf(view)} watching={isOnlooker(view)}
         header={<ShellHeader phase={head.phase} deadline={head.deadline} now={now} score={view.series ? seriesScore(view) : null} onMenu={() => setMenu(true)} />}>
         {isOnlooker(view) && <WatchBand />}
         <Caption narrator={view.narrator} now={now} />

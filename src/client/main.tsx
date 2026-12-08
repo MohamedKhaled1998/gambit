@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CLOSE_FULL, CLOSE_NO_SEAT, CLOSE_REMOVED, CLOSE_TAKEN_OVER, type GuestView, type SeatGrant } from "../shared/types";
+import { CLOSE_FULL, CLOSE_NO_SEAT, CLOSE_REMOVED, CLOSE_TAKEN_OVER, CLOSE_WATCH_ONLY, type GuestView, type SeatGrant } from "../shared/types";
 import { claimRejoinLink, connect, forgetSeat, loadSeat, saveSeat } from "./connection";
 import { Game } from "./screens";
-import { Foyer, Full, Home } from "./entrance";
+import { Foyer, Full, Home, WatchOnly } from "./entrance";
 import { unlockOnFirstTap } from "./audio";
 import { Loading } from "./shell";
 
@@ -17,6 +17,8 @@ function App() {
   const [code, setCode] = useState(new URLSearchParams(location.search).get("code") ?? "");
   const [pendingJoin, setPendingJoin] = useState<{ code: string; name: string; role: "play" | "watch" } | null>(null);
   const [full, setFull] = useState(false);
+  /** The play join the server refused because no seat was free: offered again as a watch join. */
+  const [watchOnly, setWatchOnly] = useState<{ code: string; name: string } | null>(null);
   const link = useRef<ReturnType<typeof connect> | null>(null);
 
   useEffect(() => {
@@ -28,6 +30,7 @@ function App() {
       onRejoin: (guest: string, token: string) => setLinks((l) => ({ ...l, [guest]: token })),
       onClosed: (c: number) => {
         if (c === CLOSE_FULL) { setPendingJoin(null); setFull(true); }
+        else if (c === CLOSE_WATCH_ONLY && pendingJoin) { setPendingJoin(null); setWatchOnly({ code: pendingJoin.code, name: pendingJoin.name }); }
         else if (c === CLOSE_NO_SEAT || c === CLOSE_REMOVED) { forgetSeat(); setSeat(null); setView(null); }
         else if (c === CLOSE_TAKEN_OVER) setError("This game is open in another tab.");
       },
@@ -50,6 +53,9 @@ function App() {
     setSeat({ code: grant.code, token: grant.token });
   }
 
+  if (watchOnly) {
+    return <WatchOnly watch={() => { setError(null); setWatchOnly(null); setPendingJoin({ ...watchOnly, role: "watch" }); }} back={() => { setError(null); setWatchOnly(null); }} />;
+  }
   if (full) return <Full back={() => { setFull(false); setError(null); setPendingJoin(null); }} />;
   if (!seat && !view) {
     return <Home name={name} setName={setName} code={code} setCode={setCode} error={error} host={create} join={() => { setError(null); setPendingJoin({ code, name, role: "play" }); }} watch={() => { setError(null); setPendingJoin({ code, name, role: "watch" }); }} />;

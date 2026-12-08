@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLOSE_FULL, CLOSE_TAKEN_OVER } from "../../src/shared/types";
+import { CLOSE_FULL, CLOSE_TAKEN_OVER, CLOSE_WATCH_ONLY } from "../../src/shared/types";
 import { Client, createGameOverHttp, startedGame, watchGame } from "./helpers";
 
 describe("onlookers over WebSockets", () => {
@@ -32,6 +32,8 @@ describe("onlookers over WebSockets", () => {
     const late = await Client.connect(code);
     late.send({ type: "join", name: "Di" });
     await late.until(() => late.errors().includes("doors are closed"));
+    await late.until(() => late.closed !== null);
+    expect(late.closed!.code).toBe(CLOSE_WATCH_ONLY);
     const onlooker = await watchGame(code, "Di");
     expect(onlooker?.token).toBeTruthy();
   });

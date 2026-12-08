@@ -1,10 +1,11 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
-import { apply, doorsOpen, isDeleted, newGame, normalizeState, nextDeadline, viewFor } from "../engine/game";
+import { apply, isDeleted, newGame, normalizeState, nextDeadline, viewFor } from "../engine/game";
 import {
   CLOSE_FULL,
   CLOSE_NO_SEAT,
   CLOSE_REMOVED,
   CLOSE_TAKEN_OVER,
+  CLOSE_WATCH_ONLY,
   type Action,
   type ClientMessage,
   type GameState,
@@ -165,7 +166,7 @@ export class Game extends Server<Cloudflare.Env> {
       if (!result.ok) {
         this.send(connection, { type: "error", reason: result.reason });
         if (result.reason === "this game is full") connection.close(CLOSE_FULL, result.reason);
-        else if (role === "play" && !doorsOpen(loaded.state)) connection.close(CLOSE_NO_SEAT, result.reason);
+        else if (result.reason === "no seat is free" || result.reason === "doors are closed") connection.close(CLOSE_WATCH_ONLY, result.reason);
         return;
       }
       this.logAction(id, "join", { type: "join", guest: id, name: [...result.state.guests, ...result.state.onlookers].find((g) => g.id === id)!.name, role }, Date.now());

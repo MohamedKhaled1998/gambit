@@ -59,8 +59,8 @@ describe("the Foyer", () => {
     expect(must(s, { type: "join", guest: "a", name: "  Ana " }).guests[0]?.name).toBe("Ana");
   });
 
-  it("takes exactly two guests: a third is told the game is full", () => {
-    expect(apply(foyerWith(2), { type: "join", guest: "x", name: "X" }, 0)).toEqual({ ok: false, reason: "this game is full" });
+  it("takes exactly two guests: a third is told no seat is free", () => {
+    expect(apply(foyerWith(2), { type: "join", guest: "x", name: "X" }, 0)).toEqual({ ok: false, reason: "no seat is free" });
     expect(viewFor(foyerWith(2), "x")).toBeNull();
   });
 

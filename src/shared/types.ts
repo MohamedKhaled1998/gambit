@@ -749,8 +749,10 @@ export function isClientAction(value: unknown): value is ClientAction {
 export const CLOSE_TAKEN_OVER = 4001;
 export const CLOSE_NO_SEAT = 4002;
 export const CLOSE_REMOVED = 4003;
-/** A third guest tried to join a game that already has two. */
+/** Someone tried to watch a game whose Gallery is full. */
 export const CLOSE_FULL = 4004;
+/** Someone tried to play, but both seats are taken or the doors have closed: they may still watch. */
+export const CLOSE_WATCH_ONLY = 4005;
 
 /** Response of POST /api/games and of the join route. */
 export interface SeatGrant {

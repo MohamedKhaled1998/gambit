@@ -29,15 +29,16 @@ export function ShellHeader({ phase, deadline, now, score, onMenu }: { phase: st
 /**
  * One scroll-free shell for every screen: a header that stays put, the stage that cross-fades
  * between phases (`phaseKey` changes), and the dock for the screen's one primary button.
+ * An onlooker's shell has no dock: they act on nothing, so no screen's button reaches them.
  */
-export function Shell({ header, phaseKey, children }: { header: ReactNode; phaseKey: string; children: ReactNode }) {
+export function Shell({ header, phaseKey, watching = false, children }: { header: ReactNode; phaseKey: string; watching?: boolean; children: ReactNode }) {
   const [dock, setDock] = useState<HTMLElement | null>(null);
   return (
-    <DockTarget.Provider value={dock}>
+    <DockTarget.Provider value={watching ? null : dock}>
       <div className="shell">
         {header}
         <main className="shell-stage"><div className="shell-phase-body" key={phaseKey}>{children}</div></main>
-        <div className="shell-dock" ref={setDock} />
+        {!watching && <div className="shell-dock" ref={setDock} />}
       </div>
     </DockTarget.Provider>
   );

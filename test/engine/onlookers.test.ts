@@ -20,8 +20,8 @@ describe("joining to watch", () => {
 
   it("makes Watch the only choice once both seats are taken", () => {
     const full = foyerWith(2);
-    expect(apply(full, { type: "join", guest: "x", name: "X" }, 0)).toEqual({ ok: false, reason: "this game is full" });
-    expect(apply(full, { type: "join", guest: "x", name: "X", role: "play" }, 0)).toEqual({ ok: false, reason: "this game is full" });
+    expect(apply(full, { type: "join", guest: "x", name: "X" }, 0)).toEqual({ ok: false, reason: "no seat is free" });
+    expect(apply(full, { type: "join", guest: "x", name: "X", role: "play" }, 0)).toEqual({ ok: false, reason: "no seat is free" });
     expect(watch(full, "x").onlookers).toHaveLength(1);
   });
 

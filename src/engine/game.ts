@@ -114,7 +114,7 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       const watching = action.role === "watch";
       if (!watching && state.phase !== "foyer") return reject("doors are closed");
       if (everyone(state).some((g) => g.id === action.guest)) return reject("already joined");
-      if (!watching && state.guests.length >= GUESTS_PER_GAME) return reject("this game is full");
+      if (!watching && state.guests.length >= GUESTS_PER_GAME) return reject("no seat is free");
       if (watching && state.onlookers.length >= MAX_ONLOOKERS) return reject("this game is full");
       const name = action.name.trim();
       if (name.length === 0) return reject("name needed");

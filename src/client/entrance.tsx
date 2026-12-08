@@ -42,15 +42,31 @@ export function Home({ name, setName, code, setCode, error, host, join, watch }:
   );
 }
 
-/** A third guest at the door. */
+/** Someone at the door of a game with no room left, not even in the Gallery. */
 export function Full({ back }: { back: () => void }) {
   return (
     <Shell phaseKey="full" header={entranceHeader("Two-Faced")}>
       <section className="entrance">
         <h1>This game is full</h1>
-        <div className="panel">Two guests have already taken their seats and the Gallery is full. Ask the Host for a new Invitation code.</div>
+        <div className="panel">Two guests are playing and the Gallery is full. Ask the Host for a new Invitation code.</div>
       </section>
       <DockSlot><button className="primary" onClick={back}>Back</button></DockSlot>
+    </Shell>
+  );
+}
+
+/** Someone who asked to play once both seats were taken or the doors had closed: Watch is the only choice. */
+export function WatchOnly({ watch, back }: { watch: () => void; back: () => void }) {
+  return (
+    <Shell phaseKey="watch-only" header={entranceHeader("Two-Faced")}>
+      <section className="entrance">
+        <h1>Both seats are taken</h1>
+        <div className="panel">Two guests already have their seats, but you can still watch from the Gallery.</div>
+      </section>
+      <DockSlot>
+        <button className="primary" onClick={watch}>Watch from the Gallery</button>
+        <button className="secondary" onClick={back}>Back</button>
+      </DockSlot>
     </Shell>
   );
 }

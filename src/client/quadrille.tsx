@@ -173,7 +173,9 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
 
   const last = view.last;
   const figureName = (id: string) => view.figures.find((f) => f.id === id)?.name;
-  const who = (g: string) => (g === you ? "You" : name(g));
+  // Who the words speak to: you, or no one when the screen is watched (an onlooker, the Prelude), so every guest is named.
+  const me = demo ? null : you;
+  const who = (g: string) => (g === me ? "You" : name(g));
   const why: Record<string, string> = {
     "took-crown": "the Crown was taken",
     "reached-throne": "the Crown reached the Throne",
@@ -182,9 +184,9 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
   };
   const roundEnd = view.won ? (view.won.winner === null ? "The round ended level at the cap: it is played again and doesn't count." : `${who(view.won.winner)} won the round: ${why[view.won.why]}.`) : null;
   const banner =
-    view.penalty ? `${who(view.penalty)} ran out of time: ${view.mover === you ? "you move" : `${name(view.mover!)} moves`} one of ${view.penalty === you ? "your" : `${name(view.penalty)}'s`} pieces with ${view.penalty === you ? "your" : "their"} ${figureName(view.routines[view.penalty]!.find((x) => x.status === "next")?.figure ?? "") ?? "Figure"}.`
+    view.penalty ? `${who(view.penalty)} ran out of time: ${view.mover === me ? "you move" : `${name(view.mover!)} moves`} one of ${view.penalty === me ? "your" : `${name(view.penalty)}'s`} pieces with ${view.penalty === me ? "your" : "their"} ${figureName(view.routines[view.penalty]!.find((x) => x.status === "next")?.figure ?? "") ?? "Figure"}.`
     : last?.timeout ? `${who(last.guest)} ran out of time${last.timeout === "random" ? " twice, so a random legal move was played" : ", so the other guest made the move"}.`
-    : last?.skipped ? `${last.guest === you ? "You have" : `${name(last.guest)} has`} no legal square for ${figureName(last.figure)}: the turn is skipped and the Figure spent.` : null;
+    : last?.skipped ? `${last.guest === me ? "You have" : `${name(last.guest)} has`} no legal square for ${figureName(last.figure)}: the turn is skipped and the Figure spent.` : null;
   const ms = view.deadline === null ? null : view.deadline - now;
   const mover = view.penalty ?? you;
   const fig = mine ? figureName(view.routines[mover]!.find((x) => x.status === "next")?.figure ?? "") : null;
@@ -218,7 +220,7 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
           {isPending && moving ? (
             <PieceMark kind={moving.kind} mine={moving.owner === you} className="sel" data-pid={moving.id} />
           ) : p && (
-            <PieceMark kind={p.kind} mine={p.owner === you} data-pid={moving?.id === p.id ? undefined : p.id} aria-label={`${p.owner === you ? "your" : "their"} ${p.kind}`}
+            <PieceMark kind={p.kind} mine={p.owner === you} data-pid={moving?.id === p.id ? undefined : p.id} aria-label={`${p.owner === me ? "your" : me === null ? `${name(p.owner)}'s` : "their"} ${p.kind}`}
               className={`${selected === p.id ? "sel" : ""}${moving?.id === p.id ? " ghosted" : ""}${canMove ? " movable" : ""}${canMove && !selected ? " pulse" : ""}`}
               onPointerDown={down(p)} onPointerMove={(e) => ghost && setGhost({ x: e.clientX, y: e.clientY })} onPointerUp={up} onPointerCancel={() => setGhost(null)} onClick={() => tap(p)} />
           )}
@@ -229,7 +231,7 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
   const tookLine = (g: string) => (view.taken[g]!.length ? ` · took ${view.taken[g]!.map((k) => TAKEN[k]).join(" ")}` : "");
   // Round 1 opens with the coin toss; later rounds alternate who goes first.
   const opening = view.step === "routine"
-    ? `${view.round === 1 && !view.won ? "The coin says: " : "You take turns going first: "}${view.first === you ? "you go first" : `${name(view.first)} goes first`}.`
+    ? `${view.round === 1 && !view.won ? "The coin says: " : me === null ? "The guests take turns going first: " : "You take turns going first: "}${view.first === me ? "you go first" : `${name(view.first)} goes first`}.`
     : null;
   // The coin toss, the banners and the move prompt are one status line.
   const line = [opening, view.step === "routine" ? roundEnd : null, banner, demo ? null : status].filter((x): x is NonNullable<typeof x> => x !== null && x !== "");
@@ -269,7 +271,7 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
       ) : (
         <FigureRow slots={view.routines[you]!} figures={view.figures} />
       )}
-      {label(you, editing ? `${view.step === "routine" ? "Set your Routine" : "Re-order your Routine"}: drag a Figure to a new slot${view.step === "routine" && view.first !== you ? " · slot 5 sits out" : ""}` : `${demo ? `${name(you)}'s` : "Your"} Routine${view.routines[you]!.some((x) => x.status === "out") ? " · slot 5 sits out" : ""}`)}
+      {label(you, editing ? `${demo ? `${name(you)} is ${view.step === "routine" ? "setting" : "re-ordering"} their Routine` : `${view.step === "routine" ? "Set your Routine" : "Re-order your Routine"}: drag a Figure to a new slot`}${view.step === "routine" && view.first !== you ? " · slot 5 sits out" : ""}` : `${demo ? `${name(you)}'s` : "Your"} Routine${view.routines[you]!.some((x) => x.status === "out") ? " · slot 5 sits out" : ""}`)}
       {ghost && piece && <div className="quad-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true"><PieceMark kind={piece.kind} mine={piece.owner === you} /></div>}
     </section>
   );

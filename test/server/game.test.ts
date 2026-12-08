@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { abortAllDurableObjects, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { createGame } from "../../src/server/create";
+import { CLOSE_WATCH_ONLY } from "../../src/shared/types";
 import { Client, createGameOverHttp, endedGame, startedGame } from "./helpers";
 
 describe("creating a game", () => {
@@ -55,16 +56,16 @@ describe("the Foyer over WebSockets", () => {
     expect(late.lastView()).toBeUndefined();
   });
 
-  it("tells a third guest the game is full, and closes their socket", async () => {
+  it("tells a third guest no seat is free, and closes their socket so they can watch instead", async () => {
     const grant = await createGameOverHttp("Ana");
     const host = await Client.connect(grant.code, grant.token);
     await (await Client.connect(grant.code)).join(grant.code, "Bo");
     await host.until(() => (host.lastView()?.guests.length ?? 0) === 2);
     const third = await Client.connect(grant.code);
     third.send({ type: "join", name: "Cy" });
-    await third.until(() => third.errors().includes("this game is full"));
+    await third.until(() => third.errors().includes("no seat is free"));
     await third.until(() => third.closed !== null);
-    expect(third.closed!.code).toBe(4004);
+    expect(third.closed!.code).toBe(CLOSE_WATCH_ONLY);
     expect(third.lastView()).toBeUndefined();
     expect(host.lastView()!.guests).toHaveLength(2);
   });
