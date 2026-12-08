@@ -11,10 +11,6 @@ const ANCHOR = "#4a4a58";
 /** Anchor colours: X dark, Y light, as the prototype draws them. */
 const ANCHORS: Record<string, string> = { X: "#4a4a58", Y: "#cfcac0" };
 const ink = (k: string) => (LIGHT.has(k) || k === "Y" ? "#12121a" : "#fff");
-const clockText = (ms: number) => {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
 
 const ROUND_END: Record<NonNullable<WeaveView["lastRound"]>["why"], string> = {
   proved: "the Knot was unravelled",
@@ -160,7 +156,6 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
         ))}
         <div className="weave-mid">
           <div className="weave-phase">{phase}</div>
-          {ms !== null && <div className={`weave-clock${ms < 30_000 ? " low" : ""}`} role="timer">{clockText(ms)}</div>}
         </div>
       </div>
 

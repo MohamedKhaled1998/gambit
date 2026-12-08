@@ -5,6 +5,7 @@ import { claimRejoinLink, connect, forgetSeat, loadSeat, saveSeat } from "./conn
 import { Game } from "./screens";
 import { Foyer, Full, Home } from "./entrance";
 import { unlockOnFirstTap } from "./audio";
+import { Loading } from "./shell";
 
 function App() {
   const [seat, setSeat] = useState(() => { claimRejoinLink(); return loadSeat(); });
@@ -53,7 +54,7 @@ function App() {
   if (!seat && !view) {
     return <Home name={name} setName={setName} code={code} setCode={setCode} error={error} host={create} join={() => { setError(null); setPendingJoin({ code, name }); }} />;
   }
-  if (!view) return <main className="entrance"><p className="kicker">Two-Faced</p><p>Taking your seat…</p>{error && <p className="error">{error}</p>}</main>;
+  if (!view) return <><Loading />{error && <p className="error loading-error">{error}</p>}</>;
 
   if (view.phase !== "foyer") return <Game view={view} offset={offset} code={seat?.code ?? ""} links={links} act={(a) => link.current?.act(a)} error={error} />;
   return <Foyer view={view} code={seat?.code ?? ""} act={(a) => link.current?.act(a)} error={error} />;

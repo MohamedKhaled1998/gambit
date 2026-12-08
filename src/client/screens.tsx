@@ -8,6 +8,7 @@ import { useSound } from "./audio";
 import { WeaveScreen } from "./weave";
 import { FigurePatterns, QuadrilleScreen } from "./quadrille";
 import { FIGURES } from "../content/quadrille";
+import { DockSlot, Shell, ShellHeader, Sheet } from "./shell";
 
 type Act = (action: ClientAction) => void;
 
@@ -30,8 +31,8 @@ export function Name({ guest }: { guest: PublicGuest }) {
 export function Party({ view, code, links, act }: { view: GuestView; code: string; links: Record<string, string>; act: Act }) {
   const host = view.you === view.host;
   return (
-    <details className="party">
-      <summary>The guests</summary>
+    <section className="party" aria-label="The guests">
+      <h3 className="sheet-title">The guests</h3>
       <ul>
         {view.guests.map((g) => (
           <li key={g.id}>
@@ -43,8 +44,7 @@ export function Party({ view, code, links, act }: { view: GuestView; code: strin
           </li>
         ))}
       </ul>
-      <p><InPersonSwitch view={view} act={act} /></p>
-    </details>
+    </section>
   );
 }
 
@@ -61,14 +61,8 @@ export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
 /** The Cipher's guests: you on the left, your opponent on the right. Outside a game (the Prelude), Ana and Ben. */
 type Pair = { me: PublicGuest; them: PublicGuest };
 
-const clockText = (deadline: number | null, now: number) => {
-  const left = deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000));
-  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-};
-
-/** The match header: both masks with their series pips, the phase and the clock between them. */
-function CipherHead({ pair, wins, phase, deadline, now }: { pair: Pair; wins: Record<string, number>; phase: string; deadline: number | null; now: number }) {
-  const low = deadline !== null && deadline - now < 30_000;
+/** The match header: both masks with their series pips. The phase and the clock are the shell's. */
+function CipherHead({ pair, wins }: { pair: Pair; wins: Record<string, number> }) {
   return (
     <div className="weave-head cipher-head">
       {[pair.me, pair.them].map((g, i) => (
@@ -82,10 +76,6 @@ function CipherHead({ pair, wins, phase, deadline, now }: { pair: Pair; wins: Re
           </div>
         </div>
       ))}
-      <div className="weave-mid">
-        <div className="weave-phase">{phase}</div>
-        {deadline !== null && <div className={`weave-clock${low ? " low" : ""}`} role="timer">{clockText(deadline, now)}</div>}
-      </div>
     </div>
   );
 }
@@ -131,7 +121,7 @@ function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: nu
   const check = checkSecret(tiles);
   return (
     <>
-      <CipherHead pair={pair} wins={wins} phase="Build your secret" deadline={view.deadline} now={now} />
+      <CipherHead pair={pair} wins={wins} />
       <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>
       <div className="panel">
         <div className="panel-label"><MaskIcon mask={pair.them.mask} size={24} /> {pair.them.name}'s secret · {view.ready > (sealed ? 1 : 0) ? "sealed" : "building…"}</div>
@@ -214,7 +204,7 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
     <>
       {view.step === "turns" && (
         <>
-          <CipherHead pair={pair} wins={wins} phase={`Match ${matchNo} · Turn ${view.turns.length + 1}`} deadline={view.deadline} now={now} />
+          <CipherHead pair={pair} wins={wins} />
           <p className="ready"><b>{view.ready} of 2</b> guessed</p>
         </>
       )}
@@ -263,17 +253,12 @@ function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: 
 
 /** The Prelude, then think time: a full-screen card, with both phones reading the same beat off the game's clock. */
 function IntroPhase({ intro, now, act, name, matchNo }: { intro: IntroView; now: number; act: Act; name: string; matchNo: number }) {
-  const left = Math.max(0, Math.ceil((intro.deadline - now) / 1000));
   const p = intro.prelude;
   const beat = p ? preludeBeatAt(p.beats, now - p.startedAt) : null;
   const current = p && beat !== null ? p.beats[beat]! : null;
   const prelude = intro.step === "prelude";
   return (
     <section className={`intro${prelude ? " prelude" : ""}`}>
-      <div className="intro-top">
-        <span className="weave-phase">{prelude ? "Prelude" : "Think time"}</span>
-        <span className="weave-clock">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
-      </div>
       {p && <div className="stepbar" aria-hidden="true">{p.beats.map((_, i) => <span key={i} className={beat !== null && i <= beat ? "on" : ""} />)}</div>}
       {(!current || current.scene === "title" || !prelude) && (
         <div className="intro-title">
@@ -287,41 +272,59 @@ function IntroPhase({ intro, now, act, name, matchNo }: { intro: IntroView; now:
           <p className="prelude-caption" role="status">{current.caption}</p>
         </div>
       )}
-      <div className="intro-actions">
+      <DockSlot>
         {prelude ? (
-          <button disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude</button>
+          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude · {intro.ready} of 2</button>
         ) : (
           <>
-            <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready</button>
-            <button onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
+            <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of 2</button>
+            <button className="quiet" onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
           </>
         )}
-        <span className="ready"><b>{intro.ready} of 2</b> {prelude ? "skipped" : "ready"}</span>
-      </div>
+      </DockSlot>
     </section>
   );
 }
 
-/** The rules button, there all match: opens the Rules card. */
-function RulesButton({ card, matchId }: { card: string; matchId: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <p><button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close the rules" : "Rules"}</button></p>
-      {open && <section className="rules-card" aria-label="Rules card">{card.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}{matchId === "the-quadrille" && <FigurePatterns figures={FIGURES} />}</section>}
-    </>
-  );
+/** The Rules card, as a panel of its own that scrolls inside itself. */
+function RulesCard({ card, matchId }: { card: string; matchId: string }) {
+  return <section className="rules-card" aria-label="Rules card">{card.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}{matchId === "the-quadrille" && <FigurePatterns figures={FIGURES} />}</section>;
 }
 
 /** Leaving forfeits the series, so it asks first. */
 function LeaveButton({ act }: { act: Act }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <p><button onClick={() => setAsking(true)}>Leave</button></p>;
+  if (!asking) return <button className="destructive" onClick={() => setAsking(true)}>Leave</button>;
   return (
-    <p role="alertdialog">
-      Leave and forfeit the series? Your opponent wins at once.{" "}
-      <button onClick={() => act({ type: "leave" })}>Yes, leave</button> <button onClick={() => setAsking(false)}>Stay</button>
-    </p>
+    <div role="alertdialog" aria-label="Leave the series">
+      <p>Leave and forfeit the series? Your opponent wins at once.</p>
+      <div className="row">
+        <button className="destructive" onClick={() => act({ type: "leave" })}>Yes, leave</button>
+        <button className="secondary" onClick={() => setAsking(false)}>Stay</button>
+      </div>
+    </div>
+  );
+}
+
+/** The one menu sheet: the Rules card, the in-person switch, the guests and Leave. */
+function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
+  const [rules, setRules] = useState(false);
+  const rulesCard = view.phase === "match" ? view.match : null;
+  const inSeries = view.phase !== "ended";
+  return (
+    <Sheet label="Menu" onClose={onClose}>
+      {rulesCard && (
+        <>
+          <button className="secondary" aria-expanded={rules} onClick={() => setRules(!rules)}>{rules ? "Hide the rules" : "Rules"}</button>
+          {rules && <RulesCard card={rulesCard.rulesCard} matchId={rulesCard.matchId} />}
+        </>
+      )}
+      <InPersonSwitch view={view} act={act} />
+      <Party view={view} code={code} links={links} act={act} />
+      {inSeries
+        ? <LeaveButton act={act} />
+        : <button className="destructive" onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>}
+    </Sheet>
   );
 }
 
@@ -380,11 +383,11 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
           <span className="small">{r.winner === view.you ? "You won" : `${name(r.winner)} won`}</span>
         </div>
       ))}
-      <div className="row center end-actions">
-        {series && <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"}</button>}
-        <button onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>
-      </div>
-      {series && <p className="ready"><b>{series.rematchReady} of 2</b> want a rematch</p>}
+      {series && (
+        <DockSlot>
+          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of 2</button>
+        </DockSlot>
+      )}
     </section>
   );
 }
@@ -395,7 +398,7 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
   const last = results[results.length - 1];
   return (
     <section className="break fade-in">
-      <CipherHead pair={pairOf(view)} wins={view.series?.wins ?? {}} phase="Break" deadline={view.deadline} now={now} />
+      <CipherHead pair={pairOf(view)} wins={view.series?.wins ?? {}} />
       <Unmasking view={view} match={view.match} now={now} act={act} />
       <div className="center break-body">
         <p className="kicker">The series so far</p>
@@ -403,8 +406,10 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
         {last && <p className="small muted">Match {results.length}, {last.name}, went to {last.winner === view.you ? "you" : nameOf(view, last.winner)}.</p>}
         <p>Next: match {matchNoOf(view)}, <b className="serif break-next">{view.next.name}</b></p>
         <p className="muted small break-summary">{view.next.rulesSummary}</p>
-        <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of 2</button>
         <p className="small muted">The break carries on by itself.</p>
+        <DockSlot>
+          <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of 2</button>
+        </DockSlot>
       </div>
     </section>
   );
@@ -430,39 +435,48 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
     : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} matchNo={matchNoOf(view)} />;
 }
 
-/** The screens once the Host has started: the match, then the end screen. */
-export function Game({ view, offset, act, error, code, links }: { view: Exclude<GuestView, { phase: "foyer" }>; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
+/** The header's phase label and the clock it runs, for the screen being shown. */
+function headerFor(view: InGame): { phase: string; deadline: number | null } {
+  if (view.phase === "break") return { phase: "Break", deadline: view.deadline };
+  if (view.phase === "ended") return { phase: "The series", deadline: null };
+  const m = view.match;
+  if (m.intro) return { phase: m.intro.step === "prelude" ? "Prelude" : "Think time", deadline: m.intro.deadline };
+  const v = m.view!;
+  if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline };
+  if (v.type === "weave") return { phase: m.name, deadline: v.deadline };
+  return { phase: v.step === "secret" ? "Build your secret" : `Match ${matchNoOf(view)} · Turn ${v.turns.length + 1}`, deadline: v.deadline };
+}
+
+/** The key that changes when the screen does, so the phases cross-fade under the header. */
+function phaseKeyOf(view: InGame): string {
+  if (view.phase !== "match") return view.phase;
+  return view.match.intro ? `intro-${view.match.intro.step}-${matchNoOf(view)}` : `play-${matchNoOf(view)}`;
+}
+
+/** The screens once the Host has started: the match, then the end screen, all in one shell. */
+export function Game({ view, offset, act, error, code, links }: { view: InGame; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
   const now = useServerNow(offset);
   const notice = useSound(view, now);
+  const [menu, setMenu] = useState(false);
+  const head = headerFor(view);
   return (
-    <div className="stage">
-      <main className="stage-main">
+    <>
+      <Shell phaseKey={phaseKeyOf(view)}
+        header={<ShellHeader phase={head.phase} deadline={head.deadline} now={now} score={view.series ? seriesScore(view) : null} onMenu={() => setMenu(true)} />}>
         <Caption narrator={view.narrator} now={now} />
         {notice && <p className="notice" role="status">{notice}</p>}
         {view.phase === "match" ? (
-          <>
-            {view.match.intro ? (
-              <IntroPhase intro={view.match.intro} now={now} act={act} name={view.match.name} matchNo={matchNoOf(view)} />
-            ) : (
-              <>
-                {/* Every match draws its own header, with the masks, score and clock. */}
-                <MatchScreen view={view} now={now} act={act} />
-              </>
-            )}
-            <RulesButton card={view.match.rulesCard} matchId={view.match.matchId} />
-            <LeaveButton act={act} />
-          </>
+          view.match.intro
+            ? <IntroPhase intro={view.match.intro} now={now} act={act} name={view.match.name} matchNo={matchNoOf(view)} />
+            : <MatchScreen view={view} now={now} act={act} />
         ) : view.phase === "break" ? (
-          <>
-            <BreakScreen view={view} now={now} act={act} />
-            <LeaveButton act={act} />
-          </>
+          <BreakScreen view={view} now={now} act={act} />
         ) : (
           <EndScreen view={view} now={now} act={act} />
         )}
-        <Party view={view} code={code} links={links} act={act} />
         {error && <p className="error">{error}</p>}
-      </main>
-    </div>
+      </Shell>
+      {menu && <MenuSheet view={view} code={code} links={links} act={act} onClose={() => setMenu(false)} />}
+    </>
   );
 }

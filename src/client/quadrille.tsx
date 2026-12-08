@@ -4,10 +4,6 @@ import { MaskIcon } from "./mask";
 
 type Act = (action: ClientAction) => void;
 
-const clockText = (ms: number) => {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
 
 /** A Figure's pattern on a 5×5 grid around its piece, so a card never relies on its name alone. */
 function Pattern({ figure }: { figure: QuadrilleFigure }) {
@@ -296,7 +292,6 @@ function QuadHeader({ view, you, foe, guests, ms, demo }: { view: QuadrilleView;
       })}
       <div className="weave-mid">
         <div className="weave-phase">Round {view.round} · {phase}</div>
-        {ms !== null && <div className={`weave-clock${ms < 30_000 ? " low" : ""}`} role="timer">{clockText(ms)}</div>}
         <div className="weave-phase dim">Cycle {Math.min(view.cycle, view.cycleCap)} of {view.cycleCap}</div>
       </div>
     </div>
