@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type PublicGuest } from "../shared/types";
+import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
 import { forgetSeat, rejoinLink } from "./connection";
@@ -325,19 +325,28 @@ function LeaveButton({ act }: { act: Act }) {
   );
 }
 
-/** The last match as it finished, folded away until a guest opens it to look it over. */
-function LastMatch({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
-  const m = view.match;
-  if (!m) return null;
-  const v = m.view;
-  const result = "tie" in m.result ? "A tie" : m.result.winner === view.you ? "You won it" : `${nameOf(view, m.result.winner)} won it`;
+type InGame = Exclude<GuestView, { phase: "foyer" }>;
+
+/** What the finished match was, in a line: "You cracked Ben's secret". */
+function unmaskingHeadline(view: InGame, m: FinishedMatchView): string {
+  const { them } = pairOf(view);
+  const tie = "tie" in m.result;
+  const won = !tie && "winner" in m.result && m.result.winner === view.you;
+  if (m.view.type === "cipher") return tie ? "You cracked each other's secrets" : won ? `You cracked ${them.name}'s secret` : `${them.name} cracked your secret`;
+  return tie ? `${m.name} ended in a tie` : won ? `You won ${m.name}` : `${them.name} won ${m.name}`;
+}
+
+/** The unmasking: the finished match as it ended, secrets and all, under a line saying how it went. */
+function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMatchView; now: number; act: Act }) {
+  const v = match.view;
   return (
-    <details className="panel last-match">
-      <summary><b className="serif">The last match · {m.name}</b> <span className="small muted">· {result}</span></summary>
+    <section className="panel unmasking fade-in" aria-label="The unmasking">
+      <p className="kicker">The unmasking · {match.name}</p>
+      <h2 className="serif">{unmaskingHeadline(view, match)}</h2>
       {v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={view.you} now={now} act={act} />
-        : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={matchNoOf(view)} />}
-    </details>
+        : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
+    </section>
   );
 }
 
@@ -359,6 +368,7 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
     : "The series";
   return (
     <section className="series-end fade-in">
+      {view.match && <Unmasking view={view} match={view.match} now={now} act={act} />}
       <div className="center">
         <p className="kicker">{kicker}</p>
         <h1>{!series?.winner ? "The game is over" : series.winner === view.you ? "You win the series" : `${name(series.winner)} wins the series`}</h1>
@@ -375,25 +385,26 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
         <button onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>
       </div>
       {series && <p className="ready"><b>{series.rematchReady} of 2</b> want a rematch</p>}
-      <LastMatch view={view} now={now} act={act} />
     </section>
   );
 }
 
 /** The break: the series so far, in large type, and the next match. */
-function BreakScreen({ view, now }: { view: Extract<GuestView, { phase: "break" }>; now: number }) {
+function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "break" }>; now: number; act: Act }) {
   const results = view.series?.results ?? [];
   const last = results[results.length - 1];
   return (
     <section className="break fade-in">
       <CipherHead pair={pairOf(view)} wins={view.series?.wins ?? {}} phase="Break" deadline={view.deadline} now={now} />
+      <Unmasking view={view} match={view.match} now={now} act={act} />
       <div className="center break-body">
         <p className="kicker">The series so far</p>
         <h1 className="break-score">{seriesScore(view)}</h1>
         {last && <p className="small muted">Match {results.length}, {last.name}, went to {last.winner === view.you ? "you" : nameOf(view, last.winner)}.</p>}
         <p>Next: match {matchNoOf(view)}, <b className="serif break-next">{view.next.name}</b></p>
         <p className="muted small break-summary">{view.next.rulesSummary}</p>
-        <p className="small muted">Catch your breath.</p>
+        <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of 2</button>
+        <p className="small muted">The break carries on by itself.</p>
       </div>
     </section>
   );
@@ -443,7 +454,7 @@ export function Game({ view, offset, act, error, code, links }: { view: Exclude<
           </>
         ) : view.phase === "break" ? (
           <>
-            <BreakScreen view={view} now={now} />
+            <BreakScreen view={view} now={now} act={act} />
             <LeaveButton act={act} />
           </>
         ) : (

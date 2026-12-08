@@ -201,3 +201,5 @@ h1.break-score { font-size: 4rem; margin: .1rem 0 .4rem; }
 .quad-sq.took::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: #e46a5e; opacity: 0; animation: took-flash .9s var(--ease) .3s; }
 @keyframes took-flash { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .quad-sq.took::after { animation: none; } }
+.unmasking h2 { margin: .1rem 0 .6rem; }
+.unmasking .kicker { margin: 0; }
