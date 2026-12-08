@@ -1,24 +1,35 @@
 # Two-Faced: game design document
 
-Two-Faced is a one-on-one game, set at a masquerade. Two guests join a Foyer and play a **series**: the best of three **matches**, with a 30-second **break** between them. Each match is taught by a narrated Prelude the first time it is played in a series, then given think time.
+Two-Faced is a one-on-one game, set at a masquerade. Two guests join a Foyer and play a **series**: the best of three **matches**, or a single match, as the Host chooses, with a 30-second **break** between matches that opens on the **unmasking** of the one just played. **Onlookers** can join to watch, before the start or during the series. Each match is taught by a narrated Prelude the first time it is played in a series, then given think time.
 
 The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md); match specs are in [`match-library.md`](match-library.md); the server choice is [ADR 0001](../adr/0001-durable-objects-over-colyseus.md). "Gambit" is the repo codename only.
 
 ## At a glance
 
-- **Guests:** exactly two. English only.
+- **Guests:** exactly two, plus up to 20 onlookers. English only.
+- **Devices:** phones (portrait) and iPads (portrait and landscape). Larger screens work but aren't designed for.
 - **Joining:** a web link, a five-letter Invitation code and a display name. No install, no account.
-- **Winning:** win the series, by winning two matches before your opponent does.
+- **Winning:** win the series: two matches before your opponent in a best of three, or the one match in a single match.
 - **Mood:** a masquerade, playful and wry. Nothing is taken from any TV show; every match's name, Prelude script and look are our own.
 - **Library:** more matches can be added later, each with its own Prelude, Rules card and think time. This document holds the rules of the series; each match's rules are in [`match-library.md`](match-library.md).
 
 ## Joining, the Host and in-person play
 
-- **Foyer:** the Host creates a game from the web link and gets an **Invitation code** (5 letters, no look-alikes). A guest joins by opening the link and typing the code and a display name, and is given a mask. A third guest who tries to join is told the game is full.
-- **Start:** the Host's start button is enabled only when exactly two guests are in the Foyer. Starting closes the doors.
-- **Host:** the guest who created the game. Powers: remove a guest from the Foyer before the start, start, show a re-join link, end the game early. Nothing touches play. Ending early shows the end screen with no series winner.
-- **In person:** each guest has a switch in the Foyer, "I'm with the Host in person". With it on, that guest's phone plays no music and no narration and plays cues at about 40%, and shows captions; the Host's phone is the speaker.
-- **Masks:** guests are their masks on every screen.
+- **Foyer:** the Host creates a game from the web link and gets an **Invitation code** (5 letters, no look-alikes). Anyone joins by opening the link and typing the code and a display name, choosing **Play** or **Watch**, and is given a mask. Once both seats are taken, or the doors have closed, Watch is the only choice; once 20 onlookers are in, the game is full.
+- **Series length and allowed matches:** in the Foyer the Host chooses **Best of three** (the default) or **Single match**, and ticks the allowed matches from the library (all by default, at least one). Both guests and the Gallery see the choice as it changes.
+- **Start:** the Host's start button is enabled only when exactly two guests are in the Foyer; onlookers don't count. Starting closes the doors to guests; onlookers can still come in.
+- **Host:** the guest who created the game. Powers: choose the series length and allowed matches, remove a guest from the Foyer before the start, start, show a re-join link, pick the match for One more, end the game early. Nothing touches play, and the Host has no power over onlookers. Ending early shows the end screen with no series winner.
+- **In person:** each guest and onlooker has a switch, "I'm with the Host in person", in the Foyer and in the menu. It starts off for guests and on for onlookers. With it on, that guest's phone plays no music and no narration and plays cues at about 40%, and shows captions; the Host's phone is the speaker.
+- **Masks:** guests and onlookers are their masks on every screen.
+
+### Onlookers
+
+- **What they see:** only what both guests can see: the public view of the match, never a secret, a pending guess, pending Threads or a Routine before its reveal. They see everything at the unmasking.
+- **What they do:** nothing that touches play. They see the Prelude and think time but can't skip them and don't count in any ready counter. They can't tap Rematch or One more.
+- **Seats:** in the Foyer only, an onlooker can take a free seat (switching to Play) and a guest can switch to Watch. Once the doors close, seats are fixed.
+- **The Gallery:** the onlookers' masks show in the Foyer and, as a small strip, in the guests' menu; never in the play area.
+- **Reconnecting:** an onlooker gets a token like a guest's seat token; reopening the link returns them to the Gallery.
+- **Staying:** onlookers stay through Rematch and One more.
 
 ## Seats and reconnecting
 
@@ -29,18 +40,21 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 ## The series
 
 - **Best of three.** The first guest to win two matches wins the series.
-- **Drawing matches.** Each match is drawn at random from the library, without repeating a match until every match has been played in the series.
-- **Ties.** A match that ends in a tie is replayed with fresh setup, and doesn't count toward the best of three. A replay skips the Prelude and uses the later-play think time.
-- **Break.** Between matches, a 30-second break shows the series score and the next match.
-- **End screen.** It names the series winner and shows each match's result. Two buttons: **Rematch** and **Leave**.
-  - **Rematch** starts a new series with the same opponent once both guests have tapped it.
+- **Single match.** A series of one match; its winner wins the series.
+- **Drawing matches.** Each match is drawn at random from the allowed matches, without repeating a match until every allowed match has been played in the series. With one allowed match, every match is that one: its Prelude plays only the first time, and later plays get the later-play think time.
+- **Ties.** A match that ends in a tie is replayed with fresh setup, and doesn't count toward the best of three. A replay skips the Prelude and uses the later-play think time. This holds for a single match too.
+- **Unmasking.** When a match ends, its final state is revealed to both guests and the Gallery: both Cipher secrets with the winning turn, the final Weave board, the winning Quadrille move and final position.
+- **Break.** After a match won mid-series, a 30-second break opens on the unmasking, then shows the series score and the next match. It ends early once both guests have tapped Ready.
+- **End screen.** It opens on the last match's unmasking, names the series winner and shows each match's result. Three buttons: **Rematch**, **One more** and **Leave**.
+  - **Rematch** starts a new series with the same opponent, series length and allowed matches once both guests have tapped it.
+  - **One more** lets the Host pick any one match from the library, matches not yet played in the series listed first; it starts as a single-match series once both guests have tapped it, and never changes the series that ended. Its own end screen offers the same three buttons.
   - **Leave** takes the guest out of the game.
 - **Leaving.** During a series, a guest can leave with a button behind a confirmation. Leaving forfeits the series: their opponent wins it at once, and the end screen shows it. Only the guest can leave; an absent guest never forfeits.
 - **Every match ends in a strict ranking:** a win for one guest, or a tie that is replayed.
 
 ### Ready counters
 
-Any phase that waits on both guests ends when both have acted, or at its deadline, whichever comes first. The phases are the Prelude skip, think time, a Cipher secret, a Cipher turn and the rematch. While waiting, a guest sees "1 of 2 ready". An action that waits on both is final once made.
+Any phase that waits on both guests ends when both have acted, or at its deadline, whichever comes first. The phases are the Prelude skip, think time, a Cipher secret, a Cipher turn, the break, the rematch and One more. Onlookers never count. While waiting, a guest sees "1 of 2 ready". An action that waits on both is final once made.
 
 ## Learning a match
 
@@ -68,8 +82,14 @@ Teach less, just before it applies, in full only once.
 - **Palette:** gold `#d6a823`, silver `#c3c9d6`, red `#c8352c`, sapphire `#2f60cc`, emerald `#1d9a6b`, onyx `#45454f`, one palette for everyone. Every pair, and each colour against the background, at least ΔE 20 under simulated protan, deutan and tritan vision.
 - **Colour-blind guests:** every match is playable without telling colours apart by hue alone. Each match gives colour a second cue.
 - **Surface:** warm paper grain over midnight ink, an antique-gold hairline frame and accent (`#c9a24a`), a candle glow from the timer's corner.
-- **Layout:** the Spotlight stage fills the screen, and guests are their masks everywhere.
-- **Motion:** slow and inky; things blur in and out rather than slide or pop.
+- **Layout:** one shell on every screen, researched in [`ui-research.md`](ui-research.md) and drawn in the [UI prototypes](https://claude.ai/artifact/7wHTjDKM1SF3da5gAUgZfa):
+  - a fixed header: the menu button, the phase and the running clock (the brightest thing on screen), and the series score;
+  - the rival above the stage and you below it; the stage holds the match;
+  - one primary button, full width and at least 52 px tall, docked above the home bar, carrying the ready counter;
+  - one menu sheet for the Rules card, the in-person switch, the Gallery and Leave (behind its confirmation);
+  - nothing scrolls during play: the screen is `100dvh` with the safe-area insets, down to 375×667, and the stage shrinks to fit; only the Rules card, the end screen's results and the Foyer's match list may scroll, inside their own panel;
+  - phones are portrait; an iPad in landscape puts the stage's two halves side by side (the Cipher's boards; a board and its tray or Routine).
+- **Motion:** slow and inky; things blur in and out rather than slide or pop. Phases cross-fade under a header that stays put. A short haptic tap (where the device supports it) on submitting, and on each reveal.
 
 ### Sound
 
@@ -84,9 +104,9 @@ See [ADR 0001](../adr/0001-durable-objects-over-colyseus.md).
 - **Client:** web-first React + TypeScript, built with Vite, served as Workers static assets. It draws views and sends actions.
 - **Server:** one Cloudflare Durable Object per game, through PartyServer, TypeScript end to end, with types shared with the client. Nothing kept in memory between wakes.
 - **Rules engine:** pure functions: `apply(state, action, now) → state | rejection`, `viewFor(state, guest) → view` and `nextDeadline(state)`. Randomness comes from a seed in the state, and timeouts are `tick` actions. The Durable Object is a thin shell: load, apply, save, send views, set the alarm. The same engine runs simulated guests for library checks, replays series and runs leak tests.
-- **Actions:** join, set name, set in-person switch, remove guest, start, skip Prelude, ready (think time), submit secret, submit guess, rematch, leave, end early and `tick`. Each names the acting guest, and the engine rejects anything that guest can't do right now, with a reason.
-- **Phase machine:** Foyer → for each match: [Prelude, on first play only] → think time (first-play or later-play length) → the match's own phases → break → … → end screen.
-- **Hidden information:** each guest receives only `viewFor(state, guest)`. Leak tests are property tests: changing only the opponent's private data never changes a guest's view.
+- **Actions:** join (to play or to watch), switch between play and watch (Foyer only), set name, set in-person switch, set series length, set allowed matches, remove guest, start, skip Prelude, ready (think time and break), submit secret, submit guess, rematch, pick One more, accept One more, leave, end early and `tick`. Each names the acting guest, and the engine rejects anything that guest can't do right now, with a reason.
+- **Phase machine:** Foyer → for each match: [Prelude, on first play only] → think time (first-play or later-play length) → the match's own phases → break (opening on the unmasking) → … → end screen (opening on the unmasking) → Rematch or One more → think time or Prelude….
+- **Hidden information:** each guest receives only `viewFor(state, guest)`, and each onlooker only the public view, which holds neither guest's private data before its reveal. Leak tests are property tests: changing only the opponent's private data never changes a guest's view, and changing either guest's private data never changes an onlooker's.
 - **Storage:** per-object SQLite. `game` holds the whole state as one JSON row with a `stateVersion`; `actions` is append-only, so every series can be replayed.
 - **Messages:** typed JSON envelopes. Client → server: `action`, with a client id so a resend isn't applied twice.
 - **Clock:** absolute deadlines in the state, one alarm on the earliest. An action counts only if it arrives before the deadline by server time.

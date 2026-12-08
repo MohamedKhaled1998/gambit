@@ -18,6 +18,8 @@ Every match in Two-Faced's one-on-one series. Terms follow `GLOSSARY.md`; the se
 - **Colour-blind guests.** A match never relies on hue alone.
 - **Library entry checks** (CI): Prelude script and worked example present, think time set, and one simulated two-guest run.
 - **Every match brings its own Prelude, Rules card and think time,** following The Cipher's template.
+- **Every match type draws its unmasking:** the final state shown to both guests and the Gallery when the match ends, opening the break or the end screen.
+- **Onlookers see the public view:** what both guests can see, never either guest's private data before its reveal.
 - **Originality.** Names, Prelude scripts and look are our own and don't copy any show's title, script or tile style.
 
 ## The Cipher
@@ -67,6 +69,8 @@ Each tile of a guess gets a clue against the secret:
 - Their own pending guess during a turn, and only whether their opponent has submitted, never what.
 - After each turn's reveal, both guesses with their clues against the secrets, turn by turn.
 - Their opponent's secret only when the match ends.
+
+**Unmasking:** both secrets, the winning guess and each guest's closest guess, with their clues.
 
 ### Win and tie
 
@@ -129,6 +133,8 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
 - The board, the round, both guests' round points and every confirmed Thread.
 - Who is choosing, or whose turn it is, and the clock.
 - Their own pending Threads, in their own client only; never the opponent's.
+
+**Unmasking:** the final board of the deciding round, who won each round and how (a timeout, a Knot held, an Unravelling). No solution is shown after a failed Unravelling.
 
 ### Think time
 
@@ -195,6 +201,8 @@ Routine 2 minutes; move 90 seconds; penalty move 30 seconds. A guest who runs ou
 - The board and every piece taken: public.
 - Each guest's next Figure and their used Figures (until they re-order): public. The rest of the order is hidden, and a Routine being set or re-ordered is private to its guest.
 - The selected piece and the lit squares are in the mover's own client only until a move is confirmed.
+
+**Unmasking:** the winning move, played again, and the final position of the deciding round, with why it ended (a Throne reached, a Crown taken, the cycle cap).
 
 ### Think time
 

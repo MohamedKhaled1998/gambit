@@ -1,6 +1,6 @@
 # Two-Faced
 
-A one-on-one party game set at a masquerade: two guests play a series, the best of three matches, on their phones from a web link.
+A one-on-one party game set at a masquerade: two guests play a series, the best of three matches or a single match, on their phones from a web link, while onlookers watch.
 
 "Gambit" is the repo's codename only; the game is Two-Faced.
 
@@ -11,44 +11,68 @@ Someone playing a game of Two-Faced; the word the game itself uses for its playe
 _Avoid_: Contestant, participant, opponent (as a role), player (in game text)
 
 **Host**:
-The guest who created the game; they run the game itself (starting it, removing a guest from the Foyer, helping a guest back to their seat) but get no say in play.
+The guest who created the game; they run the game itself (choosing the series length and the allowed matches, starting it, removing a guest from the Foyer, helping a guest back to their seat, picking One more) but get no say in play, and no power over onlookers.
 _Avoid_: Admin, owner, organiser, game master
 
 **In-person guest**:
-A guest who has switched on "I'm with the Host in person"; their phone plays no music or narration, plays cues quietly and shows captions, while the Host's phone is the speaker.
+A guest or onlooker who has switched on "I'm with the Host in person"; their phone plays no music or narration, plays cues quietly and shows captions, while the Host's phone is the speaker. Onlookers start with it on.
 _Avoid_: Same-room player, local player
 
+**Onlooker**:
+Someone who joined a game to watch it; they see only what both guests can see, and everything at the unmasking, and never act on play or count toward a ready counter. Up to 20 a game.
+_Avoid_: Spectator, viewer, audience, watcher (as a role)
+
+**Gallery**:
+The onlookers of a game, shown together as their masks: in the Foyer, and in the guests' menu.
+_Avoid_: Audience, crowd, stands
+
 **Mask**:
-The avatar a guest is given when they join; guests are their masks on every screen.
+The avatar a guest or onlooker is given when they join; everyone is their mask on every screen.
 _Avoid_: Avatar, icon, profile picture
 
 ## Joining
 
 **Foyer**:
-Where the two guests gather before a game starts, having joined with the Invitation code; starting the game closes its doors.
+Where the two guests gather before a game starts, having joined with the Invitation code, with any onlookers; starting the game closes its doors to guests, but onlookers can still come in.
 _Avoid_: Lobby, waiting room
 
 **Invitation code**:
-The short code a guest enters to join a game in its Foyer.
+The short code a guest or onlooker enters to join a game; a joiner picks Play or Watch, and only Watch once both seats are taken or the doors have closed.
 _Avoid_: Room code, game code, join code
 
 ## The series
 
 **Series**:
-A game of Two-Faced: the best of three matches between the same two guests; the first to win two matches wins the series.
+A game of Two-Faced between the same two guests, of the series length the Host chose: the best of three matches, where the first to win two wins the series, or a single match.
 _Avoid_: Game (for the whole contest), session, tournament, best-of
+
+**Series length**:
+The Host's choice in the Foyer: Best of three, or Single match.
+_Avoid_: Format, mode, best-of
+
+**Allowed matches**:
+The matches of the library the Host has ticked in the Foyer (all by default, at least one); the series draws only from these.
+_Avoid_: Playlist, selection, pool
 
 **Match**:
 One game in a series, of a match type with its settings (name, rules text, timings, think time); it ends in a win for one guest, or in a tie, which is replayed and not counted.
 _Avoid_: Game, challenge, minigame
 
+**Unmasking**:
+The reveal of a finished match's final state, such as both Cipher secrets and the winning turn, the final Weave board or the winning Quadrille move; it opens the break, and the end screen for the last match.
+_Avoid_: Reveal (a Cipher turn's reveal is something else), recap, summary
+
 **Break**:
-The 30 seconds between matches, showing the series score and the next match.
+The 30 seconds after a match won mid-series: it opens on the unmasking, then shows the series score and the next match, and ends early once both guests are ready.
 _Avoid_: Interval, intermission, lobby
 
 **Rematch**:
-A new series with the same opponent, started once both guests have tapped it on the end screen.
+A new series with the same opponent, series length and allowed matches, started once both guests have tapped it on the end screen.
 _Avoid_: Replay (a tied match is replayed; a series is not)
+
+**One more**:
+A single match the Host picks on the end screen (matches not yet played are listed first), started once both guests have tapped it; it is a new series of one match and never changes the one that ended.
+_Avoid_: Bonus match, extra game, decider
 
 **Leaving**:
 A guest forfeiting the series with the leave button, behind a confirmation; their opponent wins at once. Only the guest can do it: an absent guest keeps their seat and is never declared gone.
@@ -59,7 +83,7 @@ A kind of play with its own rules, such as the Cipher; every match is one match 
 _Avoid_: Game mode, mechanic
 
 **Match library**:
-Every match the series can draw from; one match is not drawn again until all have been played in the series.
+Every match there is; a series draws from its allowed matches, and one is not drawn again until all of them have been played in the series.
 _Avoid_: Catalogue, pool, playlist
 
 **Ranking**:
