@@ -1,4 +1,4 @@
-import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveView } from "../../shared/types";
+import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveUnmasking, type WeaveView } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
 import { checkPaths, checklistFor } from "./paths";
@@ -28,6 +28,8 @@ export interface WeaveState {
   unravel: { caller: GuestId; prover: GuestId; paths: WeavePaths } | null;
   /** How the previous round ended; never a solution. */
   lastRound: { winner: GuestId; why: WeaveRoundEnd } | null;
+  /** How every finished round ended, in order; kept for the unmasking. */
+  rounds: { round: number; winner: GuestId; why: WeaveRoundEnd }[];
   deadline: number | null;
   outcome: MatchResult | null;
 }
@@ -60,6 +62,7 @@ export const weave: WeaveType = {
       threads: [],
       unravel: null,
       lastRound: null,
+      rounds: [],
       deadline: null,
       outcome: null,
     };
@@ -119,6 +122,16 @@ export const weave: WeaveType = {
     };
   },
 
+  unmasking(state): WeaveUnmasking | null {
+    if (!state.outcome) return null;
+    return {
+      type: "weave",
+      board: { id: state.board.id, name: state.board.name, rows: [...state.board.rows] },
+      threads: state.threads.map((t) => ({ ...t })),
+      rounds: (state.rounds ?? []).map((r) => ({ ...r })),
+    };
+  },
+
   result: (state): MatchResult | null => state.outcome,
 };
 
@@ -153,6 +166,8 @@ function beginTurn(state: WeaveState, mover: GuestId, now: number): void {
 function endRound(state: WeaveState, loser: GuestId, why: WeaveRoundEnd, now: number): void {
   const winner = state.guests.find((g) => g !== loser)!;
   state.lastRound = { winner, why };
+  // A match saved before the history existed has no `rounds`.
+  (state.rounds ??= []).push({ round: state.round, winner, why });
   state.unravel = null;
   state.points[winner] = (state.points[winner] ?? 0) + 1;
   if (state.points[winner]! >= state.def.roundsToWin) {

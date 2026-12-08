@@ -1,4 +1,4 @@
-import type { GuestId, LegalMove, MatchResult, Piece, PieceKind, QuadrilleDef, QuadrilleFigure, QuadrilleView, RoutineSlot, Square } from "../../shared/types";
+import type { GuestId, LegalMove, MatchResult, Piece, PieceKind, QuadrilleDef, QuadrilleFigure, QuadrilleUnmasking, QuadrilleView, RoutineSlot, Square } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { drawInt, shuffle } from "../random";
 import { legalMoves } from "./moves";
@@ -190,6 +190,25 @@ export const quadrille: QuadrilleType = {
       penalty: state.penalty,
       last: state.last && { ...state.last },
       won: state.won && { ...state.won },
+    };
+  },
+
+  unmasking(state): QuadrilleUnmasking | null {
+    const won = state.won;
+    if (!state.outcome || !won || !won.winner || won.why === "level") return null;
+    const [a, b] = state.guests;
+    const last = state.last;
+    const decisive = won.why === "took-crown" || won.why === "reached-throne";
+    return {
+      type: "quadrille",
+      rows: state.def.rows,
+      columns: state.def.columns,
+      thrones: { [a]: throneOf(state.def, 0), [b]: throneOf(state.def, 1) },
+      pieces: state.pieces.map((p) => ({ ...p })),
+      taken: { [a]: [...state.taken[a]!], [b]: [...state.taken[b]!] },
+      winner: won.winner,
+      why: won.why,
+      move: decisive && last && last.piece && last.from && last.to ? { guest: last.guest, figure: last.figure, piece: last.piece, from: { ...last.from }, to: { ...last.to }, takes: last.takes } : null,
     };
   },
 

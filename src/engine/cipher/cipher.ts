@@ -1,4 +1,4 @@
-import type { CipherDef, CipherView, ClueRow, GuestId, MatchResult } from "../../shared/types";
+import type { CipherDef, CipherUnmasking, CipherView, ClueRow, GuestId, MatchResult, UnmaskedGuess } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { clues } from "./clues";
 import { checkSecret, drawSecret } from "./secret";
@@ -86,6 +86,30 @@ export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
       turns: state.turns.map((t) => ({ mine: row(t[guest]!, state.secrets[other]!), theirs: row(t[other]!, secret!) })),
       guess: turning && state.current[guest] ? [...state.current[guest]!] : null,
       opponentGuessed: turning && state.current[other] !== null,
+    };
+  },
+
+  unmasking(state): CipherUnmasking | null {
+    if (!state.outcome) return null;
+    const [a, b] = state.guests;
+    const secretOf = (g: GuestId) => state.secrets[g]!;
+    const against = (g: GuestId) => secretOf(state.guests.find((x) => x !== g)!);
+    const guesses = (g: GuestId): UnmaskedGuess[] =>
+      state.turns.flatMap((t, i) => (t[g]!.length ? [{ guest: g, turn: i + 1, row: { tiles: [...t[g]!], clues: clues(t[g]!, against(g)) } }] : []));
+    const count = (row: ClueRow, clue: string) => row.clues.filter((c) => c === clue).length;
+    const closest = (g: GuestId): UnmaskedGuess | null =>
+      guesses(g).reduce<UnmaskedGuess | null>((best, x) => {
+        if (!best) return x;
+        const better = count(x.row, "green") - count(best.row, "green") || count(x.row, "yellow") - count(best.row, "yellow");
+        return better > 0 ? x : best;
+      }, null);
+    const last = state.turns.length;
+    const winning = state.guests.flatMap((g) => guesses(g).filter((x) => x.turn === last && x.row.tiles.join("") === against(g).join("")));
+    return {
+      type: "cipher",
+      secrets: { [a]: [...secretOf(a)], [b]: [...secretOf(b)] },
+      winning,
+      closest: { [a]: closest(a), [b]: closest(b) },
     };
   },
 

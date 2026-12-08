@@ -590,6 +590,52 @@ export interface MatchSeen {
   view: CipherView | WeaveView | QuadrilleView | null;
 }
 
+/** A guess shown at the unmasking: the guest who made it, the turn (from 1) and the guess with its clues. */
+export interface UnmaskedGuess {
+  guest: GuestId;
+  turn: number;
+  row: ClueRow;
+}
+
+/** The Cipher's unmasking: both secrets, the winning guess(es) and each guest's closest guess, with clues. */
+export interface CipherUnmasking {
+  type: "cipher";
+  secrets: Record<GuestId, string[]>;
+  /** The guess that cracked the other's secret; both guests' when it ended in a tie. */
+  winning: UnmaskedGuess[];
+  /** Each guest's closest guess (most greens, then most yellows, then the earliest); null if they never guessed. */
+  closest: Record<GuestId, UnmaskedGuess | null>;
+}
+
+/** The Weave's unmasking: the deciding round's final board, and who won each round and how. Never a solution. */
+export interface WeaveUnmasking {
+  type: "weave";
+  board: WeaveBoard;
+  /** Every confirmed Thread of the deciding round. */
+  threads: Thread[];
+  /** Every round in order: who won it and how. */
+  rounds: { round: number; winner: GuestId; why: WeaveRoundEnd }[];
+}
+
+/** The Quadrille's unmasking: the winning move and the final position of the deciding round, with why it ended. */
+export interface QuadrilleUnmasking {
+  type: "quadrille";
+  rows: number;
+  columns: number;
+  thrones: Record<GuestId, Square>;
+  /** The final position. */
+  pieces: Piece[];
+  taken: Record<GuestId, PieceKind[]>;
+  winner: GuestId;
+  /** Why the deciding round ended: a Crown on the Throne, a Crown taken, or the cycle cap (more pieces, a nearer Crown). */
+  why: "reached-throne" | "took-crown" | "more-pieces" | "nearer-throne";
+  /** The winning move, for playing again; null when the cycle cap ended the round. */
+  move: { guest: GuestId; figure: string; piece: string; from: Square; to: Square; takes: PieceKind | null } | null;
+}
+
+/** What a match type draws when its match has ended. */
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking;
+
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
   name: string;

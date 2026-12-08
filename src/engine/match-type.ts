@@ -1,7 +1,7 @@
 import { cipher } from "./cipher/cipher";
 import { quadrille } from "./quadrille/quadrille";
 import { weave } from "./weave/weave";
-import type { GuestId, MatchDef, MatchResult, Rejection } from "../shared/types";
+import type { GuestId, MatchDef, MatchResult, Rejection, Unmasking } from "../shared/types";
 
 /**
  * What a match type is to the series: pure functions over the match's own state. A match ends in a win
@@ -18,6 +18,8 @@ export interface MatchType<Def extends MatchDef = MatchDef, State = unknown, Act
   nextDeadline(state: State): number | null;
   /** What `guest` may see: never the other guest's hidden data before its reveal. */
   viewFor(state: State, guest: GuestId): unknown;
+  /** The match's final state as both guests and the Gallery see it when it ends; built from the finished state alone, and null while the match is running. */
+  unmasking(state: State): Unmasking | null;
   /** Null while the match is running. */
   result(state: State): MatchResult | null;
 }

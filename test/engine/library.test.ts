@@ -12,13 +12,13 @@ const words = (t: string) => t.trim().split(/\s+/).length;
  * then the first guest guesses the other's secret (read from the state, as a lucky guest would) and the
  * second guesses wrong. A match with no turn limit can't end on the clock alone.
  */
-function runToResult(def: MatchDef, seed: number): MatchResult {
+function runToResult(def: MatchDef, seed: number): MatchResult & { unmasking: unknown } {
   const type = MATCH_TYPES[def.type] as unknown as import("../../src/engine/match-type").MatchType;
   const guests: [GuestId, GuestId] = ["g0", "g1"];
   let { state } = type.start(def, guests, seed, 0);
   for (let i = 0; i < 3000; i++) {
     const done = type.result(state);
-    if (done) return done;
+    if (done) return { ...done, unmasking: type.unmasking(state) };
     const at = type.nextDeadline(state);
     if (at === null) throw new Error(`${def.name} is waiting on no deadline and has no result`);
     state = type.tick(state, at);
@@ -62,6 +62,11 @@ describe("library entry checks", () => {
         expect(m.thinkSeconds.first).toBeGreaterThan(0);
         expect(m.thinkSeconds.later).toBeGreaterThan(0);
         expect(m.thinkSeconds.later).toBeLessThanOrEqual(m.thinkSeconds.first);
+      });
+
+      it("ends a simulated run with an unmasking view of its type", () => {
+        const { unmasking } = runToResult(m, 700);
+        expect(unmasking).toMatchObject({ type: m.type });
       });
 
       it("plays one simulated two-guest run to a win or a tie", () => {
