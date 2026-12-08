@@ -68,7 +68,7 @@ export class Client {
   }
 }
 
-/** Joins to watch and waits only for the seat: an onlooker is shown the Foyer, and nothing once play has begun. */
+/** Joins to watch and waits only for the seat; the views follow, and a test waits for the one it wants. */
 export async function watchGame(code: string, name: string): Promise<{ client: Client; guest: string; token: string }> {
   const client = await Client.connect(code);
   client.send({ type: "join", name, role: "watch" });

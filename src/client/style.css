@@ -344,3 +344,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .series-choice .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; }
 .series-choice .match-checklist { list-style: none; margin: 0; padding: 0; max-height: 9rem; overflow-y: auto; }
 .series-choice .match-checklist li { padding: 0.25rem 0; }
+
+/* Onlookers: the Gallery strip, the "watching" band, and a stage they can look at but not touch. */
+.watch-band { text-align: center; font: italic 500 .85rem/1 "Bodoni Moda", serif; letter-spacing: .08em; color: #c9a24a; border: 1px solid #c9a24a55; border-radius: 999px; padding: .35rem .8rem; margin: .25rem auto; width: fit-content; }
+.gallery { margin: .75rem 0; }
+.gallery-strip { display: flex; flex-wrap: wrap; gap: .5rem .75rem; list-style: none; padding: 0; margin: .25rem 0 0; }
+.gallery-strip li { display: flex; align-items: center; gap: .35rem; }
+.watched { pointer-events: none; }

@@ -1,6 +1,6 @@
 import { CODE_LENGTH, GUESTS_PER_GAME, MAX_NAME_LENGTH, type ClientAction, type GuestView } from "../shared/types";
 import { MaskIcon } from "./mask";
-import { InPersonSwitch } from "./screens";
+import { GalleryStrip, InPersonSwitch } from "./screens";
 import { useMusic } from "./audio";
 import { DockSlot, Shell, ShellHeader } from "./shell";
 import { useState } from "react";
@@ -118,6 +118,7 @@ export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { p
           ))}
         </div>
         <p className="muted small center">{seats} of {GUESTS_PER_GAME} seats taken.{isHost && seats < GUESTS_PER_GAME ? " Share the code with the other guest." : ""}</p>
+        <GalleryStrip gallery={view.gallery} you={view.you} />
         <SeriesChoice view={view} act={act} />
         <InPersonSwitch view={view} act={act} />
         {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the series.</p>}

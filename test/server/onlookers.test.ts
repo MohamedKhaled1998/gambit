@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLOSE_FULL } from "../../src/shared/types";
+import { CLOSE_FULL, CLOSE_TAKEN_OVER } from "../../src/shared/types";
 import { Client, createGameOverHttp, startedGame, watchGame } from "./helpers";
 
 describe("onlookers over WebSockets", () => {
@@ -61,5 +61,33 @@ describe("onlookers over WebSockets", () => {
     cy.client.send({ type: "action", id: "sw", action: { type: "switchRole", role: "play" } });
     await host.until(() => host.lastView()?.guests.length === 2);
     expect(host.lastView()!.gallery).toHaveLength(0);
+  });
+
+  it("sends an onlooker the views of play as it goes", async () => {
+    const { code } = await startedGame();
+    const cy = await watchGame(code, "Cy");
+    await cy.client.until(() => cy.client.lastView()?.phase === "match");
+    expect(cy.client.lastView()!.you).toBe(cy.guest);
+    expect(cy.client.lastView()!.guests.some((g) => g.id === cy.guest)).toBe(false);
+  });
+
+  it("returns an onlooker who reloads mid-series to the Gallery with a view of play", async () => {
+    const { code, guests } = await startedGame();
+    const cy = await watchGame(code, "Cy");
+    cy.client.ws.close();
+    const again = await Client.connect(code, cy.token);
+    await again.until(() => again.lastView()?.phase === "match");
+    expect(again.lastView()!.you).toBe(cy.guest);
+    expect(guests[0].client.lastView()!.gallery.map((g) => g.name)).toContain("Cy");
+  });
+
+  it("lets a second tab take over an onlooker's place and closes the old tab", async () => {
+    const { code } = await startedGame();
+    const cy = await watchGame(code, "Cy");
+    await cy.client.until(() => cy.client.views().length > 0);
+    const second = await Client.connect(code, cy.token);
+    await second.until(() => second.lastView()?.you === cy.guest);
+    await cy.client.until(() => cy.client.closed !== null);
+    expect(cy.client.closed!.code).toBe(CLOSE_TAKEN_OVER);
   });
 });
