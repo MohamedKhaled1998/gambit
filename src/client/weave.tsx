@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { THREADS_PER_COLOUR, WEAVE_COLOURS, type ClientAction, type PublicGuest, type Thread, type WeavePaths, type WeaveView } from "../shared/types";
 import { MaskIcon } from "./mask";
+import { DockSlot } from "./shell";
 
 type Act = (action: ClientAction) => void;
 
@@ -141,7 +142,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
   };
 
   return (
-    <section aria-label="The Weave">
+    <section className="fit weave-fit" aria-label="The Weave">
       <div className="weave-head">
         {[...guests].sort((a, b) => (a.id === you ? -1 : b.id === you ? 1 : 0)).map((g, i) => (
           <div key={g.id} className={`weave-who${i === 1 ? " right" : ""}${view.mover === g.id ? " turn" : ""}`}>
@@ -179,15 +180,19 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
             ))}
           </ul>
           <p className="hint">{proving ? "Drag from a Thread to its partner. For a Thread on its own, drag at least 5 squares and let go: its partner goes where you stop. Tap a path to erase it." : `You see each path as ${guest(view.unravel.prover)?.name ?? "they"} draws it.`}</p>
-          {proving && (giveUpAsk ? (
-            <div className="weave-actions">
-              <span>Give up and lose the round?</span>
-              <button className="danger" onClick={() => { setGiveUpAsk(false); act({ type: "giveUp" }); }}>Yes, give up</button>
-              <button onClick={() => setGiveUpAsk(false)}>Keep going</button>
-            </div>
-          ) : (
-            <div className="weave-actions"><button className="danger" onClick={() => setGiveUpAsk(true)}>Give up</button></div>
-          ))}
+          {proving && (
+            <DockSlot>
+              {giveUpAsk ? (
+                <>
+                  <span className="dock-note">Give up and lose the round?</span>
+                  <div className="dock-row">
+                    <button className="destructive" onClick={() => { setGiveUpAsk(false); act({ type: "giveUp" }); }}>Yes, give up</button>
+                    <button className="secondary" onClick={() => setGiveUpAsk(false)}>Keep going</button>
+                  </div>
+                </>
+              ) : <button className="destructive" onClick={() => setGiveUpAsk(true)}>Give up</button>}
+            </DockSlot>
+          )}
         </div>
       )}
       {view.step === "choose" && (
@@ -205,7 +210,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
       )}
       {view.step === "turns" && (
         <p role="status" className="weave-status">
-          {mine ? <>Your turn · place <b>{view.place === 1 ? "one Thread" : "two Threads of different colours"}</b> ({pending.length} of {view.place})</> : `${guest(view.mover ?? "")?.name ?? "They"} is placing…`}
+          {mine ? <>Your turn · drag <b>{view.place === 1 ? "one Thread" : "two Threads of different colours"}</b> onto the board ({pending.length} of {view.place}){pending.length > 0 && <button className="quiet small" onClick={() => setPending([])}>Clear</button>}</> : `${guest(view.mover ?? "")?.name ?? "They"} is placing…`}
         </p>
       )}
 
@@ -231,21 +236,21 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
           </button>
         ))}
       </div>}
-      {mine && <p className="hint">Drag a Thread onto the board. Tap a Thread you placed to take it back.</p>}
-      {mine && (
-        <div className="weave-actions">
-          <button className="primary" disabled={pending.length !== view.place} onClick={() => act({ type: "placeThreads", threads: pending })}>Place {view.place === 1 ? "it" : "them"}</button>
-          <button disabled={pending.length === 0} onClick={() => setPending([])}>Clear</button>
-          <button className="danger" disabled={view.place === 1} title="Claim the board can't be untangled" onClick={() => act({ type: "callKnot" })}>Call a Knot</button>
-        </div>
+      {mine && !demo && view.step === "turns" && (
+        <DockSlot>
+          <div className="dock-row">
+            <button className="primary" disabled={pending.length !== view.place} onClick={() => act({ type: "placeThreads", threads: pending })}>Place {view.place === 1 ? "it" : "them"}</button>
+            <button className="danger" disabled={view.place === 1} title="Claim the board can't be untangled" onClick={() => act({ type: "callKnot" })}>Call a Knot</button>
+          </div>
+        </DockSlot>
       )}
       {view.step === "choose" && (view.chooser === you ? (
         <>
-          <div className="weave-actions">
-            <button className="primary" onClick={() => act({ type: "chooseFirst", first: "me" })}>I go first</button>
-            <button className="primary" onClick={() => act({ type: "chooseFirst", first: "you" })}>You go first</button>
-          </div>
           <p className="hint">If the clock runs out, you go first.</p>
+          <DockSlot>
+            <button className="primary" onClick={() => act({ type: "chooseFirst", first: "me" })}>I go first</button>
+            <button className="secondary" onClick={() => act({ type: "chooseFirst", first: "you" })}>You go first</button>
+          </DockSlot>
         </>
       ) : <p role="status" className="weave-status">{guest(view.chooser ?? "")?.name ?? "They"} is choosing…</p>)}
       {drag && <div className="weave-ghost" style={{ left: drag.x, top: drag.y, background: HUES[drag.colour], color: ink(drag.colour) }}>{drag.colour}</div>}

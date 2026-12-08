@@ -239,7 +239,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .shell-dock button { margin: 0; }
 .shell-dock button.quiet { min-height: var(--tap); }
 @media (prefers-reduced-motion: reduce) { .shell-phase-body { animation: none; } }
-.dock { position: static; }
 
 /* The menu sheet. */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: #000a; display: flex; align-items: flex-end; justify-content: center; animation: blurin .3s var(--ease); }
@@ -268,3 +267,64 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .seat button { margin: 0; }
 .foyer-code-row { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .foyer-code-row button { margin: 0; }
+
+/* One-screen matches: the stage hands its whole height to the match, which shrinks to fit. */
+.shell-phase-body:has(> .fit), .shell-phase-body:has(> .intro) { height: 100%; display: flex; flex-direction: column; }
+.dock-row { display: flex; gap: var(--space-2); }
+.dock-row button { flex: 1; }
+.dock-row button.primary { flex: 2; width: auto; }
+.dock-note { text-align: center; font-size: var(--text-sm); }
+.keypad { flex: none; }
+.keypad .check { min-height: 0; margin: 0 0 var(--space-1); }
+.keypad .kb button { min-height: 0; padding: .5rem 0; }
+.intro.prelude, .intro:not(.prelude) { flex: 1; min-height: 0; }
+.intro-stage { min-height: 0; overflow: hidden; }
+.prelude-quadrille, .prelude-weave { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.intro-title { margin: var(--space-4) 0 var(--space-2); }
+
+:is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-1);
+  /* The Cipher: the rival's guesses on top and small, yours large below, the keypad at the foot. */
+  &.cipher-fit .boards { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); margin: 0; max-width: none; }
+  &.cipher-fit .board { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  &.cipher-fit .board-theirs { flex: 0 1 auto; max-height: 38%; }
+  &.cipher-fit .board-mine { flex: 1 1 0; }
+  &.cipher-fit .board-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  &.cipher-fit .board-theirs .tiles { max-width: 62%; }
+  &.cipher-fit .board-who { font-size: var(--text-sm); margin: 0 0 2px; }
+  &.cipher-fit .board-note { margin: 2px 0 0; }
+  &.cipher-fit .line { margin-bottom: 2px; }
+  &.cipher-fit .line.secretline { margin: 0 0 4px; padding-bottom: 4px; }
+  &.cipher-fit > .panel { margin: var(--space-1) 0; }
+  &.cipher-fit > .ready { margin: var(--space-2) 0; }
+  /* The Weave: the board takes the width and height left, the tray below it. */
+  &.weave-fit .weave-head { flex: none; padding: 0 0 var(--space-1); margin: 0; }
+  &.weave-fit .weave-status { flex: none; min-height: 0; margin: 0; font-size: var(--text-sm); }
+  &.weave-fit .weave-board { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; margin: 0 auto; }
+  &.weave-fit .weave-tray { flex: none; width: 100%; margin: var(--space-1) auto 0; }
+  &.weave-fit .weave-checklist { flex: none; margin: var(--space-1) 0; }
+  &.weave-fit .weave-unravel { flex: none; }
+  &.weave-fit .hint { margin: 0; font-size: var(--text-xs); }
+  &.weave-fit .weave-choose, &.weave-fit .weave-result { flex: none; }
+  /* The Quadrille: the rival's Routine, the board, your Routine, and one status line. */
+  &.quad-fit .rowlbl { flex: none; margin: 0; display: flex; align-items: center; gap: var(--space-2); text-align: left; }
+  &.quad-fit .quad-cycle { margin-left: auto; }
+  &.quad-fit .quad-lbl .weave-pips { margin-left: auto; } &.quad-fit .quad-lbl .quad-cycle { margin-left: 0; }
+  &.quad-fit .quad-lbl.turn > span { color: var(--leaf); }
+  &.quad-fit .quad-figrow { flex: none; margin: 0; }
+  &.quad-fit .quad-fig { width: min(3.1rem, 15vw); }
+  &.quad-fit .quad-fig.down { min-height: 0; aspect-ratio: 1 / 1.2; }
+  &.quad-fit .quad-fig .nm { font-size: .55rem; white-space: nowrap; overflow: hidden; }
+  &.quad-fit .quad-fig.out::before { content: none; }
+  &.quad-fit .quad-boardwrap { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: center; }
+  &.quad-fit .quad-board { height: 100%; max-width: 100%; max-height: 100%; width: auto; margin: 0; }
+  &.quad-fit .quad-sq { aspect-ratio: auto; min-width: 0; min-height: 0; }
+  &.quad-fit .quad-status { flex: none; margin: 0; min-height: 2.6em; font-size: var(--text-sm); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 .3em; }
+  &.quad-fit .quad-editor { flex: none; }
+}
+/* An iPad in landscape sets the Cipher's two boards side by side. */
+@media (min-width: 900px) and (orientation: landscape) {
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .boards { flex-direction: row; }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .board { flex: 1 1 0; max-height: none; }
+  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .board-theirs .tiles { max-width: none; }
+}

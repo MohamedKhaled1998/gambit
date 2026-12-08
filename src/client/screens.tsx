@@ -99,16 +99,16 @@ function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label }: { t
   );
 }
 
-/** The tile keyboard, docked at the bottom of the screen so the submit button is always in reach. */
-function Dock({ tiles, length, keys, status, statusClass, submit, canSubmit, onType, onDelete, onSubmit }: { tiles: string[]; length: number; keys: string[]; status: string; statusClass?: string | undefined; submit: string; canSubmit: boolean; onType: (t: string) => void; onDelete: () => void; onSubmit: () => void }) {
+/** The tile keypad at the foot of the stage; its Submit button goes on the shell's dock. */
+function Keypad({ tiles, length, keys, status, statusClass, submit, canSubmit, onType, onDelete, onSubmit }: { tiles: string[]; length: number; keys: string[]; status: string; statusClass?: string | undefined; submit: string; canSubmit: boolean; onType: (t: string) => void; onDelete: () => void; onSubmit: () => void }) {
   return (
-    <div className="dock">
+    <div className="keypad">
       <p className={`check${statusClass ? ` ${statusClass}` : ""}`} role="status">{status}</p>
       <div className="kb">
         {keys.map((t) => <button key={t} disabled={tiles.length >= length} onClick={() => onType(t)}>{t}</button>)}
         <button className="wide" disabled={tiles.length === 0} onClick={onDelete}>⌫ Delete</button>
-        <button className="wide submit" disabled={!canSubmit} onClick={onSubmit}>{submit}</button>
       </div>
+      <DockSlot><button className="primary" disabled={!canSubmit} onClick={onSubmit}>{submit}</button></DockSlot>
     </div>
   );
 }
@@ -120,9 +120,7 @@ function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: nu
   const sealed = view.submitted && view.secret;
   const check = checkSecret(tiles);
   return (
-    <>
-      <CipherHead pair={pair} wins={wins} />
-      <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>
+    <div className="fit cipher-fit">
       <div className="panel">
         <div className="panel-label"><MaskIcon mask={pair.them.mask} size={24} /> {pair.them.name}'s secret · {view.ready > (sealed ? 1 : 0) ? "sealed" : "building…"}</div>
         <Tiles tiles={[]} length={n} hidden label={`${pair.them.name}'s secret`} />
@@ -131,13 +129,14 @@ function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: nu
         <div className="panel-label">{sealed ? "Your secret · sealed" : "Your secret"}</div>
         <Tiles tiles={sealed ? view.secret! : tiles} length={n} cursor={sealed || tiles.length >= n ? undefined : tiles.length} label="Your secret" />
       </div>
+      {sealed && <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>}
       {!sealed && (
-        <Dock tiles={tiles} length={n} keys={view.tiles} submit="Seal my secret" canSubmit={check.ok}
+        <Keypad tiles={tiles} length={n} keys={view.tiles} submit={`Seal my secret · ${view.ready} of 2`} canSubmit={check.ok}
           status={tiles.length === 0 ? "Build a true 9-tile equation." : check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}
           statusClass={tiles.length === 0 ? undefined : check.ok ? "ok" : "bad"}
           onType={(t) => setTiles([...tiles, t])} onDelete={() => setTiles(tiles.slice(0, -1))} onSubmit={() => act({ type: "submitSecret", tiles })} />
       )}
-    </>
+    </div>
   );
 }
 
@@ -162,35 +161,38 @@ function Boards({ view, typing, pair, flip }: { view: CipherView; typing: string
   const current = view.step === "turns";
   const opponentSecret = secretRow(mine, view.opponentSecret, n);
   const row = (r: ClueRow | null, i: number, who: string) =>
-    r && r.tiles.length ? <Tiles tiles={r.tiles} clues={r.clues} length={n} small flip={flip} label={`${who} guess ${i + 1}`} /> : <div className="emptyrow">No guess</div>;
-  return (
-    <div className="boards">
-      <section className="board" aria-label="Your guesses">
-        <h3 className="board-who"><MaskIcon mask={pair.me.mask} size={26} /> Your guesses</h3>
-        <div className="board-sub">against {pair.them.name}'s secret</div>
-        <Line n="🔒" className="secretline">
-          <Tiles tiles={opponentSecret} clues={view.opponentSecret ? undefined : opponentSecret.map((t) => (t ? "green" : null))} length={n} small hidden label={`${pair.them.name}'s secret`} />
-        </Line>
-        {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, "Your")}</Line>)}
-        {current && (
-          <Line n={mine.length + 1} className={view.guess ? "locked" : "drafting"}>
-            <Tiles tiles={view.guess ?? typing ?? []} length={n} small cursor={view.guess || (typing ?? []).length >= n ? undefined : (typing ?? []).length} label="Your guess" />
-          </Line>
-        )}
-        {current && <div className="board-note">{view.guess ? `Locked in. Waiting for ${pair.them.name}.` : "Your guess for this turn"}</div>}
-      </section>
-      <section className="board" aria-label={`${pair.them.name}'s guesses`}>
-        <h3 className="board-who"><MaskIcon mask={pair.them.mask} size={26} /> {pair.them.name}'s guesses</h3>
-        <div className="board-sub">against your secret</div>
-        <Line n="🔒" className="secretline"><Tiles tiles={view.secret ?? []} length={n} small label="Your secret" /></Line>
+    r && r.tiles.length ? <Tiles tiles={r.tiles} clues={r.clues} length={n} small={who !== "Your"} flip={flip} label={`${who} guess ${i + 1}`} /> : <div className="emptyrow">No guess</div>;
+  const theirBoard = (
+    <section className="board board-theirs" aria-label={`${pair.them.name}'s guesses`}>
+      <h3 className="board-who"><MaskIcon mask={pair.them.mask} size={22} /> {pair.them.name}'s guesses <span className="board-sub">at your secret</span></h3>
+      <Line n="🔒" className="secretline"><Tiles tiles={view.secret ?? []} length={n} small label="Your secret" /></Line>
+      <div className="board-rows">
         {theirs.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, `${pair.them.name}'s`)}</Line>)}
         {current && (
           <Line n={theirs.length + 1}><Tiles tiles={[]} length={n} small hidden={view.opponentGuessed} label={`${pair.them.name}'s guess`} /></Line>
         )}
-        {current && <div className="board-note" role="status">{view.opponentGuessed ? `${pair.them.name} has guessed.` : `${pair.them.name} is guessing…`}</div>}
-      </section>
-    </div>
+      </div>
+      {current && <div className="board-note" role="status">{view.opponentGuessed ? `${pair.them.name} has guessed.` : `${pair.them.name} is guessing…`}</div>}
+    </section>
   );
+  const myBoard = (
+    <section className="board board-mine" aria-label="Your guesses">
+      <h3 className="board-who"><MaskIcon mask={pair.me.mask} size={22} /> Your guesses <span className="board-sub">at {pair.them.name}'s secret</span></h3>
+      <Line n="🔒" className="secretline">
+        <Tiles tiles={opponentSecret} clues={view.opponentSecret ? undefined : opponentSecret.map((t) => (t ? "green" : null))} length={n} hidden label={`${pair.them.name}'s secret`} />
+      </Line>
+      <div className="board-rows">
+        {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, "Your")}</Line>)}
+        {current && (
+          <Line n={mine.length + 1} className={view.guess ? "locked" : "drafting"}>
+            <Tiles tiles={view.guess ?? typing ?? []} length={n} cursor={view.guess || (typing ?? []).length >= n ? undefined : (typing ?? []).length} label="Your guess" />
+          </Line>
+        )}
+      </div>
+      {current && <div className="board-note">{view.guess ? `Locked in. Waiting for ${pair.them.name}.` : "Your guess for this turn"}</div>}
+    </section>
+  );
+  return <div className="boards">{theirBoard}{myBoard}</div>;
 }
 
 /** The turns: the header, the facing boards, and the tile keyboard docked below them. */
@@ -201,20 +203,14 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
   // A new turn starts with an empty row.
   useEffect(() => { if (!view.guess) setTiles([]); }, [view.turns.length, view.guess]);
   return (
-    <>
-      {view.step === "turns" && (
-        <>
-          <CipherHead pair={pair} wins={wins} />
-          <p className="ready"><b>{view.ready} of 2</b> guessed</p>
-        </>
-      )}
+    <div className="fit cipher-fit">
       <Boards view={view} typing={guessing ? tiles : null} pair={pair} flip />
       {guessing && (
-        <Dock tiles={tiles} length={n} keys={view.tiles} submit="Submit guess" canSubmit={tiles.length === n}
+        <Keypad tiles={tiles} length={n} keys={view.tiles} submit={`Submit guess · ${view.ready} of 2`} canSubmit={tiles.length === n}
           status={tiles.length === n ? "Any 9 tiles. It doesn't have to be true." : `${tiles.length} of ${n} tiles`}
           onType={(t) => setTiles([...tiles, t])} onDelete={() => setTiles(tiles.slice(0, -1))} onSubmit={() => act({ type: "submitGuess", tiles })} />
       )}
-    </>
+    </div>
   );
 }
 

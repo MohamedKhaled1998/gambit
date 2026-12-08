@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ClientAction, type LegalMove, type Piece, type PieceKind, type PublicGuest, type QuadrilleFigure, type QuadrilleView, type RoutineSlot, type Square } from "../shared/types";
 import { MaskIcon } from "./mask";
+import { DockSlot } from "./shell";
 
 type Act = (action: ClientAction) => void;
 
@@ -61,8 +62,7 @@ function RoutineEditor({ view, you, act, title, opening }: { view: QuadrilleView
   };
   const heldFigure = held ? view.figures.find((f) => f.id === order[held.from]) ?? null : null;
   return (
-    <section className="panel" aria-label={title}>
-      <div className="rowlbl">{title} · drag a Figure to a new slot</div>
+    <section className="quad-editor" aria-label={title}>
       <div className="quad-figrow">
         {order.map((id, i) => (
           <div key={id} className="slot" data-slot={i} onPointerDown={start(i)} onPointerMove={(e) => held && setHeld({ ...held, x: e.clientX, y: e.clientY })} onPointerUp={drop} onPointerCancel={() => setHeld(null)}>
@@ -71,8 +71,7 @@ function RoutineEditor({ view, you, act, title, opening }: { view: QuadrilleView
           </div>
         ))}
       </div>
-      {opening && <p className="rowlbl">You go second: only slots 1–4 are danced before you re-order. Slot 5 sits out.</p>}
-      <div className="quad-actions"><button className="primary" disabled={ready} onClick={() => act({ type: "ready" })}>{ready ? "Ready ✓" : "Ready"}</button></div>
+      <DockSlot><button className="primary" disabled={ready} onClick={() => act({ type: "ready" })}>{ready ? "Ready ✓" : "Ready"} · {view.ready.length} of 2</button></DockSlot>
       {held && heldFigure && <div className="quad-ghost card" style={{ left: held.x, top: held.y }} aria-hidden="true"><FigureCard figure={heldFigure} /></div>}
     </section>
   );
@@ -227,73 +226,51 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
       );
     }
   }
-  const tookLine = (g: string, label: string) => (view.taken[g]!.length ? `${label}: ${view.taken[g]!.map((k) => TAKEN[k]).join(" ")}` : "");
+  const tookLine = (g: string) => (view.taken[g]!.length ? ` · took ${view.taken[g]!.map((k) => TAKEN[k]).join(" ")}` : "");
   // Round 1 opens with the coin toss; later rounds alternate who goes first.
-  const opening = view.step === "routine" ? (
-    <>
-      {view.round === 1 && !view.won && <div className="coin" aria-hidden="true">toss</div>}
-      <p className="banner" role="status">
-        {view.round === 1 && !view.won ? "The coin says: " : "You take turns going first: "}<b>{view.first === you ? "you go first" : `${name(view.first)} goes first`}</b>.
-      </p>
-    </>
-  ) : null;
+  const opening = view.step === "routine"
+    ? `${view.round === 1 && !view.won ? "The coin says: " : "You take turns going first: "}${view.first === you ? "you go first" : `${name(view.first)} goes first`}.`
+    : null;
+  // The coin toss, the banners and the move prompt are one status line.
+  const line = [opening, view.step === "routine" ? roundEnd : null, banner, demo ? null : status].filter((x): x is NonNullable<typeof x> => x !== null && x !== "");
+  const pips = (id: string) => (
+    <span className="weave-pips" aria-label={`${view.points[id] ?? 0} of ${view.roundsToWin} rounds`}>
+      {Array.from({ length: view.roundsToWin }, (_, j) => <span key={j} className={`weave-pip${(view.points[id] ?? 0) > j ? " on" : ""}`} />)}
+    </span>
+  );
+  const label = (id: string, text: string) => {
+    const g = guests.find((x) => x.id === id)!;
+    return (
+      <div className={`rowlbl quad-lbl${view.mover === id || view.reorderer === id ? " turn" : ""}`}>
+        <MaskIcon mask={g.mask} size={20} /> <span>{text}{view.first === id ? " · first" : ""}{tookLine(id)}</span> {pips(id)}
+        {id === foe && <span className="quad-cycle">Cycle {Math.min(view.cycle, view.cycleCap)} of {view.cycleCap}</span>}
+      </div>
+    );
+  };
 
   return (
-    <>
-      <QuadHeader view={view} you={you} foe={foe} guests={guests} ms={ms} demo={demo} />
-      {view.step === "routine" && roundEnd && <p className="banner" role="status">{[banner, roundEnd].filter(Boolean).join(" ")}</p>}
-      {opening}
-      <div className="rowlbl">{name(foe)}'s Routine{view.reorderer === foe ? " · re-ordering…" : ""}</div>
+    <section className="fit quad-fit">
+      {label(foe, `${name(foe)}'s Routine${view.reorderer === foe ? " · re-ordering…" : ""}`)}
       <FigureRow slots={view.routines[foe]!} figures={view.figures} />
-      <p className="caps">{tookLine(foe, `${name(foe)} took`)}</p>
-      <div ref={boardRef} className="quad-board" style={{ gridTemplateColumns: `repeat(${view.columns}, 1fr)` }} aria-label="the board">{squares}</div>
-      <p className="caps">{tookLine(you, "You took")}</p>
-      {banner && view.step !== "routine" && <p className="banner" role="status">{banner}</p>}
-      {/* The status and Confirm sit right under the board, where the finger already is, so a move never needs a scroll. */}
-      {!demo && <p className="quad-status" role="status">{status}</p>}
+      <div className="quad-boardwrap">
+        <div ref={boardRef} className="quad-board" style={{ gridTemplateColumns: `repeat(${view.columns}, 1fr)`, gridTemplateRows: `repeat(${view.rows}, 1fr)`, aspectRatio: `${view.columns} / ${view.rows}` }} aria-label="the board">{squares}</div>
+      </div>
+      <p className="quad-status" role="status">{line.map((x, i) => <span key={i}>{i > 0 ? " " : ""}{x}</span>)}</p>
       {mine && !demo && (
-        <div className="quad-actions">
-          <button className="primary" disabled={!selected || !pending} onClick={() => act({ type: "move", piece: selected!, row: pending!.row, column: pending!.column })}>Confirm move</button>
-          {(selected || pending) && <button onClick={() => { setSelected(null); setPending(null); }}>Undo</button>}
-        </div>
+        <DockSlot>
+          <div className="dock-row">
+            <button className="primary" disabled={!selected || !pending} onClick={() => act({ type: "move", piece: selected!, row: pending!.row, column: pending!.column })}>Confirm move</button>
+            {(selected || pending) && <button className="secondary" onClick={() => { setSelected(null); setPending(null); }}>Undo</button>}
+          </div>
+        </DockSlot>
       )}
       {editing ? (
         <RoutineEditor view={view} you={you} act={act} title={view.step === "routine" ? "Set your Routine" : "Re-order your Routine"} opening={view.step === "routine" && view.first !== you} />
       ) : (
-        <>
-          <FigureRow slots={view.routines[you]!} figures={view.figures} />
-          <div className="rowlbl">{demo ? `${name(you)}'s` : "Your"} Routine{view.routines[you]!.some((x) => x.status === "out") ? " · slot 5 sits out this cycle" : ""}</div>
-        </>
+        <FigureRow slots={view.routines[you]!} figures={view.figures} />
       )}
+      {label(you, editing ? `${view.step === "routine" ? "Set your Routine" : "Re-order your Routine"}: drag a Figure to a new slot${view.step === "routine" && view.first !== you ? " · slot 5 sits out" : ""}` : `${demo ? `${name(you)}'s` : "Your"} Routine${view.routines[you]!.some((x) => x.status === "out") ? " · slot 5 sits out" : ""}`)}
       {ghost && piece && <div className="quad-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true"><PieceMark kind={piece.kind} mine={piece.owner === you} /></div>}
-    </>
-  );
-}
-
-/** The header: both masks with their round pips, the round and phase, the clock, and the cycle. */
-function QuadHeader({ view, you, foe, guests, ms, demo }: { view: QuadrilleView; you: string; foe: string; guests: PublicGuest[]; ms: number | null; demo: boolean }) {
-  const phase = { routine: "Set your Routines", reorder: "Re-ordering", moves: view.penalty ? "Out of time" : "Move", done: "Round over" }[view.step];
-  const turn = (g: string) => view.mover === g || view.reorderer === g;
-  return (
-    <div className="weave-head quad-head">
-      {[you, foe].map((id, i) => {
-        const g = guests.find((x) => x.id === id)!;
-        return (
-          <div key={id} className={`weave-who${i === 1 ? " right" : ""}${turn(id) ? " turn" : ""}`}>
-            <MaskIcon mask={g.mask} size={34} />
-            <div>
-              <div>{i === 0 && !demo ? "You" : g.name}{view.first === id ? <span className="first"> · first</span> : null}</div>
-              <div className="weave-pips" aria-label={`${view.points[id] ?? 0} of ${view.roundsToWin} rounds`}>
-                {Array.from({ length: view.roundsToWin }, (_, j) => <span key={j} className={`weave-pip${(view.points[id] ?? 0) > j ? " on" : ""}`} />)}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-      <div className="weave-mid">
-        <div className="weave-phase">Round {view.round} · {phase}</div>
-        <div className="weave-phase dim">Cycle {Math.min(view.cycle, view.cycleCap)} of {view.cycleCap}</div>
-      </div>
-    </div>
+    </section>
   );
 }
