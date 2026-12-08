@@ -301,6 +301,8 @@ export interface Series {
   forfeitedBy: GuestId | null;
   /** The guests who have tapped Rematch on the end screen. */
   rematch: GuestId[];
+  /** The guests who have tapped Ready in the break. */
+  breakReady: GuestId[];
 }
 
 /** The break between matches. */
@@ -318,7 +320,7 @@ export interface GameState {
   deadline: number | null;
   /** The guests not connected right now, as the server last reported; only a marker, never a rule. */
   absent: GuestId[];
-  /** The match being played, or on the end screen the match just finished; null in the Foyer and after an early end. */
+  /** The match being played, or in the break and on the end screen the match just finished; null in the Foyer and after an early end. */
   match: MatchRun | null;
   /** The series being played, or just finished; null in the Foyer. */
   series: Series | null;
@@ -588,13 +590,20 @@ export interface MatchSeen {
   view: CipherView | WeaveView | QuadrilleView | null;
 }
 
+/** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
+export interface FinishedMatchView {
+  name: string;
+  result: MatchResult;
+  view: CipherView | WeaveView | QuadrilleView;
+}
+
 export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
-  | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number })
+  | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** You have tapped Ready. */ readied: boolean })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
-  | (Seated & { phase: "ended"; match: { name: string; result: MatchResult; view: CipherView | WeaveView | QuadrilleView } | null });
+  | (Seated & { phase: "ended"; match: FinishedMatchView | null });
 
 /** Message envelope. */
 export type ServerMessage =

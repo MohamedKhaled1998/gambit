@@ -303,7 +303,7 @@ describe("The Weave in a game", () => {
   const inGame = (): GameState => {
     const base = must(must(foyerWith(2), { type: "start", guest: "g0" }, 0), { type: "endGame", guest: "g0" }, 0);
     const run = weave.start(THE_WEAVE, G, 11, 0).state;
-    return { ...base, phase: "match", deadline: weave.nextDeadline(run), match: { def: THE_WEAVE, state: run, intro: null }, series: { taught: [], wins: { g0: 0, g1: 0 }, results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [] } };
+    return { ...base, phase: "match", deadline: weave.nextDeadline(run), match: { def: THE_WEAVE, state: run, intro: null }, series: { taught: [], wins: { g0: 0, g1: 0 }, results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [] } };
   };
   const seen = (s: GameState, g: string) => (viewFor(s, g) as Extract<GuestView, { phase: "match" }>).match.view as WeaveView;
 

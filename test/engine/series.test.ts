@@ -52,6 +52,54 @@ describe("A series", () => {
     expect(must(s, { type: "tick" }, 32_000).phase).toBe("match");
   });
 
+  it("keeps the finished match through the break, with its unmasking in both views", () => {
+    const s = playMatch(started(), "g0", 2_000);
+    expect(s.match).not.toBeNull();
+    for (const g of ["g0", "g1"]) {
+      const v = view<"break">(s, g);
+      expect(v.match).toMatchObject({ name: s.match!.def.name, result: { winner: "g0" } });
+      const cipher = v.match.view as { secret: string[] | null; opponentSecret: string[] | null };
+      expect(cipher.secret).not.toBeNull();
+      expect(cipher.opponentSecret).not.toBeNull();
+    }
+  });
+
+  it("counts Ready in the break and ends it once both guests have tapped", () => {
+    let s = playMatch(started(), "g0", 2_000);
+    s = must(s, { type: "ready", guest: "g0" }, 3_000);
+    expect(s.phase).toBe("break");
+    expect(view<"break">(s, "g0")).toMatchObject({ ready: 1, readied: true });
+    expect(view<"break">(s, "g1")).toMatchObject({ ready: 1, readied: false });
+    expect(apply(s, { type: "ready", guest: "g0" }, 3_500)).toEqual({ ok: false, reason: "you have already submitted" });
+    s = must(s, { type: "ready", guest: "g1" }, 4_000);
+    expect(s.phase).toBe("match");
+    expect(s.series!.next).toBeNull();
+  });
+
+  it("makes a guest who doesn't tap Ready wait for the deadline", () => {
+    const s = must(playMatch(started(), "g0", 2_000), { type: "ready", guest: "g0" }, 3_000);
+    expect(must(s, { type: "tick" }, 31_999).phase).toBe("break");
+    expect(must(s, { type: "tick" }, 32_000).phase).toBe("match");
+  });
+
+  it("never lets an absent guest hold the break up", () => {
+    let s = playMatch(started(), "g0", 2_000);
+    s = must(s, { type: "presence", present: ["g0"] }, 2_500);
+    s = must(s, { type: "ready", guest: "g0" }, 3_000);
+    expect(s.phase).toBe("match");
+    let t = playMatch(started(), "g0", 2_000);
+    t = must(t, { type: "ready", guest: "g0" }, 3_000);
+    t = must(t, { type: "presence", present: ["g0"] }, 3_500);
+    expect(t.phase).toBe("match");
+  });
+
+  it("opens the end screen on the last match's unmasking", () => {
+    let s = playMatch(started(), "g0", 2_000);
+    s = playMatch(nextMatch(s), "g0", 40_000);
+    const v = view<"ended">(s, "g1");
+    expect(v.match).toMatchObject({ result: { winner: "g0" } });
+  });
+
   it("copies the next match's definition into the state when it is drawn", () => {
     const s = playMatch(started(), "g0", 2_000);
     expect(s.series!.next).not.toBeNull();
