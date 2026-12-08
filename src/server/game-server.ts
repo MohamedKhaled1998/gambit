@@ -1,5 +1,5 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
-import { apply, doorsOpen, isDeleted, newGame, nextDeadline, viewFor } from "../engine/game";
+import { apply, doorsOpen, isDeleted, newGame, normalizeState, nextDeadline, viewFor } from "../engine/game";
 import {
   CLOSE_FULL,
   CLOSE_NO_SEAT,
@@ -42,7 +42,7 @@ export class Game extends Server<Cloudflare.Env> {
 
   private load(): { state: GameState; version: number } | null {
     const row = this.sql<{ version: number; state: string }>`SELECT version, state FROM game WHERE id = 1`[0];
-    return row ? { state: JSON.parse(row.state) as GameState, version: row.version } : null;
+    return row ? { state: normalizeState(JSON.parse(row.state) as GameState), version: row.version } : null;
   }
 
   private save(state: GameState, version: number): void {

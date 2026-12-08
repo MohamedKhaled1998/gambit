@@ -2,6 +2,7 @@ import {
   BREAK_MS,
   DELETE_AFTER_MS,
   MATCHES_TO_WIN,
+  SERIES_LENGTHS,
   type MatchDef,
   type Series,
   GUESTS_PER_GAME,
@@ -34,7 +35,12 @@ import { preludeWeaveView } from "./weave/prelude";
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
 export function newGame(seed: number): GameState {
-  return { phase: "foyer", seed: seed >>> 0, host: null, guests: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
+  return { seriesLength: "best-of-three", allowed: LIBRARY.map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
+}
+
+/** A stored state with the fields later versions added filled in, so a game saved before them still plays. */
+export function normalizeState(state: GameState): GameState {
+  return { ...state, seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? LIBRARY.map((m) => m.id) };
 }
 
 const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyResult => ({ ok: false, reason });
@@ -100,6 +106,20 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (action.target === state.host) return reject("the Host can't be removed");
       if (!state.guests.some((g) => g.id === action.target)) return reject("no such guest");
       return { ok: true, state: { ...state, guests: state.guests.filter((g) => g.id !== action.target) } };
+    }
+    case "setSeriesLength":
+    case "setAllowedMatches": {
+      if (state.phase !== "foyer") return reject("the game has started");
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (action.guest !== state.host) return reject("only the Host can do that");
+      if (action.type === "setSeriesLength") {
+        if (!SERIES_LENGTHS.includes(action.length)) return reject("no such series length");
+        return { ok: true, state: { ...state, seriesLength: action.length } };
+      }
+      if (!Array.isArray(action.matches) || !action.matches.every((id) => LIBRARY.some((m) => m.id === id))) return reject("no such match");
+      const allowed = LIBRARY.map((m) => m.id).filter((id) => action.matches.includes(id));
+      if (allowed.length === 0) return reject("allow at least one match");
+      return { ok: true, state: { ...state, allowed } };
     }
     case "start": {
       if (state.phase !== "foyer") return reject("the game has started");
@@ -184,14 +204,15 @@ function matchOf(run: NonNullable<GameState["match"]>): { type: MatchType; state
 /** A new series: nothing won, the library unplayed, and a first match drawn. Used by the Host's start and the rematch. */
 function startSeries(state: GameState, now: number): GameState {
   const series: Series = { taught: [], wins: { [state.guests[0]!.id]: 0, [state.guests[1]!.id]: 0 }, results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [] };
-  const [def, seed, played] = draw(state.seed, series.played);
+  const [def, seed, played] = draw(state.seed, series.played, state.allowed);
   return startMatch({ ...structuredClone(state), seed, series: { ...series, played } }, def, now);
 }
 
-/** Draws the next match from the library, never repeating one until all have been played. */
-function draw(seed: number, played: string[]): [MatchDef, number, string[]] {
-  const fresh = LIBRARY.filter((m) => !played.includes(m.id));
-  const pool = fresh.length > 0 ? fresh : LIBRARY;
+/** Draws the next match from the allowed matches, never repeating one until all have been played. */
+function draw(seed: number, played: string[], allowed: string[]): [MatchDef, number, string[]] {
+  const library = LIBRARY.filter((m) => allowed.includes(m.id));
+  const fresh = library.filter((m) => !played.includes(m.id));
+  const pool = fresh.length > 0 ? fresh : library;
   const [i, next] = drawInt(seed, 0, pool.length - 1);
   const def = structuredClone(pool[i]!);
   return [def, next, fresh.length > 0 ? [...played, def.id] : [def.id]];
@@ -263,8 +284,8 @@ function finishMatch(state: GameState, def: MatchDef, winner: string, now: numbe
   const series = structuredClone(state.series!);
   series.wins[winner] = (series.wins[winner] ?? 0) + 1;
   series.results.push({ name: def.name, winner });
-  if (series.wins[winner] >= MATCHES_TO_WIN) return end({ ...state, series }, now, true, { winner });
-  const [nextDef, seed, played] = draw(state.seed, series.played);
+  if (state.seriesLength === "single" || series.wins[winner] >= MATCHES_TO_WIN) return end({ ...state, series }, now, true, { winner });
+  const [nextDef, seed, played] = draw(state.seed, series.played, state.allowed);
   series.next = nextDef;
   series.breakReady = [];
   series.played = played;
@@ -343,7 +364,11 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       return { ...seated, phase: "ended", match: state.match ? finishedView(state.match, guest) : null };
     }
     case "foyer":
-      return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host };
+      return { ...seated, phase: "foyer", canStart: guest === state.host && hasBothGuests(state), canRemove: guest === state.host,
+        seriesLength: state.seriesLength,
+        matches: LIBRARY.map((m) => ({ id: m.id, name: m.name, allowed: state.allowed.includes(m.id) })),
+        canChoose: guest === state.host,
+      };
   }
 }
 

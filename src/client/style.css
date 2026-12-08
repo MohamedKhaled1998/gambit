@@ -339,3 +339,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.weave-fit > .weave-board { grid-column: 1; grid-row: 1 / -1; height: 100%; align-self: stretch; margin: 0; }
   :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.quad-fit > .quad-boardwrap { grid-column: 1; grid-row: 1 / -1; }
 }
+
+.series-choice { display: grid; gap: 0.5rem; }
+.series-choice .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; }
+.series-choice .match-checklist { list-style: none; margin: 0; padding: 0; max-height: 9rem; overflow-y: auto; }
+.series-choice .match-checklist li { padding: 0.25rem 0; }

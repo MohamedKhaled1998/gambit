@@ -310,7 +310,15 @@ export const BREAK_MS = 30_000;
 /** A series ends when a guest has won this many matches. */
 export const MATCHES_TO_WIN = 2;
 
+/** The Host's choice of series length: the best of three matches, or a single match. */
+export type SeriesLength = "best-of-three" | "single";
+export const SERIES_LENGTHS: readonly SeriesLength[] = ["best-of-three", "single"];
+
 export interface GameState {
+  /** The Host's series length, set in the Foyer and kept by a Rematch. */
+  seriesLength: SeriesLength;
+  /** The ids of the allowed matches, in library order; never empty, and kept by a Rematch. */
+  allowed: string[];
   phase: "foyer" | "match" | "break" | "ended";
   /** Seed state for every random draw; advances as draws are made. */
   seed: number;
@@ -334,6 +342,10 @@ export type Action =
   | { type: "join"; guest: GuestId; name: string }
   | { type: "removeGuest"; guest: GuestId; target: GuestId }
   | { type: "start"; guest: GuestId }
+  /** The Host's series length; Foyer only. */
+  | { type: "setSeriesLength"; guest: GuestId; length: SeriesLength }
+  /** The Host's allowed matches (ids from the library, at least one); Foyer only. */
+  | { type: "setAllowedMatches"; guest: GuestId; matches: string[] }
   | { type: "setInPerson"; guest: GuestId; inPerson: boolean }
   /** A Cipher secret, final once accepted. */
   | { type: "submitSecret"; guest: GuestId; tiles: string[] }
@@ -397,7 +409,10 @@ export type Rejection =
   | "those paths aren't valid squares"
   | "a Routine holds each of the five Figures once"
   | "that move isn't legal for your Figure"
-  | "the game has ended";
+  | "the game has ended"
+  | "no such series length"
+  | "no such match"
+  | "allow at least one match";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -644,7 +659,7 @@ export interface FinishedMatchView {
 }
 
 export type GuestView =
-  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean })
+  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** Every match of the library, ticked or not, in library order. */ matches: { id: string; name: string; allowed: boolean }[]; /** You may change the length and the allowed matches. */ canChoose: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** You have tapped Ready. */ readied: boolean })
@@ -667,6 +682,8 @@ export type ClientMessage =
 export type ClientAction =
   | { type: "removeGuest"; target: GuestId }
   | { type: "start" }
+  | { type: "setSeriesLength"; length: SeriesLength }
+  | { type: "setAllowedMatches"; matches: string[] }
   | { type: "setInPerson"; inPerson: boolean }
   | { type: "submitSecret"; tiles: string[] }
   | { type: "submitGuess"; tiles: string[] }
@@ -685,7 +702,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

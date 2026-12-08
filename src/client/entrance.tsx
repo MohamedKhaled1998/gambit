@@ -65,6 +65,31 @@ function useShare(code: string): { share: () => void; copied: boolean } {
   return { share, copied };
 }
 
+/** The series length as a segmented control and the allowed matches as a checklist: the Host's to change, everyone's to see. */
+function SeriesChoice({ view, act }: { view: Extract<GuestView, { phase: "foyer" }>; act: Act }) {
+  const lengths = [["best-of-three", "Best of three"], ["single", "Single match"]] as const;
+  const allowed = view.matches.filter((m) => m.allowed).map((m) => m.id);
+  return (
+    <div className="panel series-choice">
+      <div className="segmented" role="radiogroup" aria-label="Series length">
+        {lengths.map(([length, label]) => (
+          <button key={length} role="radio" aria-checked={view.seriesLength === length} className={view.seriesLength === length ? "primary" : "secondary"} disabled={!view.canChoose} onClick={() => act({ type: "setSeriesLength", length })}>{label}</button>
+        ))}
+      </div>
+      <ul className="match-checklist" aria-label="Allowed matches">
+        {view.matches.map((m) => (
+          <li key={m.id}>
+            <label>
+              <input type="checkbox" checked={m.allowed} disabled={!view.canChoose || (m.allowed && allowed.length === 1)} onChange={() => act({ type: "setAllowedMatches", matches: m.allowed ? allowed.filter((id) => id !== m.id) : [...allowed, m.id] })} />
+              {" "}{m.name}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The Foyer: the Invitation code with Share, the two seats as masks, and the Host's start button docked. */
 export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { phase: "foyer" }>; code: string; act: Act; error: string | null }) {
   useMusic(view);
@@ -92,12 +117,13 @@ export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { p
           ))}
         </div>
         <p className="muted small center">{seats} of {GUESTS_PER_GAME} seats taken.{isHost && seats < GUESTS_PER_GAME ? " Share the code with the other guest." : ""}</p>
+        <SeriesChoice view={view} act={act} />
         <InPersonSwitch view={view} act={act} />
         {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the series.</p>}
         {error && <p className="error">{error}</p>}
       </section>
       {isHost && (
-        <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>Start the series · best of three</button></DockSlot>
+        <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>Start the series · {view.seriesLength === "single" ? "single match" : "best of three"}</button></DockSlot>
       )}
     </Shell>
   );
