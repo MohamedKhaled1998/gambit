@@ -8,6 +8,7 @@ Every match in Two-Faced's one-on-one series. Terms follow `GLOSSARY.md`; the se
 |---|---|---|
 | The Cipher | Cipher | 90 s / 30 s |
 | The Weave | Weave | 2 min / 30 s |
+| The Vigil | Vigil | 90 s / 30 s |
 
 ## Library-wide rules
 
@@ -220,3 +221,81 @@ Routine 2 minutes; move 90 seconds; penalty move 30 seconds. A guest who runs ou
   10. the worked example.
 - **Worked example:** Ana dances Glide, Leap, Turn, Sweep, Gallop and Ben Leap, Sweep, Glide, Turn (his Gallop sits out). Squares are (row, column), row 0 being Ana's back row. Ana's front Escort (1,2)→(2,2); Ben (5,1)→(3,1); Ana (0,1)→(2,1); Ben (5,3)→(4,4); Ana's front Escort (2,2)→(3,2); Ben's front Escort (4,2)→(4,1); Ana (0,3)→(1,4); Ben (3,1)→(4,0). Ben re-orders, and his new first Figure, Leap, threatens Ana's Escort on (3,2); Ana Gallops (3,2)→(4,0), saving it and taking the Escort that just moved. The script is in `src/content/quadrille.ts`, and a test plays every move on the real engine.
 - **Rules card:** text only. It holds the goal, the five Figure patterns (drawn as small grids on the card), the move rules (one piece, every Figure jumps, capture by landing, your own piece blocks), the Routine (5 against 4 in the opening, then 5 each, the next Figure public), the timings (2 min Routine, 90 s move, the penalty), the 6-cycle cap and its tie-breaks, and first to 2 rounds.
+
+## The Vigil
+
+*Each of you has a Candle of three minutes. Nine Favours go up one at a time, and you bid for each by keeping your Candle lit. The longer flame wins, but every second you burn is gone, won or not.*
+
+Match type **Vigil**. Two guests, playing at once, in **Lots**: a sealed, first-price auction held in real time.
+
+### Settings
+
+A Vigil match is data. These settings are The Vigil's; a later variant (more guests, a longer Candle) changes only them.
+
+| Setting | Value |
+|---|---|
+| Candle | 180 s per guest |
+| Lots | 9 |
+| Countdown | 5 s |
+| Bid resolution | 0.5 s, rounded down |
+| Pause before the result | 0–5 s, drawn from the seed for each Lot |
+| Result shown | 3 s |
+
+### A Lot
+
+1. **Opening.** The Lot opens with "Lot 4 of 9" and the Candle button, and the 5 s **countdown** runs. During it a guest may press and let go freely; nothing burns.
+2. **Entering.** A guest holding the Candle button when the countdown ends is in; a guest not holding sits the Lot out, which costs nothing and makes no bid. A guest whose Candle is spent sits out.
+3. **Burning.** From the end of the countdown, each holder's Candle burns while they hold. Letting go is final for the Lot: a guest who lets go can't press again. A Candle that burns out lets go on its own.
+4. **Closing.** The Lot closes once both guests have let go (or sat out). Neither guest is told when the other lets go.
+5. **Bids.** A guest's **bid** is the time they held after the countdown, rounded down to the half-second. What they burned leaves their Candle whether they win or not, to the tenth of a second as the server measured it.
+6. **Result.** After the pause drawn from the seed, the result shows for 3 s: the winner's mask, or **No Favour**.
+   - The higher bid wins the Favour. Both guests pay what they burned.
+   - Any bid, even 0, beats a guest who sat out.
+   - Equal bids (two bids of 0 included) void the Lot: no Favour, and both pay.
+   - Both sitting out: no Favour.
+
+The pause hides the winning bid from the guest who let go first: without it, the time until the result would tell them exactly how long the winner held.
+
+### Timing and dropouts
+
+- Bids are timed by the server, from the press and release actions as they arrive; a client never reports its own hold time.
+- The clock never waits for anyone. A guest who loses their connection while holding has let go at the moment the server sees it. A guest who is away when the countdown ends sits the Lot out.
+
+### What each guest sees
+
+- Their own Candle, all match, burning down live while they hold, and their own bid so far in the Lot.
+- The Lot number, both guests' Favours, and each past Lot's result (the winner or No Favour).
+- Never whether the other guest is holding, entered, let go, or how much Candle they have or burned. A Lot has no ready counter.
+- A haptic tap on their own press and release, on their own phone only. Letting go plays **no sound**, so an in-person guest's phone can't give it away; one shared cue plays with each result.
+
+**Onlookers** see the public view: the Lot number, both guests' Favours and each Lot's result. Never a hold, a bid or a Candle before the unmasking.
+
+**Unmasking:** every Lot's two bids (or "sat out") and who won it, both Candles left at the end, and what decided the match (the Favours, or the Candles left), highlighted.
+
+### Win and tie
+
+- **Win:** more Favours after the last Lot.
+- **Ending early:** the match ends once a guest leads by more Favours than there are Lots left. A lead equal to the Lots left doesn't end it: the trailing guest could still draw level and win on Candle.
+- **Favours level:** the guest with more Candle left wins.
+- **Tie:** Favours level and Candles level to the half-second. The series replays the match with fresh Candles; a tie doesn't count toward the best of three.
+
+### Think time and Prelude
+
+- **Think time:** 90 s on first play, 30 s on later plays.
+- **Prelude outline:** it plays on the match's real screens, with Ana and Ben, and covers, in order:
+  1. your Candle and the Favours;
+  2. a Lot: the countdown, holding to enter, letting go during it to sit out;
+  3. burning: your Candle burns only while you hold, and letting go is final;
+  4. you can't see the other guest, nor tell when they let go;
+  5. the higher bid wins, both pay, equal bids void the Lot;
+  6. winning: most Favours, then more Candle left, then a replay; ending early;
+  7. the worked example.
+- **Worked example:**
+  - Lot 1: Ana holds 12 s and Ben 8 s. Ana wins the Favour and pays 12 s; Ben pays 8 s for nothing.
+  - Lot 2: Ben sits out; Ana taps, bids 0 s and takes the Favour for free.
+  - Lot 3: Ana holds 15.2 s and Ben 15.4 s; both bids count as 15.0 s, so the Lot is void, and both pay.
+- **Rules card:** text only. Its summary:
+
+  > Your Candle holds three minutes. Nine Lots, one Favour each: keep your Candle lit past the countdown, and it burns while you hold. The longer hold wins the Favour, but you both pay what you burned. Equal bids win nothing. Most Favours wins.
+
+  The card also holds the half-second rounding, sitting out during the countdown, the tie-break on Candle left, ending early, the timings (5 s countdown, 3-minute Candle, 9 Lots) and the worked example.

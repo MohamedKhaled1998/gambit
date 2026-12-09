@@ -173,3 +173,21 @@ _Avoid_: Hand, deck, sequence, plan
 **Cycle**:
 The stretch of play in which the first guest dances all five Figures of their Routine; a round has a cap of 6.
 _Avoid_: Turn (a Turn is The Cipher's), lap, wave
+
+## The Vigil
+
+**Candle**:
+A guest's time bank in The Vigil: it burns only while they hold it lit in a Lot, what burns is gone for the match, and a Candle that burns out goes dark on its own. A guest sees their own Candle, never the rival's.
+_Avoid_: Time bank, clock, timer (the header clock is something else)
+
+**Lot**:
+One hidden auction in The Vigil, for one Favour: a countdown, then both guests' Candles burn while they hold, and the Lot closes only once both have let go.
+_Avoid_: Round (a round is The Weave's or The Quadrille's), auction, bid (a bid is what a guest spends)
+
+**Bid**:
+The time a guest keeps their Candle lit in a Lot after its countdown, counted in half-seconds rounded down; the higher bid wins the Favour, both guests pay their own, and equal bids void the Lot. A guest who sits a Lot out makes no bid, which any bid beats, even 0.
+_Avoid_: Offer, stake, spend (as a noun)
+
+**Favour**:
+What each Lot is for; the guest with more Favours wins The Vigil.
+_Avoid_: Token, badge, point, chip
