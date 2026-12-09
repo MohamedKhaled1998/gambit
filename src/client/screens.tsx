@@ -308,10 +308,10 @@ function IntroPhase({ intro, now, act, name, matchNo, watching }: { intro: Intro
       )}
       {!watching && <DockSlot>
         {prelude ? (
-          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude · {intro.ready} of 2</button>
+          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude · {intro.ready} of {intro.of}</button>
         ) : (
           <>
-            <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of 2</button>
+            <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of {intro.of}</button>
             <button className="secondary" onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
           </>
         )}
@@ -472,7 +472,7 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
         <p className="small muted">The break carries on by itself.</p>
         {!isOnlooker(view) && (
           <DockSlot>
-            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of 2</button>
+            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of {view.of}</button>
           </DockSlot>
         )}
       </div>

@@ -104,7 +104,7 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
   if (!open && state.phase === "ended") return reject("the game has ended");
   switch (action.type) {
     case "presence":
-      return { ok: true, state: endBreakIfReady(matchPresence(state, { ...state, absent: state.guests.map((g) => g.id).filter((id) => !action.present.includes(id)) }, now), now) };
+      return { ok: true, state: endBelowMinimum(endBreakIfReady(endIntroIfReady(matchPresence(state, { ...state, absent: state.guests.map((g) => g.id).filter((id) => !action.present.includes(id) || (state.left ?? []).includes(id)) }, now), now), now), now) };
     case "tick":
       return { ok: true, state: tick(state, now) };
     case "endGame": {
@@ -392,8 +392,37 @@ function introAction(state: GameState, action: Extract<Action, { type: "skipPrel
   }
   if (i.acted.includes(action.guest)) return reject("you have already submitted");
   i.acted.push(action.guest);
-  if (i.acted.length < state.guests.length) return { ok: true, state: next };
-  return { ok: true, state: advanceIntro(next, now) };
+  return { ok: true, state: endIntroIfReady(next, now) };
+}
+
+/** The guests who are here: seated, not absent. */
+const presentGuests = (state: GameState): GuestId[] => state.guests.map((g) => g.id).filter((id) => !state.absent.includes(id));
+
+/** The Prelude or think time ends once every guest who is here has acted; an absent guest never holds it up, and nobody being here doesn't end it. */
+function endIntroIfReady(state: GameState, now: number): GameState {
+  const intro = state.match?.intro;
+  if (state.phase !== "match" || !intro) return state;
+  const present = presentGuests(state);
+  if (present.length === 0 || !present.every((g) => intro.acted.includes(g))) return state;
+  return advanceIntro(structuredClone(state), now);
+}
+
+/** Guests still in the Soirée: those who haven't left. An absent guest never lowers the count. */
+const remaining = (state: GameState): number => state.guests.length - (state.left ?? []).length;
+
+/** Fewer guests remain than three, or than each allowed match allows (none of them fits). */
+function belowMinimum(state: GameState): boolean {
+  if (state.kind !== "salon") return false;
+  const needed = Math.max(SALON_MIN_GUESTS, Math.min(...state.allowed.map((id) => Math.min(...(LIBRARY.find((m) => m.id === id)?.guestCounts ?? [0])))));
+  return remaining(state) < needed;
+}
+
+/** Between matches, a Soirée below the minimum to continue ends on its score so far; a match in play is finished first. */
+function endBelowMinimum(state: GameState, now: number): GameState {
+  if (state.phase !== "break" || !state.series?.soiree || !belowMinimum(state)) return state;
+  const series = structuredClone(state.series);
+  series.soiree!.winners = soireeWinners(state.guests.map((g) => g.id), series.soiree!);
+  return end({ ...state, series }, now, true);
 }
 
 /** The Prelude is over, or think time is: on to think time, or to play. */
@@ -450,7 +479,7 @@ function finishSalonMatch(state: GameState, def: MatchDef, ranking: Ranking, now
   }
   soiree.rankings.push({ name: def.name, ranking: ranking.map((p) => [...p]) });
   series.results.push({ name: def.name, winner: ranking[0]![0]! });
-  if (soiree.rankings.length >= SOIREE_MATCHES[state.soireeLength]) {
+  if (soiree.rankings.length >= SOIREE_MATCHES[state.soireeLength] || belowMinimum(state)) {
     soiree.winners = soireeWinners(state.guests.map((g) => g.id), soiree);
     return end({ ...state, series }, now, true);
   }
@@ -538,7 +567,8 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
         next: { name: state.series.next.name, rulesSummary: state.series.next.rulesSummary },
         deadline: state.deadline,
         match: finishedView(state.match, guest)!,
-        ready: state.series.breakReady.length,
+        ready: state.series.breakReady.filter((g) => !state.absent.includes(g)).length,
+        of: presentGuests(state).length,
         readied: state.series.breakReady.includes(guest),
       };
     }
@@ -589,7 +619,8 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
   return {
     step: intro.step,
     deadline: state.deadline!,
-    ready: intro.acted.length,
+    ready: intro.acted.filter((g) => !state.absent.includes(g)).length,
+    of: presentGuests(state).length,
     acted: intro.acted.includes(guest),
     prelude:
       at === null

@@ -551,6 +551,8 @@ export interface GameState {
   deadline: number | null;
   /** The guests not connected right now, as the server last reported; only a marker, never a rule. */
   absent: GuestId[];
+  /** Guests who left the Soirée for good; they are always absent, and no longer count toward the minimum to continue. */
+  left?: GuestId[];
   /** The match being played, or in the break and on the end screen the match just finished; null in the Foyer and after an early end. */
   match: MatchRun | null;
   /** The series being played, or just finished; null in the Foyer. */
@@ -887,6 +889,8 @@ export interface IntroView {
   step: "prelude" | "think";
   deadline: number;
   ready: number;
+  /** How many guests are here: "2 of 5 ready". */
+  of: number;
   /** You have skipped (Prelude) or are ready (think time). */
   acted: boolean;
   /** The Prelude now playing: from the start, or from its latest replay in think time; null otherwise. */
@@ -982,7 +986,7 @@ export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** A Salon's Soirée length, as chosen. */ soireeLength: SoireeLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: string | null }[]; /** Why start is disabled, or null when it isn't. */ startReason: string | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
-  | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** You have tapped Ready. */ readied: boolean })
+  | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** The guests who are here, the counter's total. */ of: number; /** You have tapped Ready. */ readied: boolean })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
   | (Seated & { phase: "ended"; match: FinishedMatchView | null; /** One more; null when no series ran. */ oneMore: OneMoreView | null });
 
