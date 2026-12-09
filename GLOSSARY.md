@@ -11,7 +11,7 @@ Someone playing a game of Two-Faced; the word the game itself uses for its playe
 _Avoid_: Contestant, participant, opponent (as a role), player (in game text)
 
 **Host**:
-The guest who created the game, in a Duel or a Salon alike; they run the game itself (choosing the series length and the allowed matches, starting it, removing a guest from the Foyer, helping a guest back to their seat, picking One more) but get no say in play, and no power over onlookers.
+The guest who created the game, in a Duel or a Salon alike; they run the game itself (choosing the series length or Soirée length and the allowed matches, starting it, removing a guest from the Foyer, helping a guest back to their seat, picking One more) but get no say in play, and no power over onlookers.
 _Avoid_: Admin, owner, organiser, game master
 
 **In-person guest**:
@@ -41,8 +41,20 @@ A game of Two-Faced for three to eight guests (a match may allow fewer of those)
 _Avoid_: Mode, format, game type, multiplayer, party mode, lobby
 
 **Soirée**:
-The whole contest of a Salon, from its first match to its end screen; the Salon's counterpart of a series, which is a Duel's alone.
+The whole contest of a Salon, from its first match to its end screen, of the Soirée length the Host chose; every match is played, each match's Ranking gives points, and most points wins. The Salon's counterpart of a series, which is a Duel's alone.
 _Avoid_: Series (in a Salon), tournament, session, game (for the whole contest)
+
+**Soirée length**:
+The Host's choice in a Salon's Foyer: 3 matches (the default), 5 matches, or Single match.
+_Avoid_: Series length (a Duel's), format, rounds
+
+**Points**:
+What a guest scores in a Soirée from each match's Ranking: with N guests, N−1 for first place down to 0 for last; guests sharing a place each score the best of the places they cover.
+_Avoid_: Score (alone), chips, Favours (those belong to a match), pieces
+
+**Soirée score**:
+Every guest's points so far, in order, shown in the break and on the end screen; the Salon's counterpart of the series score.
+_Avoid_: Leaderboard, standings, table
 
 ## Joining
 
@@ -77,7 +89,7 @@ The matches of the library the Host has ticked in the Foyer (all by default, at 
 _Avoid_: Playlist, selection, pool
 
 **Match**:
-One game in a series or a Soirée, of a match type with its settings (name, rules text, timings, think time); each match is for a Duel or for a Salon, never both, so a game played both ways is two matches. A Duel match ends in a win for one guest, or in a tie, which is replayed and not counted.
+One game in a series or a Soirée, of a match type with its settings (name, rules text, timings, think time); each match is for a Duel or for a Salon, never both, so a game played both ways is two matches. A Duel match ends in a win for one guest, or in a tie, which is replayed and not counted; a Salon match ends in a Ranking that may share places, and is never replayed.
 _Avoid_: Game, challenge, minigame
 
 **Unmasking**:
@@ -85,19 +97,19 @@ The reveal of a finished match's final state, such as both Cipher secrets and th
 _Avoid_: Reveal (a Cipher turn's reveal is something else), recap, summary
 
 **Break**:
-The 30 seconds after a match won mid-series: it opens on the unmasking, then shows the series score and the next match, and ends early once both guests are ready.
+The 30 seconds after a match won mid-series, or after any match but the last of a Soirée: it opens on the unmasking, then shows the series score (or Soirée score) and the next match, and ends early once both guests are ready (in a Salon, every guest who is here).
 _Avoid_: Interval, intermission, lobby
 
 **Rematch**:
-A new series with the same opponent, series length and allowed matches, started once both guests have tapped it on the end screen.
+A new series with the same opponent, series length and allowed matches, started once both guests have tapped it on the end screen; in a Salon, a new Soirée with the same guests, Soirée length and allowed matches, started once every guest still in the game has tapped it.
 _Avoid_: Replay (a tied match is replayed; a series is not)
 
 **One more**:
-A single match the Host picks on the end screen (matches not yet played are listed first), started once both guests have tapped it; it is a new series of one match and never changes the one that ended.
+A single match the Host picks on the end screen (matches not yet played are listed first; in a Salon, only matches that fit its guests), started once both guests have tapped it (in a Salon, every guest still in the game); it is a new series, or Soirée, of one match and never changes the one that ended.
 _Avoid_: Bonus match, extra game, decider
 
 **Leaving**:
-A guest forfeiting the series with the leave button, behind a confirmation; their opponent wins at once. Only the guest can do it: an absent guest keeps their seat and is never declared gone.
+A guest forfeiting the series or Soirée with the leave button, behind a confirmation. In a Duel their opponent wins at once; in a Salon they take last place in the match in play and every later one, and finish below every guest who stayed, marked "Left", while the others play on. Only the guest can do it: an absent guest keeps their seat and is never declared gone.
 _Avoid_: Dropout (an absent guest), quitting, removal
 
 **Match type**:
@@ -109,7 +121,7 @@ Every match there is; a series draws from its allowed matches, and one is not dr
 _Avoid_: Catalogue, pool, playlist
 
 **Ranking**:
-The strict order of a match's guests, with no ties, that every match ends with: a win for one guest, or a tie that is replayed.
+The order of a match's guests that every match ends with. A Duel's is strict: a win for one guest, or a tie that is replayed. In a Salon, guests the match can't separate by its own tie-breaks share a place, and the match is never replayed.
 _Avoid_: Leaderboard, result, standings
 
 ## Teaching the rules

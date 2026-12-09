@@ -9,7 +9,7 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 - **Guests:** exactly two, plus up to 20 onlookers. English only.
 - **Devices:** phones (portrait) and iPads (portrait and landscape). Larger screens work but aren't designed for.
 - **Joining:** a web link, a five-letter Invitation code and a display name. No install, no account.
-- **Winning:** win the series: two matches before your opponent in a best of three, or the one match in a single match.
+- **Winning:** win the series: two matches before your opponent in a best of three, or the one match in a single match. In a Salon, score the most points over the Soirée.
 - **Mood:** a masquerade, playful and wry. Nothing is taken from any TV show; every match's name, Prelude script and look are our own.
 - **Library:** more matches can be added later, each with its own Prelude, Rules card and think time. This document holds the rules of the series; each match's rules are in [`match-library.md`](match-library.md).
 
@@ -18,7 +18,7 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 - **Foyer:** the Host creates a game from the web link and gets an **Invitation code** (5 letters, no look-alikes). Anyone joins by opening the link and typing the code and a display name, choosing **Play** or **Watch**, and is given a mask. Once both seats are taken, or the doors have closed, Watch is the only choice; once 20 onlookers are in, the game is full.
 - **Series length and allowed matches:** in the Foyer the Host chooses **Best of three** (the default) or **Single match**, and ticks the allowed matches from the library (all by default, at least one). Both guests and the Gallery see the choice as it changes.
 - **Start:** the Host's start button is enabled only when exactly two guests are in the Foyer; onlookers don't count. Starting closes the doors to guests; onlookers can still come in.
-- **Host:** the guest who created the game. Powers: choose the series length and allowed matches, remove a guest from the Foyer before the start, start, show a re-join link, pick the match for One more, end the game early. Nothing touches play, and the Host has no power over onlookers. Ending early shows the end screen with no series winner.
+- **Host:** the guest who created the game. Powers: choose the series length (in a Salon, the Soirée length) and allowed matches, remove a guest from the Foyer before the start, start, show a re-join link, pick the match for One more, end the game early. Nothing touches play, and the Host has no power over onlookers. Ending early shows the end screen with no series winner.
 - **In person:** each guest and onlooker has a switch, "I'm with the Host in person", in the Foyer and in the menu. It starts off for guests and on for onlookers. With it on, that guest's phone plays no music and no narration and plays cues at about 40%, and shows captions; the Host's phone is the speaker.
 - **Masks:** guests and onlookers are their masks on every screen.
 
@@ -39,7 +39,7 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 
 ## Salon seats and the clock
 
-A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by three to eight guests. Everything in [Joining](#joining-the-host-and-in-person-play), [Onlookers](#onlookers) and [Seats and reconnecting](#seats-and-reconnecting) holds for it too, except as below. A Duel is unchanged. How a Soirée is scored and ended, and what Leaving, the break, Rematch and One more do in it, belong to the Soirée's own rules.
+A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by three to eight guests. Everything in [Joining](#joining-the-host-and-in-person-play), [Onlookers](#onlookers) and [Seats and reconnecting](#seats-and-reconnecting) holds for it too, except as below. A Duel is unchanged. How a Soirée is scored and ended, and what Leaving, the break, Rematch and One more do in it, are in [The Soirée](#the-soirée).
 
 - **Seats:** up to eight guests can take a seat in the Foyer; once eight are in, or the doors have closed, Watch is the only choice. There is no seat-count setting: the Soirée's seats are the guests in the Foyer when the Host starts it, fixed from then on.
 - **Start:** the Host's start button is enabled once three or more guests are in the Foyer and at least one allowed match fits that many guests; onlookers don't count. Otherwise it stays disabled with its reason. Starting closes the doors to guests, as in a Duel; onlookers can still come in.
@@ -71,6 +71,24 @@ A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by thre
 ### Ready counters
 
 Any phase that waits on both guests ends when both have acted, or at its deadline, whichever comes first. The phases are the Prelude skip, think time, a Cipher secret, a Cipher turn, the break, the rematch and One more. Onlookers never count. While waiting, a guest sees "1 of 2 ready". An action that waits on both is final once made.
+
+## The Soirée
+
+A Salon's guests play a **Soirée**: a fixed number of matches, scored in points ([ADR 0003](../adr/0003-soiree-scored-in-points.md)). [The series](#the-series) holds for a Duel only; [Salon seats and the clock](#salon-seats-and-the-clock) covers seats, absent guests and ready counters.
+
+- **Soirée length:** in the Foyer the Host chooses **3 matches** (the default), **5 matches** or **Single match**, and ticks the allowed matches as in a Duel. Every guest and the Gallery see the choice as it changes.
+- **Drawing matches:** as in a series: at random from the allowed matches that fit the guests, without repeating a match until every one of them has been played in the Soirée. A Prelude plays only on a match's first play in the Soirée.
+- **Every match is played.** A Soirée never ends early because the leader can no longer be caught.
+- **Ranking:** every Salon match ends in a Ranking of all its guests. The match breaks ties by its own rules (in its library entry); guests it still can't separate share a place. A Salon match is never replayed.
+- **Points:** with N guests (the Soirée's seats, absent guests included), first place scores N−1, second N−2, down to 0 for last. Guests sharing a place each score the best of the places they cover: with five guests, two tied for second both score 3, and the next guest is fourth and scores 1.
+- **Winning:** the most points after the last match wins the Soirée. On equal points, more first places wins, then more second places, and so on; guests still equal share the win, and the end screen names each of them.
+- **Break:** after every match but the last, a 30-second break opens on the unmasking, then shows the **Soirée score** (every guest's points, in order) and the next match. It ends early once every guest who is here has tapped Ready ("2 of 5 ready").
+- **End screen.** It opens on the last match's unmasking, names the winner (or winners) and shows the Soirée score and each match's Ranking. Three buttons: **Rematch**, **One more** and **Leave**.
+  - **Rematch** starts a new Soirée with the same guests, Soirée length and allowed matches once every guest still in the game has tapped it.
+  - **One more** lets the Host pick one Salon match that fits the guests, matches not yet played in the Soirée listed first; it starts as a single-match Soirée once every guest still in the game has tapped it, and never changes the Soirée that ended.
+  - **Leave** takes the guest out of the game. Whether enough guests remain for a Rematch or One more follows the minimum to continue.
+- **Leaving.** During a Soirée, a guest can leave with a button behind a confirmation. Leaving forfeits: they take last place in the match in play (if several leave during one match, a later leaver is placed above an earlier one). In every later match they play as an absent guest, taking the worst result of each step, and are placed last. The end screen lists them below every guest who stayed, whatever their points, marked "Left", later leavers above earlier ones. The other guests play on. Only the guest can leave; an absent guest never forfeits.
+- **Ending early.** If the Soirée ends below the minimum to continue, the Soirée score after the last finished match decides it, with the same tie-breaks, and the end screen names a winner. When the Host ends the game early, the end screen names no winner, as in a Duel.
 
 ## Learning a match
 
@@ -120,7 +138,7 @@ See [ADR 0001](../adr/0001-durable-objects-over-colyseus.md).
 - **Client:** web-first React + TypeScript, built with Vite, served as Workers static assets. It draws views and sends actions.
 - **Server:** one Cloudflare Durable Object per game, through PartyServer, TypeScript end to end, with types shared with the client. Nothing kept in memory between wakes.
 - **Rules engine:** pure functions: `apply(state, action, now) → state | rejection`, `viewFor(state, guest) → view` and `nextDeadline(state)`. Randomness comes from a seed in the state, and timeouts are `tick` actions. The Durable Object is a thin shell: load, apply, save, send views, set the alarm. The same engine runs simulated guests for library checks, replays series and runs leak tests.
-- **Actions:** join (to play or to watch), switch between play and watch (Foyer only), set name, set in-person switch, set series length, set allowed matches, remove guest, start, skip Prelude, ready (think time and break), submit secret, submit guess, rematch, pick One more, accept One more, leave, end early and `tick`. Each names the acting guest, and the engine rejects anything that guest can't do right now, with a reason.
+- **Actions:** join (to play or to watch), switch between play and watch (Foyer only), set name, set in-person switch, set series length or Soirée length, set allowed matches, remove guest, start, skip Prelude, ready (think time and break), submit secret, submit guess, rematch, pick One more, accept One more, leave, end early and `tick`. Each names the acting guest, and the engine rejects anything that guest can't do right now, with a reason.
 - **Phase machine:** Foyer → for each match: [Prelude, on first play only] → think time (first-play or later-play length) → the match's own phases → break (opening on the unmasking) → … → end screen (opening on the unmasking) → Rematch or One more → think time or Prelude….
 - **Hidden information:** each guest receives only `viewFor(state, guest)`, and each onlooker only the public view, which holds neither guest's private data before its reveal. Leak tests are property tests: changing only the opponent's private data never changes a guest's view, and changing either guest's private data never changes an onlooker's.
 - **Storage:** per-object SQLite. `game` holds the whole state as one JSON row with a `stateVersion`; `actions` is append-only, so every series can be replayed.
