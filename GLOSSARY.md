@@ -1,6 +1,6 @@
 # Two-Faced
 
-A one-on-one party game set at a masquerade: two guests play a series, the best of three matches or a single match, on their phones from a web link, while onlookers watch.
+A party game set at a masquerade, played on phones from a web link while onlookers watch. Every game is a Duel, where two guests play a series, the best of three matches or a single match, or a Salon, where three to eight guests play a Soirée.
 
 "Gambit" is the repo's codename only; the game is Two-Faced.
 
@@ -11,7 +11,7 @@ Someone playing a game of Two-Faced; the word the game itself uses for its playe
 _Avoid_: Contestant, participant, opponent (as a role), player (in game text)
 
 **Host**:
-The guest who created the game; they run the game itself (choosing the series length and the allowed matches, starting it, removing a guest from the Foyer, helping a guest back to their seat, picking One more) but get no say in play, and no power over onlookers.
+The guest who created the game, in a Duel or a Salon alike; they run the game itself (choosing the series length and the allowed matches, starting it, removing a guest from the Foyer, helping a guest back to their seat, picking One more) but get no say in play, and no power over onlookers.
 _Avoid_: Admin, owner, organiser, game master
 
 **In-person guest**:
@@ -19,7 +19,7 @@ A guest or onlooker who has switched on "I'm with the Host in person"; their pho
 _Avoid_: Same-room player, local player
 
 **Onlooker**:
-Someone who joined a game to watch it; they see only what both guests can see, and everything at the unmasking, and never act on play or count toward a ready counter. Up to 20 a game.
+Someone who joined a game to watch it; they see only what every guest can see, and everything at the unmasking, and never act on play or count toward a ready counter. Up to 20 a game.
 _Avoid_: Spectator, viewer, audience, watcher (as a role)
 
 **Gallery**:
@@ -30,10 +30,24 @@ _Avoid_: Audience, crowd, stands
 The avatar a guest or onlooker is given when they join; everyone is their mask on every screen.
 _Avoid_: Avatar, icon, profile picture
 
+## Kinds of game
+
+**Duel**:
+A game of Two-Faced for exactly two guests, who play a series; the Host chooses it, or a Salon, when creating the game, and it never changes after that, through Rematch and One more. A Duel draws only Duel matches.
+_Avoid_: Mode, format, game type, one-on-one mode, versus
+
+**Salon**:
+A game of Two-Faced for three to eight guests (a match may allow fewer of those), who play a Soirée; the Host chooses it, or a Duel, when creating the game, and it never changes after that. A Salon draws only Salon matches.
+_Avoid_: Mode, format, game type, multiplayer, party mode, lobby
+
+**Soirée**:
+The whole contest of a Salon, from its first match to its end screen; the Salon's counterpart of a series, which is a Duel's alone.
+_Avoid_: Series (in a Salon), tournament, session, game (for the whole contest)
+
 ## Joining
 
 **Foyer**:
-Where the two guests gather before a game starts, having joined with the Invitation code, with any onlookers; starting the game closes its doors to guests, but onlookers can still come in.
+Where a game's guests (two in a Duel, three to eight in a Salon) gather before it starts, having joined with the Invitation code, with any onlookers; starting the game closes its doors to guests, but onlookers can still come in.
 _Avoid_: Lobby, waiting room
 
 **Invitation code**:
@@ -43,7 +57,7 @@ _Avoid_: Room code, game code, join code
 ## The series
 
 **Series**:
-A game of Two-Faced between the same two guests, of the series length the Host chose: the best of three matches, where the first to win two wins the series, or a single match.
+The whole contest of a Duel, between the same two guests, of the series length the Host chose: the best of three matches, where the first to win two wins the series, or a single match.
 _Avoid_: Game (for the whole contest), session, tournament, best-of
 
 **Series length**:
@@ -55,7 +69,7 @@ The matches of the library the Host has ticked in the Foyer (all by default, at 
 _Avoid_: Playlist, selection, pool
 
 **Match**:
-One game in a series, of a match type with its settings (name, rules text, timings, think time); it ends in a win for one guest, or in a tie, which is replayed and not counted.
+One game in a series or a Soirée, of a match type with its settings (name, rules text, timings, think time); each match is for a Duel or for a Salon, never both, so a game played both ways is two matches. A Duel match ends in a win for one guest, or in a tie, which is replayed and not counted.
 _Avoid_: Game, challenge, minigame
 
 **Unmasking**:
