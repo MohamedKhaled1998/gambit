@@ -139,6 +139,39 @@ describe("Burning", () => {
   });
 });
 
+describe("A guest who drops", () => {
+  it("lets go at the moment the server sees them drop while holding, and bids that time", () => {
+    let st = act(start(), "press", "g0", T0 + s(1));
+    st = act(st, "press", "g1", T0 + s(1));
+    st = vigil.tick(st, BURN);
+    st = vigil.presence(st, "g0", false, BURN + 2_700);
+    expect(st.bids.g0).toBe(2_500);
+    expect(st.candle.g0).toBe(s(180) - 2_700);
+    expect(st.entered.g1).toBe(true);
+    expect(vigil.presence(st, "g0", true, BURN + 3_000)).toEqual(st);
+    st = act(st, "release", "g1", BURN + s(4));
+    expect(st.lots[0]).toMatchObject({ bids: { g0: 2_500, g1: 4_000 }, winner: "g1" });
+  });
+
+  it("sits the Lot out when away as the countdown ends", () => {
+    let st = act(start(), "press", "g0", T0 + s(1));
+    st = act(st, "press", "g1", T0 + s(1));
+    st = vigil.presence(st, "g0", false, T0 + s(2));
+    st = vigil.tick(st, BURN);
+    expect(st.entered).toEqual({ g0: false, g1: true });
+    st = act(st, "release", "g1", BURN + s(1));
+    expect(st.lots[0]).toMatchObject({ bids: { g0: null, g1: 1_000 }, winner: "g1" });
+  });
+
+  it("closes the Lot when the last holder drops", () => {
+    let st = act(start(), "press", "g0", T0 + s(1));
+    st = vigil.tick(st, BURN);
+    st = vigil.presence(st, "g0", false, BURN + s(2));
+    expect(st.lots).toHaveLength(1);
+    expect(st.step).toBe("pause");
+  });
+});
+
 describe("Closing a Lot", () => {
   it("stays open while a guest holds, and closes when the last lets go", () => {
     let st = act(start(), "press", "g0", T0 + s(1));

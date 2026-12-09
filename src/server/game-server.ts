@@ -133,7 +133,7 @@ export class Game extends Server<Cloudflare.Env> {
   private syncPresence(loaded: { state: GameState; version: number }, except?: string): void {
     const present = [...new Set([...this.getConnections<ConnState>()].flatMap((c) => (c.id !== except && c.state?.guest ? [c.state.guest] : [])))];
     const result = apply(loaded.state, { type: "presence", present }, Date.now());
-    if (!result.ok || JSON.stringify(result.state.absent) === JSON.stringify(loaded.state.absent)) return;
+    if (!result.ok || JSON.stringify(result.state) === JSON.stringify(loaded.state)) return;
     this.commit(result.state, loaded.version + 1);
   }
 

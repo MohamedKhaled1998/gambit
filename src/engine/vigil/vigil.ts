@@ -131,7 +131,18 @@ export const vigil: VigilType = {
       why: state.why,
     };
   },
-  presence: (state) => state,
+  presence(state, guest, here, now) {
+    if (here || !state.guests.includes(guest)) return state;
+    const next = advance(state, now);
+    // Away while holding in the countdown: not holding when it ends, so they sit the Lot out.
+    if (next.step === "countdown") next.holding[guest] = false;
+    // Away while burning: they let go at the moment the server saw the close.
+    else if (next.step === "burning" && next.entered[guest]) {
+      letGo(next, guest, now);
+      settle(next, now);
+    }
+    return next;
+  },
   leave: (state) => state,
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };

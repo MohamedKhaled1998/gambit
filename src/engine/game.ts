@@ -59,7 +59,7 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
   if (!open && state.phase === "ended") return reject("the game has ended");
   switch (action.type) {
     case "presence":
-      return { ok: true, state: endBreakIfReady({ ...state, absent: state.guests.map((g) => g.id).filter((id) => !action.present.includes(id)) }, now) };
+      return { ok: true, state: endBreakIfReady(matchPresence(state, { ...state, absent: state.guests.map((g) => g.id).filter((id) => !action.present.includes(id)) }, now), now) };
     case "tick":
       return { ok: true, state: tick(state, now) };
     case "endGame": {
@@ -222,6 +222,19 @@ function endBreakIfReady(state: GameState, now: number): GameState {
 function startNext(state: GameState, now: number): GameState {
   const def = state.series!.next!;
   return startMatch({ ...state, series: { ...state.series!, next: null, breakReady: [] } }, def, now);
+}
+
+/** Tells the match in play, once past its intro, who just dropped or returned, each at `now`, when the server saw it. */
+function matchPresence(before: GameState, after: GameState, now: number): GameState {
+  if (after.phase !== "match" || !after.match || after.match.intro) return after;
+  const run = matchOf(after.match);
+  let matchState = run.state;
+  for (const g of after.guests) {
+    const was = !before.absent.includes(g.id);
+    const here = !after.absent.includes(g.id);
+    if (was !== here) matchState = run.type.presence(matchState, g.id, here, now);
+  }
+  return matchState === run.state ? after : settle(after, matchState, now);
 }
 
 /** A guest's action to the match in play, once its Prelude and think time are over. */
