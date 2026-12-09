@@ -11,5 +11,8 @@ export function entryProblems(def: MatchDef): string[] {
   if (!text(def.rulesCard)) problems.push("Rules card");
   const t = def.thinkSeconds;
   if (!t || !(t.first > 0) || !(t.later > 0)) problems.push("think times");
+  const range = def.kind === "duel" ? [2, 2] : def.kind === "salon" ? [3, 8] : null;
+  const counts = def.guestCounts;
+  if (!range || !Array.isArray(counts) || counts.length === 0 || counts.some((n) => !Number.isInteger(n) || n < range[0]! || n > range[1]!)) problems.push("guest counts");
   return problems;
 }

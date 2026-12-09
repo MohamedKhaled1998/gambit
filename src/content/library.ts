@@ -7,6 +7,8 @@ export const THE_CIPHER: CipherDef = {
   id: "the-cipher",
   name: "The Cipher",
   type: "cipher",
+  kind: "duel",
+  guestCounts: [2],
   rulesSummary:
     "Build a secret equation of nine tiles, using 0–9 + − × ÷ ^ =: one =, both sides equal, no operators side by side or at an end, no leading zeros, every ÷ exact, no 0^0. Then guess each other's secret. Only one of you cracking it wins.",
   workedExample: "Ana can't use 08+73=9^2, which starts with a zero. She builds 18+63=9^2 instead: 18 plus 63 is 81, and 9 squared is 81.",

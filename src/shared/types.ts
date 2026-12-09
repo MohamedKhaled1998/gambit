@@ -120,6 +120,8 @@ export function preludeBeatAt(beats: readonly PreludeBeat[], elapsedMs: number):
   return null;
 }
 
+export type MatchKind = "duel" | "salon";
+
 /**
  * A match: data only. Each match type adds its own settings on top of these, and a new match on an existing
  * match type needs no code change.
@@ -129,6 +131,10 @@ export interface MatchDef {
   name: string;
   /** The match type that plays it. */
   type: string;
+  /** A Duel match (two guests) or a Salon match. */
+  kind: MatchKind;
+  /** The guest counts it allows: a Duel match's is [2]; a Salon match's are within 3 to 8. */
+  guestCounts: number[];
   /** About 40 words, speaking to the guest as "you". */
   rulesSummary: string;
   workedExample: string;

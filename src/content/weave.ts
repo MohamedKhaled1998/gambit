@@ -38,6 +38,8 @@ export const THE_WEAVE: WeaveDef = {
   id: "the-weave",
   name: "The Weave",
   type: "weave",
+  kind: "duel",
+  guestCounts: [2],
   rulesSummary:
     "Take turns placing coloured Threads on a shared board, two a turn, so that every pair of Threads can still be joined by its own path. Think the board is tangled beyond repair? Call a Knot. First to win two rounds wins.",
   workedExample:

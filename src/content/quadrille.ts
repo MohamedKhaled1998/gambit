@@ -82,6 +82,8 @@ export const THE_QUADRILLE: QuadrilleDef = {
   id: "the-quadrille",
   name: "The Quadrille",
   type: "quadrille",
+  kind: "duel",
+  guestCounts: [2],
   rulesSummary:
     "Lead a Crown and three Escorts across a small board, moving them with five Figures that you dance in a secret order. Your next Figure is face up. Reach the other throne or take the other Crown. First to win two rounds wins.",
   workedExample:

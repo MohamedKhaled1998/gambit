@@ -12,9 +12,9 @@ const words = (t: string) => t.trim().split(/\s+/).length;
  * then the first guest guesses the other's secret (read from the state, as a lucky guest would) and the
  * second guesses wrong. A match with no turn limit can't end on the clock alone.
  */
-function runToResult(def: MatchDef, seed: number): { ranking: Ranking; unmasking: unknown } {
+function runToResult(def: MatchDef, seed: number, count = 2): { ranking: Ranking; unmasking: unknown } {
   const type = MATCH_TYPES[def.type] as unknown as import("../../src/engine/match-type").MatchType;
-  const guests: GuestId[] = ["g0", "g1"];
+  const guests: GuestId[] = Array.from({ length: count }, (_, i) => `g${i}`);
   let { state } = type.start(def, guests, seed, 0);
   for (let i = 0; i < 3000; i++) {
     const done = type.result(state);
@@ -69,11 +69,18 @@ describe("library entry checks", () => {
         expect(unmasking).toMatchObject({ type: m.type });
       });
 
-      it("plays one simulated two-guest run to a win or a tie", () => {
-        const { ranking } = runToResult(m, 700);
-        expect(ranking.flat().sort()).toEqual(["g0", "g1"]);
-        expect([1, 2]).toContain(ranking.length);
+      it("names its kind and the guest counts it allows, two for a Duel match", () => {
+        expect(["duel", "salon"]).toContain(m.kind);
+        if (m.kind === "duel") expect(m.guestCounts).toEqual([2]);
       });
+
+      for (const count of m.guestCounts) {
+        it(`plays one simulated run with ${count} guests to a Ranking of them all`, () => {
+          const { ranking } = runToResult(m, 700, count);
+          expect(ranking.flat().sort()).toEqual(Array.from({ length: count }, (_, i) => `g${i}`).sort());
+          if (m.kind === "duel") expect([1, 2]).toContain(ranking.length);
+        });
+      }
     });
   }
 });
@@ -90,6 +97,14 @@ describe("library entry checks reject an incomplete match", () => {
     expect(entryProblems({ ...good, workedExample: "" })).toContain("worked example");
     expect(entryProblems({ ...good, thinkSeconds: { first: 0, later: 30 } })).toContain("think times");
     expect(entryProblems({ ...good, thinkSeconds: { first: 90, later: undefined as never } })).toContain("think times");
+  });
+
+  it("fails a match with no guest counts, or a count outside its kind", () => {
+    expect(entryProblems({ ...good, guestCounts: [] })).toContain("guest counts");
+    expect(entryProblems({ ...good, guestCounts: [2, 3] })).toContain("guest counts");
+    expect(entryProblems({ ...good, kind: "salon", guestCounts: [2, 3] })).toContain("guest counts");
+    expect(entryProblems({ ...good, kind: "salon", guestCounts: [9] })).toContain("guest counts");
+    expect(entryProblems({ ...good, kind: "salon", guestCounts: [3, 4, 8] })).toEqual([]);
   });
 });
 
