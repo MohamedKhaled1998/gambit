@@ -249,6 +249,23 @@ export interface QuadrilleDef extends MatchDef {
   penaltySeconds: number;
 }
 
+/** The Vigil's match definition: the common fields plus its own settings; a variant changes only these. */
+export interface VigilDef extends MatchDef {
+  type: "vigil";
+  /** Each guest's Candle, in seconds. */
+  candleSeconds: number;
+  /** Lots, one Favour each. */
+  lots: number;
+  /** The countdown that opens a Lot, in seconds; holding when it ends enters the Lot. */
+  countdownSeconds: number;
+  /** A bid is the time held rounded down to this many seconds. */
+  resolutionSeconds: number;
+  /** The pause between a Lot closing and its result is drawn from the seed within this range, in seconds. */
+  pauseSeconds: { min: number; max: number };
+  /** How long a Lot's result shows, in seconds. */
+  resultSeconds: number;
+}
+
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
@@ -383,6 +400,10 @@ export type Action =
   | { type: "submitRoutine"; guest: GuestId; order: string[] }
   /** The Quadrille's move: one of the guest's pieces to a square their Figure reaches, final once accepted. */
   | { type: "move"; guest: GuestId; piece: string; row: number; column: number }
+  /** The Vigil's Candle button pressed: during the countdown it can be pressed and let go freely; after it, never. */
+  | { type: "press"; guest: GuestId }
+  /** The Vigil's Candle button let go; after the countdown it is final for the Lot. */
+  | { type: "release"; guest: GuestId }
   | { type: "endGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
   | { type: "skipPrelude"; guest: GuestId }
@@ -577,6 +598,27 @@ export interface QuadrilleView {
   penalty: GuestId | null;
   /** How the latest round ended, kept through the next Routine; a null winner is a level cap, replayed without counting. */
   won: { winner: GuestId | null; why: "reached-throne" | "took-crown" | "more-pieces" | "nearer-throne" | "level" } | null;
+}
+
+/** The Vigil as a guest sees it: their own Candle and hold, the Lot and Favours, and past results. Never the rival's hold, bid or Candle. */
+export interface VigilView {
+  type: "vigil";
+  step: "countdown" | "burning" | "pause" | "result" | "done";
+  /** The Lot now up, from 1. */
+  lot: number;
+  lots: number;
+  favours: Record<GuestId, number>;
+  /** Your Candle left, in milliseconds, as of the last time it was settled (a Candle burning now is shown by the client from `burnFrom`). */
+  candleMs: number;
+  /** You are holding the Candle button. */
+  holding: boolean;
+  /** The Lot's burn has begun for you: you entered and haven't let go. */
+  burning: boolean;
+  /** When the countdown ends and burning begins. */
+  burnFrom: number;
+  /** Past Lots' results: the winner, or null for No Favour. */
+  results: { lot: number; winner: GuestId | null }[];
+  deadline: number | null;
 }
 
 /** The Weave as a guest sees it: the board and every confirmed Thread are public. A pending Thread lives only in its placer's client until Place. */

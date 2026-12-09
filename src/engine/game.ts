@@ -181,6 +181,8 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       return introAction(state, action, now);
     }
     case "submitRoutine":
+    case "press":
+    case "release":
     case "move":
     case "chooseFirst":
     case "placeThreads":
