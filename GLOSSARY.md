@@ -74,6 +74,10 @@ _Avoid_: Turn order (each match decides who goes first), seating, player order
 The 5 seconds a Salon match waits when it is an absent guest's turn, before that turn takes its worst result and play moves on.
 _Avoid_: Timeout, skip timer, AFK timer
 
+**Sealed step**:
+A step every guest still in the match takes at once, each choice hidden until all are revealed together, such as sealing a secret, an Accusation or a bid. It waits only for guests who are here; an absent guest's choice is the step's worst result.
+_Avoid_: Simultaneous action, blind round, commit phase
+
 ## The series
 
 **Series**:

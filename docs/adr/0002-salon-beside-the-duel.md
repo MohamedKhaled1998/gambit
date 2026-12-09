@@ -11,7 +11,7 @@ We chose this because the code audit (`docs/research/two-guest-assumptions.md` o
 
 ## Consequences
 
-- The match-type interface splits by kind: Duel match types keep `start(def, [GuestId, GuestId], …)` and a winner-or-tie result, and Salon match types get their own interface for three to eight guests. Neither kind's matches are drawn by the other.
+- The match-type interface splits by kind: Duel match types keep `start(def, [GuestId, GuestId], …)` and a winner-or-tie result, and Salon match types get their own interface for three to eight guests (amended by [ADR 0004](0004-one-match-type-interface-ending-in-a-ranking.md): one interface serves both kinds, ending in a Ranking). Neither kind's matches are drawn by the other.
 - A Salon's contest is a **Soirée**, not a series, and needs its own rules for scoring, ending, ready counters, Leaving, Rematch and One more. Those are decided in their own design tickets, not inherited from the series.
 - `GUESTS_PER_GAME` stops being one constant: the seat count follows the kind of game, fixed at creation.
 - Switching kind means creating a new game: an Invitation code always means one kind.
