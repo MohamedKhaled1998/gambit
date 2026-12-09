@@ -120,6 +120,18 @@ describe("what a Masked Hand guest sees", () => {
     expect(v.turn?.guest).not.toBe(first);
   });
 
+  it("shows the room left in the round: the cap less what the guest has already committed", () => {
+    let s = toBetting(start());
+    const first = view(s, "ana").first;
+    const other = G.find((g) => g !== first)!;
+    expect(view(s, first).room).toBe(59);
+    s = act(s, { type: "bet", to: 3 }, first, T0 + 4000);
+    s = act(s, { type: "call" }, other, T0 + 4000);
+    s = tick(s); // the second round opens
+    expect(view(s, first).room).toBe(56);
+    expect(view(s, "watcher").room).toBe(56);
+  });
+
   it("keeps a folded hand hidden, to the other guest and to an onlooker", () => {
     let s = toBetting(start());
     const first = view(s, "ana").first;

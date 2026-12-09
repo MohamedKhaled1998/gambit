@@ -372,3 +372,21 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vigil-unmask table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .vigil-unmask th, .vigil-unmask td { padding: var(--space-1); border-bottom: 1px solid #c9a24a33; }
 .vigil-why, .vigil-left.decided { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }
+
+/* The Masked Hand: cards are numerals in boxes, so every card and hand reads without colour. */
+.prelude-masked-hand { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mh-fit { display: flex; flex-direction: column; gap: var(--space-3); align-items: center; text-align: center; }
+.mh-head { font-size: var(--text-lg); }
+.mh-seat { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
+.mh-seat.turn { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.mh-tag { font-weight: 600; }
+.mh-stage { width: 100%; border: 1px solid #c9a24a66; padding: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.mh-pot { margin: 0; font-size: var(--text-lg); }
+.mh-cards { display: inline-flex; gap: var(--space-1); }
+.mh-card { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2rem; height: 3rem; border: 2px solid currentColor; border-radius: 6px; font-size: var(--text-lg); font-variant-numeric: tabular-nums; font-weight: 700; }
+.mh-card.back { border-style: dashed; opacity: .7; }
+.mh-accusations { list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); }
+.mh-bet, .mh-accuse { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; align-items: center; }
+.mh-stepper { display: inline-flex; align-items: center; gap: var(--space-1); }
+.mh-unmask ol { padding-left: var(--space-4); font-size: var(--text-sm); }
+.mh-why { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }

@@ -132,6 +132,7 @@ export const maskedHand: MaskedHandType = {
       stacks: open ? stacks : { ...state.chips },
       pot: open ? pot(state) : 0,
       cap: open && b ? b.cap : 0,
+      room: open && b ? b.cap - Math.min(...b.inDeal.map((g) => b.committed[g]!)) : 0,
       bets: Object.fromEntries(state.guests.map((g) => [g, b?.bets[g] ?? 0])),
       folded: b ? state.guests.filter((g) => !b.inDeal.includes(g)) : [],
       raisesLeft: b ? Math.max(0, b.maxRaises - b.raises) : state.def.raises,

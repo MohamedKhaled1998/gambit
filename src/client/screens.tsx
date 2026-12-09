@@ -8,6 +8,7 @@ import { useSound } from "./audio";
 import { WeaveScreen } from "./weave";
 import { FigurePatterns, QuadrilleScreen } from "./quadrille";
 import { VigilScreen, VigilUnmasked } from "./vigil";
+import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { FIGURES } from "../content/quadrille";
 import { DockSlot, Shell, ShellHeader, Sheet } from "./shell";
 
@@ -253,6 +254,8 @@ function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: 
   const picture = prelude.pictures[beat];
   const quad = prelude.quadrilles[beat];
   const vigil = prelude.vigils[beat];
+  const hand = prelude.maskedHands[beat];
+  if (hand) return <div className="prelude-masked-hand" style={{ pointerEvents: "none" }} aria-live="off"><MaskedHandScreen view={hand} guests={PRELUDE_GUESTS} you="ana" act={() => {}} demo /></div>;
   if (vigil) return <div className="prelude-vigil" style={{ pointerEvents: "none" }} aria-live="off"><VigilScreen view={vigil} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} demo /></div>;
   if (quad) return <div className="prelude-quadrille" style={{ pointerEvents: "none" }} aria-live="off"><QuadrilleScreen view={quad.view} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} lit={quad.light} demo /></div>;
   // The Weave's Prelude draws the match's real screen from the picture the engine built, for Ana to watch Ben.
@@ -386,6 +389,7 @@ function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMat
       {v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "vigil" ? (match.vigil ? <VigilUnmasked unmasking={match.vigil} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
+        : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -499,6 +503,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "quadrille") return <div className={demo ? "watched" : undefined}><QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "weave") return <div className={demo ? "watched" : undefined}><WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "vigil") return <div className={demo ? "watched" : undefined}><VigilScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
+  if (v.type === "maskedHand") return <div className={demo ? "watched" : undefined}><MaskedHandScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} /></div>;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
@@ -514,6 +519,7 @@ function headerFor(view: InGame): { phase: string; deadline: number | null } {
   const v = m.view!;
   if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline };
   if (v.type === "vigil") return { phase: `Lot ${v.lot} of ${v.lots}`, deadline: v.deadline };
+  if (v.type === "maskedHand") return { phase: `Deal ${v.deal} of ${v.deals}`, deadline: v.turn?.deadline ?? v.deadline };
   if (v.type === "weave") return { phase: m.name, deadline: v.deadline };
   return { phase: v.step === "secret" ? "Build your secret" : `Match ${matchNoOf(view)} · Turn ${v.turns.length + 1}`, deadline: v.deadline };
 }

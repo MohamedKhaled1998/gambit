@@ -8,6 +8,7 @@ export function entryProblems(def: MatchDef): string[] {
   if (def.type === "weave" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.picture)) problems.push("Prelude pictures");
   if (def.type === "quadrille" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.quadrille)) problems.push("Prelude pictures");
   if (def.type === "vigil" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.vigil)) problems.push("Prelude pictures");
+  if (def.type === "maskedHand" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.maskedHand)) problems.push("Prelude pictures");
   if (!text(def.workedExample)) problems.push("worked example");
   if (!text(def.rulesCard)) problems.push("Rules card");
   const t = def.thinkSeconds;

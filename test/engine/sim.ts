@@ -8,7 +8,7 @@ export function must(state: GameState, action: Action, now = 0): GameState {
 }
 
 /** The seed whose series draws The Cipher first, then The Weave, then The Quadrille. */
-export const CIPHER_FIRST_SEED = 4;
+export const CIPHER_FIRST_SEED = 13;
 
 /** A Foyer with `n` guests joined (the game takes two; more are for rejecting). By default its series opens on The Cipher. */
 export function foyerWith(n: number, seed = CIPHER_FIRST_SEED): GameState {
@@ -44,7 +44,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -94,5 +94,19 @@ function playVigil(state: GameState, result: "g0" | "g1" | "tie", now: number): 
   v.outcome = result === "tie" ? { tie: true } : { winner: result };
   v.why = result === "tie" ? "level" : "favours";
   v.deadline = null;
+  return must({ ...state, match: m }, { type: "tick" }, now);
+}
+
+/** The Masked Hand's Deals are played in masked-hand.test.ts; here the match is set to the state its last Deal leaves, and the clock settles it. */
+function playMaskedHand(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  const m = structuredClone(state.match!);
+  const h = m.state as { step: string; outcome: unknown; why: string; betting: unknown; accusation: unknown; stepEndsAt: number | null; chips: Record<string, number> };
+  h.step = "ended";
+  h.betting = null;
+  h.accusation = null;
+  h.stepEndsAt = null;
+  h.chips = result === "tie" ? { g0: 60, g1: 60 } : result === "g0" ? { g0: 70, g1: 50 } : { g0: 50, g1: 70 };
+  h.outcome = result === "tie" ? { tie: true } : { winner: result };
+  h.why = result === "tie" ? "level" : "chips";
   return must({ ...state, match: m }, { type: "tick" }, now);
 }

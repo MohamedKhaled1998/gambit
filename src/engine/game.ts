@@ -17,6 +17,9 @@ import {
   type CipherView,
   type WeaveView,
   type QuadrilleView,
+  type MaskedHandDef,
+  type MaskedHandUnmasking,
+  type MaskedHandView,
   type VigilDef,
   type VigilUnmasking,
   type VigilView,
@@ -36,6 +39,7 @@ import { MATCH_TYPES, type MatchType } from "./match-type";
 import { drawInt } from "./random";
 import { narratorView } from "./narrate";
 import { preludeQuadrilleView } from "./quadrille/prelude";
+import { preludeMaskedHandView } from "./masked-hand/prelude";
 import { preludeVigilView } from "./vigil/prelude";
 import { preludeWeaveView } from "./weave/prelude";
 
@@ -187,6 +191,10 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     case "submitRoutine":
     case "press":
     case "release":
+    case "bet":
+    case "call":
+    case "fold":
+    case "accuse":
     case "move":
     case "chooseFirst":
     case "placeThreads":
@@ -424,7 +432,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     case "match": {
       if (!state.match) return null;
       const { def, intro } = state.match;
-      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView);
+      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView);
       return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, intro: intro && introView(state, intro, guest), view } };
     }
     case "break": {
@@ -466,7 +474,8 @@ function finishedView(match: MatchRun, guest: GuestId): FinishedMatchView | null
   if (!ranking) return null;
   const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
   const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
-  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView, ...(unmasking && { vigil: unmasking }) };
+  const hand = match.def.type === "maskedHand" ? (run.type.unmasking(run.state) as MaskedHandUnmasking | null) : null;
+  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }) };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
@@ -476,6 +485,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
   const weave = def.type === "weave" ? (def as WeaveDef) : null;
   const quad = def.type === "quadrille" ? (def as QuadrilleDef) : null;
   const tiles = (s: string) => [...s];
+  const handDef = def.type === "maskedHand" ? (def as MaskedHandDef) : null;
   const vigilDef = def.type === "vigil" ? (def as VigilDef) : null;
   return {
     step: intro.step,
@@ -501,6 +511,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
             pictures: weave ? def.prelude.map((b) => preludeWeaveView(weave, b.picture)) : [],
             quadrilles: quad ? def.prelude.map((b) => preludeQuadrilleView(quad, b.quadrille)) : [],
             vigils: vigilDef ? def.prelude.map((b) => preludeVigilView(vigilDef, b.vigil)) : [],
+            maskedHands: handDef ? def.prelude.map((b) => preludeMaskedHandView(handDef, b.maskedHand)) : [],
           },
   };
 }

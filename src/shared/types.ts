@@ -62,6 +62,33 @@ export interface PreludeBeat {
   quadrille?: QuadrillePicture;
   /** The Vigil's real match screen as it looks during the beat. */
   vigil?: VigilPicture;
+  /** The Masked Hand's real match screen as it looks during the beat. */
+  maskedHand?: MaskedHandPicture;
+}
+
+/** A Masked Hand Prelude beat's picture: Ana's own screen, drawn by the real Masked Hand screen. Ben's hidden cards show only at the showdown, as in play. */
+export interface MaskedHandPicture {
+  step: "dealt" | "betting" | "turned" | "accusing" | "showdown";
+  deal: number;
+  /** Ana's two hidden cards. */
+  mine: number[];
+  /** The table cards turned up. */
+  table: number[];
+  /** Each guest's chips after the ante and their bets. */
+  stacks: { ana: number; ben: number };
+  pot: number;
+  cap: number;
+  /** Each guest's total bet in the open betting round. */
+  bets?: { ana: number; ben: number };
+  /** Whose turn it is. */
+  turn?: "ana" | "ben";
+  /** Revealed Accusations, and whether each hit; showdown only. */
+  accusations?: { ana: MaskedHandAccusation | null; ben: MaskedHandAccusation | null };
+  accused?: { ana: boolean; ben: boolean };
+  /** Both hidden hands, in the showdown. */
+  shown?: { ana: number[]; ben: number[] };
+  /** Ana has sealed hers. */
+  sealed?: boolean;
 }
 
 /** A Vigil Prelude beat's picture: Ana's own screen, drawn by the real Vigil screen. Ben is never shown, as in play. */
@@ -310,6 +337,18 @@ export interface MaskedHandAccusation {
   number: number;
 }
 
+/** The lowest number an Accusation of each hand rank may name, up to 10: only hands that can exist (no "3 straight"). Shared so the picker offers exactly what the engine accepts. */
+export const ACCUSATION_FIRST_NUMBER: Record<MaskedHandAccusation["rank"], number> = {
+  "four-of-a-kind": 1,
+  "full-house": 1,
+  "three-of-a-kind": 1,
+  pair: 1,
+  "two-pair": 2,
+  straight: 5,
+  // The highest card of five distinct numbers that aren't a straight is at least 6.
+  "high-card": 6,
+};
+
 /** A finished Deal as every guest and onlooker sees it: no hidden card unless a showdown showed it. */
 export interface MaskedHandPastDeal {
   deal: number;
@@ -338,6 +377,8 @@ export interface MaskedHandView {
   pot: number;
   /** What no guest's bets across the Deal may exceed; 0 between Deals. */
   cap: number;
+  /** What a bet may reach in the open round: the cap less what each guest has committed in earlier rounds; 0 between Deals. */
+  room: number;
   /** Each guest's total bet in the open betting round. */
   bets: Record<GuestId, number>;
   folded: GuestId[];
@@ -516,6 +557,12 @@ export type Action =
   | { type: "press"; guest: GuestId }
   /** The Vigil's Candle button let go; after the countdown it is final for the Lot. */
   | { type: "release"; guest: GuestId }
+  /** The Masked Hand's turn: bet or raise to a total for the round, call, or fold. There is no checking. */
+  | { type: "bet"; guest: GuestId; to: number }
+  | { type: "call"; guest: GuestId }
+  | { type: "fold"; guest: GuestId }
+  /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
+  | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
   | { type: "endGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
   | { type: "skipPrelude"; guest: GuestId }
@@ -782,6 +829,8 @@ export interface PreludeView {
   quadrilles: { view: QuadrilleView; light: string | null }[];
   /** A Vigil Prelude's real screen for each beat; empty for other matches. */
   vigils: VigilView[];
+  /** A Masked Hand Prelude's real screen for each beat; empty for other matches. */
+  maskedHands: MaskedHandView[];
 }
 
 /** The Prelude or think time before play. `ready` counts the two guests who have skipped or are ready: "1 of 2 ready". */
@@ -805,7 +854,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | null;
 }
 
 /** A guess shown at the unmasking: the guest who made it, the turn (from 1) and the guess with its clues. */
@@ -870,7 +919,9 @@ export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | 
 export interface FinishedMatchView {
   name: string;
   result: MatchResult;
-  view: CipherView | WeaveView | QuadrilleView | VigilView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView;
+  /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
+  maskedHand?: MaskedHandUnmasking;
   /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
   vigil?: VigilUnmasking;
 }
@@ -914,6 +965,10 @@ export type ClientAction =
   | { type: "move"; piece: string; row: number; column: number }
   | { type: "press" }
   | { type: "release" }
+  | { type: "bet"; to: number }
+  | { type: "call" }
+  | { type: "fold" }
+  | { type: "accuse"; accusation: MaskedHandAccusation | null }
   | { type: "endGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
@@ -924,7 +979,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

@@ -1,4 +1,4 @@
-import type { GuestId } from "../../shared/types";
+import { ACCUSATION_FIRST_NUMBER as FIRST_NUMBER, type GuestId } from "../../shared/types";
 import { openSealed, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
 import type { MaskedHandSettings } from "./deal";
 import { bestHand, compareGuests, type HandRank } from "./hands";
@@ -9,17 +9,6 @@ export interface Accusation {
   number: number;
 }
 
-/** The numbers an Accusation of each hand rank may name: only hands that can exist (no "3 straight"). */
-const FIRST_NUMBER: Record<HandRank, number> = {
-  "four-of-a-kind": 1,
-  "full-house": 1,
-  "three-of-a-kind": 1,
-  pair: 1,
-  "two-pair": 2,
-  straight: 5,
-  // The highest card of five distinct numbers that aren't a straight is at least 6.
-  "high-card": 6,
-};
 const LAST_NUMBER = 10;
 
 export function isAccusable(a: Accusation): boolean {
