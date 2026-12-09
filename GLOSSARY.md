@@ -211,7 +211,7 @@ _Avoid_: Turn (a Turn is The Cipher's), lap, wave
 ## The Masked Hand
 
 **Deal**:
-One hand of play in The Masked Hand: the ante, two hidden cards each, four table cards, two betting rounds, the Accusations and the showdown. A match has up to 7.
+One hand of play in The Masked Hand or The Masked Table: the ante, two hidden cards each, four table cards, two betting rounds, the Accusations and the showdown. A Masked Hand has up to 7; a Masked Table up to 10.
 _Avoid_: Hand (a hand is the cards), round (a round is The Weave's or The Quadrille's), game
 
 **Hand**:
@@ -223,17 +223,33 @@ The two cards only their guest sees in a Deal, until the showdown or the unmaski
 _Avoid_: Hole cards, private cards, pocket
 
 **Table cards**:
-The four cards both guests share in a Deal, turned up two then two.
+The four cards every guest in a Deal shares, turned up two then two.
 _Avoid_: Community cards, board, flop
 
 **Chips**:
-What guests bet in The Masked Hand; 60 each to start, and more chips after the last Deal wins.
+What guests bet in The Masked Hand and The Masked Table; 60 each to start. In a Masked Hand, more chips after the last Deal wins; at a Masked Table, reaching the target makes a guest safe.
 _Avoid_: Points, money, tokens, stack (as the chips themselves; a stack is one guest's chips)
 
 **Pot**:
-The chips bet in a Deal, taken by the better hand or split.
+The chips bet in a Deal by the guests in it, taken by the best hand or split.
 _Avoid_: Kitty, prize
 
 **Accusation**:
 A guest's one sealed call in a Deal, naming a hand rank and a number; any hand that matches it exactly, the accuser's own included, falls to last. A miss costs nothing.
 _Avoid_: Snipe, call (a call matches a bet), guess (a guess is The Cipher's)
+
+**Target**:
+The chips that make a guest safe at a Masked Table: 60 × guests ÷ (guests − 1), rounded down (90 for three guests, 80 for four, 75 for five, 72 for six).
+_Avoid_: Goal, threshold, safe line
+
+**Safe**:
+Having reached the target at a Masked Table: the guest keeps exactly the target, leaves the table, and ranks above everyone still playing, in the order guests became safe.
+_Avoid_: Won, finished, out (out is the opposite)
+
+**Out**:
+Having no chips left to pay the ante at a Masked Table: the guest leaves the table with no comeback and ranks below everyone still playing, the last to go out highest.
+_Avoid_: Bust, eliminated, dead, broke
+
+**Gift**:
+The chips a guest hands back to the table at a Masked Table: a safe guest's chips above the target, or all of a leaver's chips, split evenly among the guests still at the table.
+_Avoid_: Surplus (as the name), donation, refund

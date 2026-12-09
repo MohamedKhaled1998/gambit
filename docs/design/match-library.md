@@ -1,26 +1,27 @@
 # Match library
 
-Every match in Two-Faced's one-on-one series. Terms follow `GLOSSARY.md`; the series rules are in [`game-design.md`](game-design.md). The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3).
+Every match in Two-Faced, for a Duel's series or a Salon's Soirée. Terms follow `GLOSSARY.md`; the series rules are in [`game-design.md`](game-design.md). The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3).
 
 ## The library at a glance
 
-| Match | Match type | Think time (first play / later plays) |
-|---|---|---|
-| The Cipher | Cipher | 90 s / 30 s |
-| The Weave | Weave | 2 min / 30 s |
-| The Masked Hand | MaskedHand | 2 min / 30 s |
+| Match | Kind | Match type | Think time (first play / later plays) |
+|---|---|---|---|
+| The Cipher | Duel | Cipher | 90 s / 30 s |
+| The Weave | Duel | Weave | 2 min / 30 s |
+| The Masked Hand | Duel | MaskedHand | 2 min / 30 s |
+| The Masked Table | Salon, 3–6 guests | MaskedHand | 2 min / 30 s |
 
 ## Library-wide rules
 
 - **A match is data.** A match definition holds its name, rules summary, Rules card, worked example, Prelude script, think time on first play and on later plays, phase timings and match-type settings. A new match on an existing match type needs no code change.
-- **Every match ends in a strict ranking:** a win for one guest, or a tie, which the series replays.
+- **Every match ends in a Ranking.** A Duel match's is strict: a win for one guest, or a tie, which the series replays. A Salon match's may share places, by its own tie-breaks, and is never replayed ([ADR 0003](../adr/0003-soiree-scored-in-points.md)).
 - **The clock never waits for anyone.** A guest who doesn't act gets the step's worst result.
 - **Names and rules voice.** Masquerade names, playful and wry; rules summaries speak to the guest as "you", in about 40 words.
 - **Colour-blind guests.** A match never relies on hue alone.
-- **Library entry checks** (CI): Prelude script and worked example present, think time set, and one simulated two-guest run.
+- **Library entry checks** (CI): Prelude script and worked example present, think time set, and one simulated run (two guests for a Duel match; every guest count it allows for a Salon match).
 - **Every match brings its own Prelude, Rules card and think time,** following The Cipher's template.
 - **Every match type draws its unmasking:** the final state shown to both guests and the Gallery when the match ends, opening the break or the end screen.
-- **Onlookers see the public view:** what both guests can see, never either guest's private data before its reveal.
+- **Onlookers see the public view:** what every guest can see, never either guest's private data before its reveal.
 - **Originality.** Names, Prelude scripts and look are our own and don't copy any show's title, script or tile style.
 
 ## The Cipher
@@ -340,3 +341,115 @@ The picker offers only hands that can exist (no "3 straight").
   > Two cards are yours, four are shared. Bet, call or fold; there's no checking, and no bet beats the smaller stack. Before the showdown, accuse one hand by name: if it's there, even yours, it falls to last. Most chips after seven Deals wins.
 
   The card also holds the hand ranks, what an Accusation names, the tie-breaks and splits, the timings (20 s turn, 20 s Accusation), the 4-raise limit and the worked example.
+
+## The Masked Table
+
+*Everyone at the table plays the Masked Hand at once. Reach the target and you're safe, and your surplus goes back to the table; run dry and you're out. Whoever is left at the table last is the one nobody wants to be.*
+
+Match type **MaskedHand**, under the Salon interface: the Masked Hand's cards, hands, betting and Accusations, played by **3 to 6 guests** as a race to be **safe** ([ADR 0002](../adr/0002-salon-beside-the-duel.md) makes it its own entry; it shares the Duel's code). Everything in [The Masked Hand](#the-masked-hand) holds except as below.
+
+### Settings
+
+| Setting | Value |
+|---|---|
+| Guests | 3 to 6 |
+| Cards | 40: four each of 1 to 10, no suits |
+| Hidden cards | 2 per guest |
+| Table cards | 4, turned up 2 then 2 |
+| Starting chips | 60 per guest |
+| Target | 60 × guests ÷ (guests − 1), rounded down: 90 for 3, 80 for 4, 75 for 5, 72 for 6 |
+| Ante | 1 |
+| Minimum bet | 1 in the first betting round, 2 in the second |
+| Raises | 4 per betting round, all guests together |
+| Deals | 10 at most |
+| Deal and table cards shown | 3 s |
+| Turn | 20 s |
+| Accusation | 20 s |
+| Showdown shown | 5 s |
+| Safe or out shown | 3 s |
+
+The target leaves exactly enough chips at the table for every guest but one to be safe.
+
+### At the table
+
+- **Seats.** Guests sit in the Soirée's seat order. Only guests **at the table** (neither safe nor out) are dealt in.
+- **Who acts first.** In Deal 1, the first seat in seat order. Each later Deal, the next guest at the table in seat order after the one who acted first in the previous Deal. Turns go round in seat order.
+- **The cap.** After the ante, the cap for the Deal is the smallest stack among the guests dealt in, absent guests included. No guest's bets across the whole Deal may exceed it, so every guest can always cover every bet, and there are **no side pots**.
+
+### A Deal
+
+1. **Ante.** Each guest at the table puts 1 chip into the pot; the cap is set.
+2. **Dealing.** The cards are shuffled from the seed; each guest gets two hidden cards, and two table cards are turned up.
+3. **First betting round,** starting with the guest who acts first. On their turn a guest may **bet or raise** (to any total up to the cap, at least the round's minimum and at least 1 more than the current bet), **call** or **fold**. There is no checking: until someone bets, a guest must bet at least the minimum or fold. The round ends once every guest still in has acted since the last bet or raise and all their bets are level. After 4 raises in the round, guests may only call or fold. Once the bet is the cap, guests may only call or fold.
+4. **Two more table cards** are turned up, and the **second betting round** follows the same rules, minimum 2, starting with the first guest still in from the one who acts first.
+5. **Accusations.** Every guest still in the Deal may make one sealed **Accusation**, as in the Masked Hand; folded guests make none. All are revealed together. Two guests may name the same hand; it falls once. Every hand that matches an Accusation exactly, the accuser's own included, is turned face up and ranks below every hand that wasn't accused.
+6. **Showdown.** The hidden cards of every guest still in are shown for 5 s, and the best hand takes the pot.
+
+If every guest but one folds, that guest takes the pot at once, with no Accusations and no showdown. Once every guest still in has put the cap in, any betting left is skipped: the remaining table cards are turned up, then the Accusations and the showdown.
+
+### Who wins a pot
+
+- Accused hands rank below every hand that wasn't accused. If every hand in the showdown was accused, the pot is split among all of them.
+- Otherwise, the best hand that wasn't accused wins, compared as in the Masked Hand: hand rank, then the hand's numbers, then the higher hidden card, then the other hidden card.
+- Guests still level split the pot. An odd chip goes to the first of them in seat order from the guest who acted first in the Deal.
+
+### Safe, out and the Gift
+
+After each pot is paid:
+
+- **Safe.** A guest with at least the target is **safe**: they keep exactly the target and leave the table for the rest of the match. Their chips above the target are their **Gift**: split evenly among the guests still at the table, any odd chips one each in seat order from the guest after the safe one.
+- **Out.** A guest with no chips left can't pay the next ante: they are **out** and leave the table, with no comeback. Gifts never reach a guest who is out.
+- **Leaving.** A guest who leaves during the match is placed last, as the Soirée rules. Their chips are a Gift to the guests still at the table, and they leave it at once.
+
+### Ending and the Ranking
+
+- **Ending.** The match ends once one guest or none is left at the table, or after the 10th Deal.
+- **Ranking,** from the top:
+  1. **Safe guests,** in the order they became safe. Guests made safe by the same pot: more chips after the pot (before the Gift) ranks higher; still level, they share the place.
+  2. **Guests still at the table** when the match ends, by chips, more ranking higher; equal chips share the place. When the match ends with one guest left, that guest is **the last one left** and is here, alone.
+  3. **Out guests,** in reverse order of going out: the last to go out ranks highest. Guests out after the same Deal: more chips at the start of that Deal ranks higher; still level, they share the place.
+  4. Guests who left, below everyone (as the Soirée rules).
+- The Soirée turns the Ranking into points. A Masked Table is never replayed.
+
+### Timing, absent guests and worst results
+
+- The clock never waits for anyone. A guest who doesn't act within their 20 s turn **folds**; a guest who doesn't accuse in time makes no Accusation.
+- An **absent guest** keeps their seat and their chips: they pay the ante and are dealt in, and their stack counts for the cap. When it is their turn they get the 5 s Grace, then they fold. They make no Accusation.
+- **Worst results:** a turn's is a fold; the Accusation's is none.
+- The Accusations are a step everyone acts in at once: they end once every guest still in who is here has accused, or at 20 s.
+
+### What each guest sees
+
+- Their own two hidden cards; the table cards; every guest's stack, the target, the pot, the cap, every bet, raise and fold; who is safe, out or absent; whose turn it is and its clock.
+- Never another guest's hidden cards before the showdown. A folded hand stays hidden until the unmasking.
+- Accusations only once all of them are revealed.
+
+**Onlookers** see a neutral table with the public view: table cards, stacks, pot, cap, bets and folds, safe and out markers, the Accusations once revealed, and the showdown. Never a hidden card before the showdown.
+
+**Unmasking:** every Deal's hidden cards for every guest and its table cards, every Accusation and whether it hit, who took each pot, every Gift, and the order guests became safe or went out.
+
+### Think time and Prelude
+
+- **Think time:** 2 minutes on first play in a Soirée, 30 s on later plays.
+- **Prelude outline:** it plays on the match's real screens, with Ana, Ben, Cleo and Dev, and covers, in order:
+  1. the cards (1 to 10, four of each, no suits), your two hidden cards and the four table cards;
+  2. hands: best five of six, and their ranks;
+  3. betting round the table: the ante, no checking, bet, raise, call, fold, the cap of the smallest stack;
+  4. the Accusation: name a hand rank and number; every matching hand, even your own, falls to last; a miss is free;
+  5. the showdown and who takes the pot, splits included;
+  6. the target: reach it and you're safe, and your surplus is a Gift to the table;
+  7. out of chips and you're out; the last one left at the table ranks below everyone safe;
+  8. the worked example.
+- **Worked example:** four guests, so the target is 80. Ana acts first. Everyone antes 1 (pot 4; each has 59, so the cap is 59).
+  - Ana holds 9 9, Ben 7 8, Cleo 10 2, Dev 3 4. The table turns up 9 6.
+  - First round: Ana bets 3; Ben calls; Cleo raises to 6; Dev folds; Ana and Ben call. Pot 22.
+  - The table turns up 10 4. Ana has three 9s; Ben has a 10 straight (6 7 8 9 10); Cleo has a pair of 10s.
+  - Second round: Ana bets 2; Ben raises to 8; Cleo and Ana call. Pot 46.
+  - Accusations: Ana accuses a 10 straight; Ben accuses a pair of 10s; Cleo accuses a 9 straight. Ana's hits Ben's straight and Ben's hits Cleo's pair: both fall to last. Cleo's misses.
+  - Showdown: Ana's three 9s take the pot: 91 chips. She is **safe**, keeps 80, and her Gift of 11 goes to the table: 3 each to Ben, Cleo and Dev, and the odd 2 to Ben and Cleo. Ben has 49, Cleo 49, Dev 62.
+  - Ben, Cleo and Dev play on, and Ben acts first in the next Deal.
+- **Rules card:** text only. Its summary:
+
+  > Two cards are yours, four are shared. Bet, call or fold; no bet beats the smallest stack. Accuse one hand by name: if it's there, even yours, it falls to last. Reach the target to be safe; your surplus goes to the table. Run dry and you're out; don't be the last one left.
+
+  The card also holds the target for each table size, the hand ranks, what an Accusation names, the tie-breaks and splits, the Ranking, the timings (20 s turn, 20 s Accusation), the 4-raise limit and the worked example.
