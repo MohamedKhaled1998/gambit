@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { MATCH_TYPES, type MatchType } from "../../src/engine/match-type";
 import type { VigilState } from "../../src/engine/vigil/vigil";
@@ -306,5 +307,118 @@ describe("What a guest sees while a Lot burns", () => {
     expect(pausing.results).toEqual([]);
     expect(pausing.deadline).toBeNull();
     expect(view(st, "g1", resultAt)).toMatchObject({ favours: { g0: 1, g1: 0 }, results: [{ lot: 1, winner: "g0" }] });
+  });
+});
+
+/** Plays one Lot with the given holds (seconds burned, or "out") and runs on past its result to the next Lot or the end. */
+const playLot = (st: VigilState, a: number | "out", b: number | "out") => {
+  let x = a === "out" && b === "out" ? vigil.tick(st, vigil.nextDeadline(st)!) : lotWith(a, b, st);
+  x = vigil.tick(x, vigil.nextDeadline(x)!); // the pause ends: the result shows
+  return vigil.tick(x, vigil.nextDeadline(x)!); // the result ends
+};
+const play = (holds: [number | "out", number | "out"][], def: VigilDef = DEF) => holds.reduce((st, [a, b]) => playLot(st, a, b), start(7, def));
+const SHORT = { ...DEF, lots: 3, candleSeconds: 60 };
+
+describe("Winning the Vigil", () => {
+  it("goes to the guest with more Favours after the last Lot", () => {
+    const st = play([[2, 1], [1, 2], [3, 1]], SHORT);
+    expect(vigil.result(st)).toEqual([["g0"], ["g1"]]);
+    expect(vigil.nextDeadline(st)).toBeNull();
+  });
+
+  it("goes to more Candle left when Favours are level", () => {
+    // g0 wins Lot 1 holding 5 s; g1 wins Lot 2 holding 2 s: g1 has more Candle left.
+    const st = play([[5, 1], [1, 2], ["out", "out"]], SHORT);
+    expect(view(st, "g0").favours).toEqual({ g0: 1, g1: 1 });
+    expect(vigil.result(st)).toEqual([["g1"], ["g0"]]);
+  });
+
+  it("is a tie when Favours and Candles are level to the half-second, and the Candle left is compared rounded down", () => {
+    const st = play([[2, 1], [1, 2], ["out", "out"]], SHORT);
+    expect(vigil.result(st)).toEqual([["g0", "g1"]]);
+    const close = play([[2.1, 1], [1.4, 2.9], ["out", "out"]], SHORT); // 3.5 s vs 3.9 s burned: different half-seconds
+    expect(vigil.result(close)).toEqual([["g0"], ["g1"]]);
+    const level = play([[2.2, 1], [1, 2.4], ["out", "out"]], SHORT); // 3.2 s and 3.4 s burned: both 3 s rounded down
+    expect(vigil.result(level)).toEqual([["g0", "g1"]]);
+  });
+
+  it("is still running while the last Lot has not closed", () => {
+    expect(vigil.result(play([[2, 1], [1, 2]], SHORT))).toBeNull();
+  });
+});
+
+describe("Ending early", () => {
+  it("ends once a lead is greater than the Lots left, after the Lot's result", () => {
+    const st = play([[2, 1], [2, 1]], { ...SHORT, lots: 4 }); // 2-0 with 2 left: level with the Lots left
+    expect(vigil.result(st)).toBeNull();
+    const more = playLot(st, 2, 1); // 3-0 with 1 left
+    expect(vigil.result(more)).toEqual([["g0"], ["g1"]]);
+    expect(vigil.nextDeadline(more)).toBeNull();
+  });
+
+  it("doesn't end when the lead equals the Lots left", () => {
+    expect(vigil.result(play([[2, 1], [2, 1]], { ...SHORT, lots: 4 }))).toBeNull();
+  });
+
+  it("doesn't end before the deciding result has shown", () => {
+    let st = lotWith(2, 1, play([[2, 1], [2, 1]], { ...SHORT, lots: 4 }));
+    st = vigil.tick(st, vigil.nextDeadline(st)!);
+    expect(vigil.result(st)).toBeNull();
+    expect(view(st, "g0").step).toBe("result");
+  });
+});
+
+describe("The Vigil's unmasking", () => {
+  it("is null while the match runs", () => {
+    expect(vigil.unmasking(play([[2, 1]], SHORT))).toBeNull();
+  });
+
+  it("shows every Lot's bids (or sat out) and winner, both Candles left, and what decided it", () => {
+    const st = play([[2, 1], ["out", 1], [3, 1]], SHORT);
+    expect(vigil.unmasking(st)).toEqual({
+      type: "vigil",
+      lots: [
+        { lot: 1, bids: { g0: 2000, g1: 1000 }, winner: "g0" },
+        { lot: 2, bids: { g0: null, g1: 1000 }, winner: "g1" },
+        { lot: 3, bids: { g0: 3000, g1: 1000 }, winner: "g0" },
+      ],
+      candleMs: { g0: s(55), g1: s(57) },
+      winner: "g0",
+      why: "favours",
+    });
+  });
+
+  it("names the Candle when Favours were level, and a tie when nothing separates them", () => {
+    expect(vigil.unmasking(play([[5, 1], [1, 2], ["out", "out"]], SHORT))).toMatchObject({ winner: "g1", why: "candle" });
+    expect(vigil.unmasking(play([[2, 1], [1, 2], ["out", "out"]], SHORT))).toMatchObject({ winner: null, why: "level" });
+  });
+});
+
+describe("What a guest and an onlooker see", () => {
+  it("shows an onlooker only the Lot, Favours and results, never a Candle or a hold", () => {
+    const st = act(start(), "press", "g0", T0 + s(1));
+    expect(view(st, "watcher")).toMatchObject({ candleMs: 0, holding: false, burning: false });
+    const burning = vigil.tick(st, BURN);
+    expect(view(burning, "watcher")).toMatchObject({ step: "pause", deadline: null, candleMs: 0, holding: false, burning: false });
+  });
+
+  it("never lets a rival's hold, bid or Candle reach the other guest's view or an onlooker's before the unmasking", () => {
+    const LONG = { ...DEF, pauseSeconds: { min: 60, max: 60 } };
+    const run = (rival: { enters: boolean; letGoAt: number }) => {
+      let st = act(start(7, LONG), "press", "g0", T0 + s(1));
+      if (rival.enters) st = act(st, "press", "g1", T0 + s(1));
+      st = vigil.tick(st, BURN);
+      if (rival.enters) st = act(st, "release", "g1", BURN + rival.letGoAt);
+      return st;
+    };
+    fc.assert(
+      fc.property(fc.boolean(), fc.integer({ min: 0, max: 20_000 }), fc.boolean(), fc.integer({ min: 0, max: 20_000 }), fc.integer({ min: 21_000, max: 60_000 }), (e1, r1, e2, r2, at) => {
+        const x = run({ enters: e1, letGoAt: r1 });
+        const y = run({ enters: e2, letGoAt: r2 });
+        // g0 is still burning in both, so the Lot is open: g0 and an onlooker see the same whatever g1 did.
+        expect(view(x, "g0", BURN + at)).toEqual(view(y, "g0", BURN + at));
+        expect(view(x, "watcher", BURN + at)).toEqual(view(y, "watcher", BURN + at));
+      }),
+    );
   });
 });

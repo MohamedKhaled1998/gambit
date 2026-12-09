@@ -1,4 +1,4 @@
-import type { GuestId, MatchResult, Ranking, VigilDef, VigilView } from "../../shared/types";
+import type { GuestId, MatchResult, Ranking, VigilDef, VigilUnmasking, VigilView } from "../../shared/types";
 import { duelGuests, duelRanking } from "../ranking";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
@@ -35,6 +35,8 @@ export interface VigilState {
   shown: number;
   deadline: number | null;
   outcome: MatchResult | null;
+  /** What decided the match, once it has ended. */
+  why: VigilUnmasking["why"] | null;
 }
 
 export type VigilAction = { type: "press" } | { type: "release" };
@@ -64,6 +66,7 @@ export const vigil: VigilType = {
       shown: 0,
       deadline: null,
       outcome: null,
+      why: null,
     };
     openLot(state, at);
     return { state, seed: state.seed };
@@ -118,7 +121,16 @@ export const vigil: VigilType = {
   },
 
   // The match's own ending, unmasking and leave rule are built on top of this by later tickets.
-  unmasking: () => null,
+  unmasking(state): VigilUnmasking | null {
+    if (!state.outcome || !state.why) return null;
+    return {
+      type: "vigil",
+      lots: state.lots.map((l) => ({ lot: l.lot, bids: { ...l.bids }, winner: l.winner })),
+      candleMs: { ...state.candle },
+      winner: "winner" in state.outcome ? state.outcome.winner : null,
+      why: state.why,
+    };
+  },
   presence: (state) => state,
   leave: (state) => state,
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
@@ -156,10 +168,7 @@ function step(state: VigilState, at: number): void {
     state.shown += 1;
     state.deadline = at + ms(state.def.resultSeconds);
   } else if (state.step === "result") {
-    if (state.lot >= state.def.lots) {
-      state.step = "done";
-      state.deadline = null;
-    } else openLot(state, at);
+    if (!decide(state)) openLot(state, at);
   }
 }
 
@@ -192,4 +201,26 @@ function settle(state: VigilState, at: number): void {
   [pause, state.seed] = drawInt(state.seed, ms(state.def.pauseSeconds.min), ms(state.def.pauseSeconds.max));
   state.step = "pause";
   state.deadline = at + pause;
+}
+
+/** Ends the match after a result if it is decided: a lead greater than the Lots left, or the last Lot played. Returns whether it ended. */
+function decide(state: VigilState): boolean {
+  const [a, b] = state.guests;
+  const left = state.def.lots - state.lot;
+  const lead = state.favours[a]! - state.favours[b]!;
+  if (left > 0 && Math.abs(lead) <= left) return false;
+  const resolution = ms(state.def.resolutionSeconds);
+  const candle = (g: GuestId) => Math.floor(state.candle[g]! / resolution);
+  let winner: GuestId | null = null;
+  if (lead !== 0) {
+    winner = lead > 0 ? a : b;
+    state.why = "favours";
+  } else if (candle(a) !== candle(b)) {
+    winner = candle(a) > candle(b) ? a : b;
+    state.why = "candle";
+  } else state.why = "level";
+  state.outcome = winner ? { winner } : { tie: true };
+  state.step = "done";
+  state.deadline = null;
+  return true;
 }

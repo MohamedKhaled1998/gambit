@@ -684,7 +684,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | null;
 }
 
 /** A guess shown at the unmasking: the guest who made it, the turn (from 1) and the guess with its clues. */
@@ -730,14 +730,26 @@ export interface QuadrilleUnmasking {
   move: { guest: GuestId; figure: string; piece: string; from: Square; to: Square; takes: PieceKind | null } | null;
 }
 
+/** The Vigil's unmasking: every Lot's two bids (null: sat out) and winner, both Candles left, and what decided the match. */
+export interface VigilUnmasking {
+  type: "vigil";
+  lots: { lot: number; bids: Record<GuestId, number | null>; winner: GuestId | null }[];
+  /** Each guest's Candle left at the end, in milliseconds. */
+  candleMs: Record<GuestId, number>;
+  /** The match's winner; null for a tie. */
+  winner: GuestId | null;
+  /** What decided it: more Favours, more Candle left, or nothing (a tie, replayed). */
+  why: "favours" | "candle" | "level";
+}
+
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
   name: string;
   result: MatchResult;
-  view: CipherView | WeaveView | QuadrilleView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView;
 }
 
 export type GuestView =

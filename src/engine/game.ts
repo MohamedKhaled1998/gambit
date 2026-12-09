@@ -17,6 +17,7 @@ import {
   type CipherView,
   type WeaveView,
   type QuadrilleView,
+  type VigilView,
   type Intro,
   type IntroView,
   type GameState,
@@ -407,7 +408,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     case "match": {
       if (!state.match) return null;
       const { def, intro } = state.match;
-      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView);
+      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView);
       return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, intro: intro && introView(state, intro, guest), view } };
     }
     case "break": {
@@ -448,7 +449,7 @@ function finishedView(match: MatchRun, guest: GuestId): FinishedMatchView | null
   const ranking = run.type.result(run.state);
   if (!ranking) return null;
   const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
-  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView };
+  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
