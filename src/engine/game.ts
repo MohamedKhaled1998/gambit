@@ -513,14 +513,16 @@ function finishSalonMatch(state: GameState, def: MatchDef, ranking: Ranking, now
   const soiree = series.soiree!;
   const n = state.guests.length;
   let position = 0;
+  const placePoints: number[] = [];
   for (const place of ranking) {
+    placePoints.push(n - 1 - position);
     for (const g of place) {
       soiree.points[g] = (soiree.points[g] ?? 0) + (n - 1 - position);
       soiree.places[g]![position] = (soiree.places[g]![position] ?? 0) + 1;
     }
     position += place.length;
   }
-  soiree.rankings.push({ name: def.name, ranking: ranking.map((p) => [...p]) });
+  soiree.rankings.push({ name: def.name, ranking: ranking.map((p) => [...p]), points: placePoints });
   series.results.push({ name: def.name, winner: ranking[0]![0]! });
   if (soiree.rankings.length >= SOIREE_MATCHES[state.soireeLength] || belowMinimum(state)) {
     soiree.winners = soireeWinners(state.guests.map((g) => g.id), soiree, state.left);

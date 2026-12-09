@@ -1,6 +1,7 @@
-import { CODE_LENGTH, GUESTS_PER_GAME, MAX_NAME_LENGTH, type ClientAction, type GuestView } from "../shared/types";
+import { CODE_LENGTH, MAX_NAME_LENGTH, SALON_MIN_GUESTS, SOIREE_LENGTHS, SOIREE_MATCHES, type ClientAction, type GameKind, type GuestView, type SoireeLength } from "../shared/types";
 import { MaskIcon } from "./mask";
 import { GalleryStrip, InPersonSwitch } from "./screens";
+import { salonOpen } from "./salon";
 import { useMusic } from "./audio";
 import { DockSlot, Shell, ShellHeader } from "./shell";
 import { useState } from "react";
@@ -12,9 +13,12 @@ const entranceHeader = (phase: string) => <ShellHeader phase={phase} deadline={n
 
 /** The house's opening card: your name, then Host a game (the primary button) or join with an Invitation code. */
 export function Home({ name, setName, code, setCode, error, host, join, watch }: {
-  name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; host: () => void; join: () => void; watch: () => void;
+  name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; host: (kind: GameKind) => void; join: () => void; watch: () => void;
 }) {
   const named = name.trim().length > 0;
+  // The Duel/Salon choice stays hidden until a Salon match is in the library.
+  const choosable = salonOpen();
+  const [kind, setKind] = useState<GameKind>("duel");
   return (
     <Shell phaseKey="home" header={entranceHeader("Welcome")}>
       <section className="entrance">
@@ -30,11 +34,18 @@ export function Home({ name, setName, code, setCode, error, host, join, watch }:
           <input className="entrance-code-input" value={code} maxLength={CODE_LENGTH} autoCapitalize="characters" autoComplete="off" spellCheck={false}
             placeholder={"·".repeat(CODE_LENGTH)} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         </label>
+        {choosable && (
+          <div className="segmented" role="radiogroup" aria-label="Kind of game">
+            {([["duel", "Duel · two guests"], ["salon", "Salon · three to eight"]] as const).map(([k, label]) => (
+              <button key={k} role="radio" aria-checked={kind === k} className={kind === k ? "primary" : "secondary"} onClick={() => setKind(k)}>{label}</button>
+            ))}
+          </div>
+        )}
         {!named && <p className="hint">Give a name to host or join.</p>}
         {error && <p className="error">{error}</p>}
       </section>
       <DockSlot>
-        <button className="primary" disabled={!named} onClick={host}>Host a game</button>
+        <button className="primary" disabled={!named} onClick={() => host(choosable ? kind : "duel")}>Host a game</button>
         <button className="secondary" disabled={!named || code.length !== CODE_LENGTH} onClick={join}>Join with an Invitation code</button>
         <button className="secondary" disabled={!named || code.length !== CODE_LENGTH} onClick={watch}>Watch with an Invitation code</button>
       </DockSlot>
@@ -48,7 +59,7 @@ export function Full({ back }: { back: () => void }) {
     <Shell phaseKey="full" header={entranceHeader("Two-Faced")}>
       <section className="entrance">
         <h1>This game is full</h1>
-        <div className="panel">Two guests are playing and the Gallery is full. Ask the Host for a new Invitation code.</div>
+        <div className="panel">Every seat is taken and the Gallery is full. Ask the Host for a new Invitation code.</div>
       </section>
       <DockSlot><button className="primary" onClick={back}>Back</button></DockSlot>
     </Shell>
@@ -60,8 +71,8 @@ export function WatchOnly({ watch, back }: { watch: () => void; back: () => void
   return (
     <Shell phaseKey="watch-only" header={entranceHeader("Two-Faced")}>
       <section className="entrance">
-        <h1>Both seats are taken</h1>
-        <div className="panel">Two guests already have their seats, but you can still watch from the Gallery.</div>
+        <h1>No seat is free</h1>
+        <div className="panel">Every seat is taken or the doors have closed, but you can still watch from the Gallery.</div>
       </section>
       <DockSlot>
         <button className="primary" onClick={watch}>Watch from the Gallery</button>
@@ -85,20 +96,30 @@ function useShare(code: string): { share: () => void; copied: boolean } {
 /** The series length as a segmented control and the allowed matches as a checklist: the Host's to change, everyone's to see. */
 function SeriesChoice({ view, act }: { view: Extract<GuestView, { phase: "foyer" }>; act: Act }) {
   const lengths = [["best-of-three", "Best of three"], ["single", "Single match"]] as const;
+  const salon = view.kind === "salon";
+  const soireeLabel: Record<SoireeLength, string> = { three: "3 matches", five: "5 matches", single: "Single match" };
   const allowed = view.matches.filter((m) => m.allowed).map((m) => m.id);
   return (
     <div className="panel series-choice">
-      <div className="segmented" role="radiogroup" aria-label="Series length">
-        {lengths.map(([length, label]) => (
-          <button key={length} role="radio" aria-checked={view.seriesLength === length} className={view.seriesLength === length ? "primary" : "secondary"} disabled={!view.canChoose} onClick={() => act({ type: "setSeriesLength", length })}>{label}</button>
-        ))}
-      </div>
+      {salon ? (
+        <div className="segmented" role="radiogroup" aria-label="Soirée length">
+          {SOIREE_LENGTHS.map((length) => (
+            <button key={length} role="radio" aria-checked={view.soireeLength === length} className={view.soireeLength === length ? "primary" : "secondary"} disabled={!view.canChoose} onClick={() => act({ type: "setSoireeLength", length })}>{soireeLabel[length]}</button>
+          ))}
+        </div>
+      ) : (
+        <div className="segmented" role="radiogroup" aria-label="Series length">
+          {lengths.map(([length, label]) => (
+            <button key={length} role="radio" aria-checked={view.seriesLength === length} className={view.seriesLength === length ? "primary" : "secondary"} disabled={!view.canChoose} onClick={() => act({ type: "setSeriesLength", length })}>{label}</button>
+          ))}
+        </div>
+      )}
       <ul className="match-checklist" aria-label="Allowed matches">
         {view.matches.map((m) => (
           <li key={m.id}>
             <label>
               <input type="checkbox" checked={m.allowed} disabled={!view.canChoose || (m.allowed && allowed.length === 1)} onChange={() => act({ type: "setAllowedMatches", matches: m.allowed ? allowed.filter((id) => id !== m.id) : [...allowed, m.id] })} />
-              {" "}{m.name}
+              {" "}{m.name}{m.needs && <span className="muted small"> · {m.needs}</span>}
             </label>
           </li>
         ))}
@@ -113,6 +134,8 @@ export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { p
   const { share, copied } = useShare(code);
   const isHost = view.you === view.host;
   const seats = view.guests.length;
+  const salon = view.kind === "salon";
+  const total = view.seats;
   return (
     <Shell phaseKey="foyer" header={entranceHeader("The Foyer")}>
       <section className="entrance">
@@ -129,19 +152,20 @@ export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { p
               {view.canRemove && g.id !== view.host && <button className="small" onClick={() => act({ type: "removeGuest", target: g.id })}>Remove</button>}
             </div>
           ))}
-          {Array.from({ length: Math.max(0, GUESTS_PER_GAME - seats) }, (_, i) => (
-            <div key={`empty-${i}`} className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for the other guest…</span></div>
+          {Array.from({ length: Math.max(0, total - seats) }, (_, i) => (
+            <div key={`empty-${i}`} className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">{salon ? "An empty seat" : "Waiting for the other guest…"}</span></div>
           ))}
         </div>
-        <p className="muted small center">{seats} of {GUESTS_PER_GAME} seats taken.{isHost && seats < GUESTS_PER_GAME ? " Share the code with the other guest." : ""}</p>
+        <p className="muted small center">{seats} of {total} seats taken.{isHost && salon && seats < SALON_MIN_GUESTS ? ` A Salon needs at least ${SALON_MIN_GUESTS} guests.` : isHost && !salon && seats < total ? " Share the code with the other guest." : ""}</p>
         <GalleryStrip gallery={view.gallery} you={view.you} />
         <SeriesChoice view={view} act={act} />
         <InPersonSwitch view={view} act={act} />
-        {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the series.</p>}
+        {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the {salon ? "Soirée" : "series"}.</p>}
+        {isHost && view.startReason && <p className="hint" role="status">{view.startReason}</p>}
         {error && <p className="error">{error}</p>}
       </section>
       {isHost && (
-        <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>Start the series · {view.seriesLength === "single" ? "single match" : "best of three"}</button></DockSlot>
+        <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>{salon ? `Start the Soirée · ${view.soireeLength === "single" ? "single match" : `${SOIREE_MATCHES[view.soireeLength]} matches`}` : `Start the series · ${view.seriesLength === "single" ? "single match" : "best of three"}`}</button></DockSlot>
       )}
     </Shell>
   );

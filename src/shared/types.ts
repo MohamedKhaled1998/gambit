@@ -517,6 +517,8 @@ export const SOIREE_MATCHES: Record<SoireeLength, number> = { three: 3, five: 5,
 export interface SoireeResult {
   name: string;
   ranking: Ranking;
+  /** The points each place of `ranking` scored, in the same order: N−1 for the first, a shared place the best place it covers. */
+  points: number[];
 }
 
 /** A Soirée's running score; a Salon's counterpart of the series' wins. */

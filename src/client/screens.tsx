@@ -11,6 +11,7 @@ import { VigilScreen, VigilUnmasked } from "./vigil";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { FIGURES } from "../content/quadrille";
 import { DockSlot, Shell, ShellHeader, Sheet } from "./shell";
+import { RankingList, SalonTable, SoireeScoreboard, salonScore, winnersLine } from "./salon";
 
 type Act = (action: ClientAction) => void;
 
@@ -285,7 +286,7 @@ function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: 
 }
 
 /** The Prelude, then think time: a full-screen card, with both phones reading the same beat off the game's clock. */
-function IntroPhase({ intro, now, act, name, matchNo, watching }: { intro: IntroView; now: number; act: Act; name: string; matchNo: number; watching: boolean }) {
+function IntroPhase({ intro, now, act, name, matchNo, watching, salon }: { intro: IntroView; now: number; act: Act; name: string; matchNo: number; watching: boolean; salon: boolean }) {
   const p = intro.prelude;
   const beat = p ? preludeBeatAt(p.beats, now - p.startedAt) : null;
   const current = p && beat !== null ? p.beats[beat]! : null;
@@ -295,7 +296,7 @@ function IntroPhase({ intro, now, act, name, matchNo, watching }: { intro: Intro
       {p && <div className="stepbar" aria-hidden="true">{p.beats.map((_, i) => <span key={i} className={beat !== null && i <= beat ? "on" : ""} />)}</div>}
       {(!current || current.scene === "title" || !prelude) && (
         <div className="intro-title">
-          <p className="kicker">{`Match ${matchNo} of the series`}</p>
+          <p className="kicker">{`Match ${matchNo} of the ${salon ? "Soirée" : "series"}`}</p>
           <h1>{name}</h1>
           {!prelude && <p className="muted">{watching ? "Think time: the guests plan their strategy." : "Think time: plan your strategy."}</p>}
         </div>
@@ -326,12 +327,12 @@ function RulesCard({ card, matchId }: { card: string; matchId: string }) {
 }
 
 /** Leaving forfeits the series, so it asks first. */
-function LeaveButton({ act }: { act: Act }) {
+function LeaveButton({ act, salon }: { act: Act; salon: boolean }) {
   const [asking, setAsking] = useState(false);
   if (!asking) return <button className="destructive" onClick={() => setAsking(true)}>Leave</button>;
   return (
-    <div role="alertdialog" aria-label="Leave the series">
-      <p>Leave and forfeit the series? Your opponent wins at once.</p>
+    <div role="alertdialog" aria-label={salon ? "Leave the Soirée" : "Leave the series"}>
+      <p>{salon ? "Leave the Soirée? You finish last from now on, below every guest who stays; the others play on." : "Leave and forfeit the series? Your opponent wins at once."}</p>
       <div className="row">
         <button className="destructive" onClick={() => act({ type: "leave" })}>Yes, leave</button>
         <button className="secondary" onClick={() => setAsking(false)}>Stay</button>
@@ -357,7 +358,7 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
       <Party view={view} code={code} links={links} act={act} />
       <GalleryStrip gallery={view.gallery} you={view.you} />
       {inSeries && !isOnlooker(view)
-        ? <LeaveButton act={act} />
+        ? <LeaveButton act={act} salon={view.kind === "salon"} />
         : <button className="destructive" onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>}
     </Sheet>
   );
@@ -382,11 +383,13 @@ function unmaskingHeadline(view: InGame, m: FinishedMatchView): string {
 /** The unmasking: the finished match as it ended, secrets and all, under a line saying how it went. */
 function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMatchView; now: number; act: Act }) {
   const v = match.view;
+  const salon = view.kind === "salon";
   return (
     <section className="panel unmasking fade-in" aria-label="The unmasking">
       <p className="kicker">The unmasking · {match.name}</p>
-      <h2 className="serif">{unmaskingHeadline(view, match)}</h2>
-      {v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
+      <h2 className="serif">{salon ? `${match.name}: the Ranking` : unmaskingHeadline(view, match)}</h2>
+      {salon && <RankingList ranking={match.ranking} points={view.series?.soiree?.rankings[view.series.soiree.rankings.length - 1]?.points ?? []} name={(id) => (!isOnlooker(view) && id === view.you ? "You" : nameOf(view, id))} />}
+      {!v ? null : v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "vigil" ? (match.vigil ? <VigilUnmasked unmasking={match.vigil} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
@@ -397,8 +400,9 @@ function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMat
 
 const nameOf = (view: Exclude<GuestView, { phase: "foyer" }>, id: string) => view.guests.find((g) => g.id === id)?.name ?? "";
 
-/** "1 – 0": your matches won, then the other guest's. */
-function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>): string {
+/** "1 – 0": your matches won, then the other guest's; in a Salon, your Soirée points. */
+function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>): string | null {
+  if (view.kind === "salon") return salonScore(view, isOnlooker(view));
   const { me, them } = pairOf(view), wins = view.series?.wins ?? {};
   return `${wins[me.id] ?? 0} – ${wins[them.id] ?? 0}`;
 }
@@ -406,6 +410,7 @@ function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>): string {
 /** The end screen: the series winner, the score, each match's result, then Rematch, One more and Leave. */
 function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
   const series = view.series;
+  if (view.kind === "salon") return <SalonEnd view={view} now={now} act={act} />;
   const name = (id: string) => nameOf(view, id);
   const watching = isOnlooker(view);
   const kicker = !series ? "The last curtain"
@@ -443,6 +448,36 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
   );
 }
 
+/** A Salon's end screen: the last unmasking, the winner or winners, the Soirée score with "Left" below, every match's Ranking, then Rematch and One more. */
+function SalonEnd({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
+  const series = view.series;
+  const soiree = series?.soiree ?? null;
+  const watching = isOnlooker(view);
+  const name = (id: string) => (!watching && id === view.you ? "You" : nameOf(view, id));
+  return (
+    <section className="series-end fade-in">
+      {view.match && <Unmasking view={view} match={view.match} now={now} act={act} />}
+      <div className="center">
+        <p className="kicker">{soiree && soiree.winners.length > 0 ? "The Soirée" : "The Host ended the game early"}</p>
+        <h1>{soiree ? winnersLine(view, soiree) : "The game is over"}</h1>
+      </div>
+      {soiree && <SoireeScoreboard view={view} soiree={soiree} />}
+      {soiree?.rankings.map((r, i) => (
+        <div key={i} className="panel">
+          <b className="serif">Match {i + 1} · {r.name}</b>
+          <RankingList ranking={r.ranking} points={r.points} name={name} label={`Match ${i + 1} Ranking`} />
+        </div>
+      ))}
+      {view.oneMore && <OneMore one={view.oneMore} act={act} watching={watching} />}
+      {series && !watching && (
+        <DockSlot>
+          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of {series.rematchOf}</button>
+        </DockSlot>
+      )}
+    </section>
+  );
+}
+
 /** One more: the Host picks a match (unplayed first), then each guest accepts. */
 function OneMore({ one, act, watching }: { one: OneMoreView; act: Act; watching: boolean }) {
   return (
@@ -463,6 +498,7 @@ function OneMore({ one, act, watching }: { one: OneMoreView; act: Act; watching:
 
 /** The break: the series so far, in large type, and the next match. */
 function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "break" }>; now: number; act: Act }) {
+  if (view.kind === "salon") return <SalonBreak view={view} now={now} act={act} />;
   const results = view.series?.results ?? [];
   const last = results[results.length - 1];
   return (
@@ -474,6 +510,29 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
         <h1 className="break-score">{seriesScore(view)}</h1>
         {last && <p className="small muted">Match {results.length}, {last.name}, went to {last.winner === view.you && !isOnlooker(view) ? "you" : nameOf(view, last.winner)}.</p>}
         <p>Next: match {matchNoOf(view)}, <b className="serif break-next">{view.next.name}</b></p>
+        <p className="muted small break-summary">{view.next.rulesSummary}</p>
+        <p className="small muted">The break carries on by itself.</p>
+        {!isOnlooker(view) && (
+          <DockSlot>
+            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of {view.of}</button>
+          </DockSlot>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** A Salon's break: the unmasking, the Soirée score so far and the next match; "2 of 5 ready" on the docked button. */
+function SalonBreak({ view, now, act }: { view: Extract<GuestView, { phase: "break" }>; now: number; act: Act }) {
+  const soiree = view.series?.soiree ?? null;
+  const done = soiree?.rankings.length ?? 0;
+  return (
+    <section className="break fade-in">
+      <Unmasking view={view} match={view.match} now={now} act={act} />
+      <div className="center break-body">
+        <p className="kicker">The Soirée so far</p>
+        {soiree && <SoireeScoreboard view={view} soiree={soiree} />}
+        <p>Next: match {done + 1}, <b className="serif break-next">{view.next.name}</b></p>
         <p className="muted small break-summary">{view.next.rulesSummary}</p>
         <p className="small muted">The break carries on by itself.</p>
         {!isOnlooker(view) && (
@@ -500,12 +559,17 @@ export const isOnlooker = (view: { you: string; guests: PublicGuest[] }): boolea
 const viewpoint = (view: { you: string; guests: PublicGuest[] }): string => (isOnlooker(view) ? view.guests[0]!.id : view.you);
 
 /** Which match of the series this is: one more than those already won. */
-const matchNoOf = (view: Exclude<GuestView, { phase: "foyer" }>) => (view.series?.results.length ?? 0) + 1;
+const matchNoOf = (view: Exclude<GuestView, { phase: "foyer" }>) => (view.kind === "salon" ? view.series?.soiree?.rankings.length ?? 0 : view.series?.results.length ?? 0) + 1;
 
 /** The running match's own screen, by match type. */
 function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "match" }>; now: number; act: Act }) {
-  const v = view.match.view!;
+  const v = view.match.view;
   const demo = isOnlooker(view);
+  if (view.kind === "salon") {
+    // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
+    return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{view.match.name}</p> : <p className="muted center">{view.match.name} is under way.</p>}</SalonTable>;
+  }
+  if (!v) return null;
   if (v.type === "quadrille") return <div className={demo ? "watched" : undefined}><QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "weave") return <div className={demo ? "watched" : undefined}><WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "vigil") return <div className={demo ? "watched" : undefined}><VigilScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
@@ -519,10 +583,11 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
 /** The header's phase label and the clock it runs, for the screen being shown. */
 function headerFor(view: InGame): { phase: string; deadline: number | null } {
   if (view.phase === "break") return { phase: "Break", deadline: view.deadline };
-  if (view.phase === "ended") return { phase: "The series", deadline: null };
+  if (view.phase === "ended") return { phase: view.kind === "salon" ? "The Soirée" : "The series", deadline: null };
   const m = view.match;
   if (m.intro) return { phase: m.intro.step === "prelude" ? "Prelude" : "Think time", deadline: m.intro.deadline };
-  const v = m.view!;
+  const v = m.view;
+  if (!v) return { phase: `Match ${matchNoOf(view)} · ${m.name}`, deadline: null };
   if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline };
   if (v.type === "vigil") return { phase: `Lot ${v.lot} of ${v.lots}`, deadline: v.deadline };
   if (v.type === "maskedHand") return { phase: `Deal ${v.deal} of ${v.deals}`, deadline: v.turn?.deadline ?? v.deadline };
@@ -551,7 +616,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
         {notice && <p className="notice" role="status">{notice}</p>}
         {view.phase === "match" ? (
           view.match.intro
-            ? <IntroPhase intro={view.match.intro} now={now} act={act} name={view.match.name} matchNo={matchNoOf(view)} watching={isOnlooker(view)} />
+            ? <IntroPhase intro={view.match.intro} now={now} act={act} name={view.match.name} matchNo={matchNoOf(view)} watching={isOnlooker(view)} salon={view.kind === "salon"} />
             : <MatchScreen view={view} now={now} act={act} />
         ) : view.phase === "break" ? (
           <BreakScreen view={view} now={now} act={act} />

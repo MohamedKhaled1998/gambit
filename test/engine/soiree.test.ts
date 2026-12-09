@@ -191,6 +191,13 @@ describe("the break and the end screen", () => {
     });
   });
 
+  it("carries the points each place of a Ranking scored on the view, a shared place scoring the best it covers", () => {
+    let s = must(salon(5), { type: "start", guest: "g0" });
+    s = finishWith(s, [[0], [1, 2], [3], [4]]);
+    const v = viewFor(s, "g4") as Extract<GuestView, { phase: "break" }>;
+    expect(v.series!.soiree!.rankings[0]!.points).toEqual([4, 3, 1, 0]);
+  });
+
   it("names no winner when the Host ends the game early", () => {
     let s = must(salon(3), { type: "start", guest: "g0" });
     s = finishWith(s, [[0], [1], [2]]);

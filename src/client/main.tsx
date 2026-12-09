@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CLOSE_FULL, CLOSE_NO_SEAT, CLOSE_REMOVED, CLOSE_TAKEN_OVER, CLOSE_WATCH_ONLY, type GuestView, type SeatGrant } from "../shared/types";
+import { CLOSE_FULL, CLOSE_NO_SEAT, CLOSE_REMOVED, CLOSE_TAKEN_OVER, CLOSE_WATCH_ONLY, type GameKind, type GuestView, type SeatGrant } from "../shared/types";
 import { claimRejoinLink, connect, forgetSeat, loadSeat, saveSeat } from "./connection";
 import { Game } from "./screens";
 import { Foyer, Full, Home, WatchOnly } from "./entrance";
@@ -45,8 +45,8 @@ function App() {
     if (!seat && pendingJoin && view) setSeat(loadSeat());
   }, [seat, pendingJoin, view]);
 
-  async function create() {
-    const res = await fetch("/api/games", { method: "POST", body: JSON.stringify({ name }) });
+  async function create(kind: GameKind) {
+    const res = await fetch("/api/games", { method: "POST", body: JSON.stringify({ name, kind }) });
     const grant = (await res.json()) as SeatGrant | { error: string };
     if ("error" in grant) return setError(grant.error);
     saveSeat({ code: grant.code, token: grant.token });
