@@ -60,6 +60,20 @@ export interface PreludeBeat {
   picture?: WeavePicture;
   /** The Quadrille's real match screen as it looks during the beat. */
   quadrille?: QuadrillePicture;
+  /** The Vigil's real match screen as it looks during the beat. */
+  vigil?: VigilPicture;
+}
+
+/** A Vigil Prelude beat's picture: Ana's own screen, drawn by the real Vigil screen. Ben is never shown, as in play. */
+export interface VigilPicture {
+  step: "countdown" | "burning" | "pause" | "result";
+  lot: number;
+  /** Ana is holding the Candle button. */
+  holding?: boolean;
+  /** Ana's Candle left, in seconds; the full Candle by default. */
+  candleSeconds?: number;
+  /** Past Lots' winners, in order (null: No Favour); the Favours shown are their tally. */
+  results?: ("ana" | "ben" | null)[];
 }
 
 /**
@@ -661,6 +675,8 @@ export interface PreludeView {
   pictures: WeaveView[];
   /** A Quadrille Prelude's real screen for each beat, with the piece lit on it; empty for other matches. */
   quadrilles: { view: QuadrilleView; light: string | null }[];
+  /** A Vigil Prelude's real screen for each beat; empty for other matches. */
+  vigils: VigilView[];
 }
 
 /** The Prelude or think time before play. `ready` counts the two guests who have skipped or are ready: "1 of 2 ready". */
@@ -750,6 +766,8 @@ export interface FinishedMatchView {
   name: string;
   result: MatchResult;
   view: CipherView | WeaveView | QuadrilleView | VigilView;
+  /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
+  vigil?: VigilUnmasking;
 }
 
 export type GuestView =
@@ -789,6 +807,8 @@ export type ClientAction =
   | { type: "giveUp" }
   | { type: "submitRoutine"; order: string[] }
   | { type: "move"; piece: string; row: number; column: number }
+  | { type: "press" }
+  | { type: "release" }
   | { type: "endGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
@@ -799,7 +819,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

@@ -39,7 +39,7 @@ describe("One more", () => {
     const firstPlayed = choices.findIndex((c) => c.played);
     expect(played.length).toBe(2);
     expect(choices.slice(0, firstPlayed === -1 ? choices.length : firstPlayed).every((c) => !c.played)).toBe(true);
-    expect(choices.length).toBe(3);
+    expect(choices.length).toBe(4);
     expect(ended(s, "g1").oneMore!.canPick).toBe(false);
   });
 

@@ -17,7 +17,10 @@ export type CueId = string;
 export type CueKind = "public" | "private" | "visual";
 
 /** The cues the game plays, by id. None yet: each match brings its own. */
-export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {};
+export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {
+  /** The Vigil: one shared cue with each Lot's result, the same whoever won, so it gives nothing away. */
+  "vigil-result": { kind: "public", onScreen: false },
+};
 
 /** The Host's phone is always the Speaker; another guest with the switch on is In person; the rest are remote. */
 export function soundRole(view: Pick<GuestView, "you" | "host" | "inPerson">): SoundRole {
@@ -47,7 +50,11 @@ export function preludeAudible(role: SoundRole, view: GuestView): boolean {
 }
 
 /** The cues this guest's phone may play for the move from one view to the next, before routing by role. */
-export function cuesBetween(prev: GuestView | null, _next: GuestView): CueId[] {
+export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
   if (!prev) return [];
+  const before = prev.phase === "match" ? prev.match.view : null;
+  const after = next.phase === "match" ? next.match.view : null;
+  // One shared cue for each result shown, whoever won it. Letting go never has one.
+  if (before?.type === "vigil" && after?.type === "vigil" && after.results.length > before.results.length) return ["vigil-result"];
   return [];
 }

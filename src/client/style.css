@@ -351,3 +351,24 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .gallery-strip { display: flex; flex-wrap: wrap; gap: .5rem .75rem; list-style: none; padding: 0; margin: .25rem 0 0; }
 .gallery-strip li { display: flex; align-items: center; gap: .35rem; }
 .watched { pointer-events: none; }
+
+/* The Vigil: your Candle, the Lot and the Favours; the Candle button is the docked primary button. */
+.prelude-vigil { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vigil-fit { display: flex; flex-direction: column; gap: var(--space-3); align-items: center; text-align: center; }
+.vigil-head { width: 100%; display: flex; flex-direction: column; gap: var(--space-1); }
+.vigil-lot { font-size: var(--text-lg); }
+.vigil-favours { display: flex; justify-content: space-around; font-size: var(--text-sm); }
+.vigil-favours span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.vigil-candle { width: 100%; border: 1px solid #c9a24a66; padding: var(--space-4); }
+.vigil-time { font-size: var(--text-2xl); font-variant-numeric: tabular-nums; }
+.vigil-flame { font-size: var(--text-xl); min-height: 2rem; }
+.vigil-bar { height: 8px; border: 1px solid var(--leaf); }
+.vigil-bar i { display: block; height: 100%; background: var(--leaf); }
+.vigil-note { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.vigil-result { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); margin: 0; }
+.vigil-results { display: flex; gap: var(--space-2); list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); }
+.vigil-button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vigil-button[aria-pressed="true"] { outline: 3px solid var(--leaf); outline-offset: 2px; }
+.vigil-unmask table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.vigil-unmask th, .vigil-unmask td { padding: var(--space-1); border-bottom: 1px solid #c9a24a33; }
+.vigil-why, .vigil-left.decided { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }

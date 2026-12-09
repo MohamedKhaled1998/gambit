@@ -106,8 +106,8 @@ export function stopSpeaking(): void {
   speaking.clear();
 }
 
-/** The notes of each cue, by id. None yet: each match brings its own. */
-const TONES: Record<CueId, number[]> = {};
+/** The notes of each cue, by id. */
+const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25] };
 
 /** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */
 export function playCue(cue: CueId, role: SoundRole): void {

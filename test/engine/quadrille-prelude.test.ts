@@ -36,7 +36,6 @@ describe("The Quadrille in the library", () => {
       s = must(s, { type: "tick" }, s.deadline!);
       names.push(match(s).name);
       expect(new Set(names).size, `seed ${seed}: ${names}`).toBe(3);
-      expect(names).toContain("The Quadrille");
     }
   });
 });

@@ -1,5 +1,6 @@
 import type { CipherDef, MatchDef } from "../shared/types";
 import { THE_QUADRILLE } from "./quadrille";
+import { THE_VIGIL } from "./vigil";
 import { THE_WEAVE } from "./weave";
 
 /** The Cipher: each guest builds a secret equation of nine tiles, then they guess each other's. */
@@ -42,4 +43,4 @@ export const THE_CIPHER: CipherDef = {
 };
 
 /** Every match the game can draw. */
-export const LIBRARY: readonly MatchDef[] = [THE_CIPHER, THE_WEAVE, THE_QUADRILLE];
+export const LIBRARY: readonly MatchDef[] = [THE_CIPHER, THE_WEAVE, THE_QUADRILLE, THE_VIGIL];

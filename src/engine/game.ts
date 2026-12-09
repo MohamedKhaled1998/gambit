@@ -17,6 +17,8 @@ import {
   type CipherView,
   type WeaveView,
   type QuadrilleView,
+  type VigilDef,
+  type VigilUnmasking,
   type VigilView,
   type Intro,
   type IntroView,
@@ -34,6 +36,7 @@ import { MATCH_TYPES, type MatchType } from "./match-type";
 import { drawInt } from "./random";
 import { narratorView } from "./narrate";
 import { preludeQuadrilleView } from "./quadrille/prelude";
+import { preludeVigilView } from "./vigil/prelude";
 import { preludeWeaveView } from "./weave/prelude";
 
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
@@ -462,7 +465,8 @@ function finishedView(match: MatchRun, guest: GuestId): FinishedMatchView | null
   const ranking = run.type.result(run.state);
   if (!ranking) return null;
   const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
-  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView };
+  const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
+  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView, ...(unmasking && { vigil: unmasking }) };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
@@ -472,6 +476,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
   const weave = def.type === "weave" ? (def as WeaveDef) : null;
   const quad = def.type === "quadrille" ? (def as QuadrilleDef) : null;
   const tiles = (s: string) => [...s];
+  const vigilDef = def.type === "vigil" ? (def as VigilDef) : null;
   return {
     step: intro.step,
     deadline: state.deadline!,
@@ -495,6 +500,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
             secretLength: cipher?.secretLength ?? 0,
             pictures: weave ? def.prelude.map((b) => preludeWeaveView(weave, b.picture)) : [],
             quadrilles: quad ? def.prelude.map((b) => preludeQuadrilleView(quad, b.quadrille)) : [],
+            vigils: vigilDef ? def.prelude.map((b) => preludeVigilView(vigilDef, b.vigil)) : [],
           },
   };
 }

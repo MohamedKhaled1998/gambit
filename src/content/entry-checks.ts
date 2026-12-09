@@ -7,6 +7,7 @@ export function entryProblems(def: MatchDef): string[] {
   if (!Array.isArray(def.prelude) || def.prelude.length === 0 || def.prelude.some((b) => !text(b.caption) || !(b.seconds > 0))) problems.push("Prelude script");
   if (def.type === "weave" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.picture)) problems.push("Prelude pictures");
   if (def.type === "quadrille" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.quadrille)) problems.push("Prelude pictures");
+  if (def.type === "vigil" && Array.isArray(def.prelude) && def.prelude.some((b) => !b.vigil)) problems.push("Prelude pictures");
   if (!text(def.workedExample)) problems.push("worked example");
   if (!text(def.rulesCard)) problems.push("Rules card");
   const t = def.thinkSeconds;

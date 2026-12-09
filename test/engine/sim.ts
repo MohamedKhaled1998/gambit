@@ -44,7 +44,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -83,5 +83,16 @@ function playQuadrille(state: GameState, result: "g0" | "g1" | "tie", now: numbe
   q.mover = null;
   q.deadline = null;
   q.clockEnds = null;
+  return must({ ...state, match: m }, { type: "tick" }, now);
+}
+
+/** The Vigil's Lots are played in vigil.test.ts; here the match is set to the state its last Lot leaves, and the clock settles it. */
+function playVigil(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  const m = structuredClone(state.match!);
+  const v = m.state as { step: string; outcome: unknown; why: string; deadline: number | null };
+  v.step = "done";
+  v.outcome = result === "tie" ? { tie: true } : { winner: result };
+  v.why = result === "tie" ? "level" : "favours";
+  v.deadline = null;
   return must({ ...state, match: m }, { type: "tick" }, now);
 }
