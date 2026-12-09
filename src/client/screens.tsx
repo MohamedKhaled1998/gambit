@@ -421,6 +421,12 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
         <h1>{!series?.winner ? "The game is over" : series.winner === view.you && !watching ? "You win the series" : `${name(series.winner)} wins the series`}</h1>
         {series && <h2 className="serif series-score">{seriesScore(view)}</h2>}
       </div>
+      {series?.standings?.map((row) => (
+        <div key={row.guest} className="panel row spread">
+          <b className="serif">{name(row.guest)}</b>
+          <span className="small">{row.left ? "Left" : `${series.soiree!.points[row.guest] ?? 0} points`}</span>
+        </div>
+      ))}
       {series?.results.map((r, i) => (
         <div key={i} className="panel row spread">
           <b className="serif">Match {i + 1} · {r.name}</b>
@@ -430,7 +436,7 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
       {view.oneMore && <OneMore one={view.oneMore} act={act} watching={isOnlooker(view)} />}
       {series && !isOnlooker(view) && (
         <DockSlot>
-          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of 2</button>
+          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of {series.rematchOf}</button>
         </DockSlot>
       )}
     </section>
@@ -449,7 +455,7 @@ function OneMore({ one, act, watching }: { one: OneMoreView; act: Act; watching:
       </div>
       {!one.canPick && !one.picked && !watching && <p className="small muted">The Host picks a match.</p>}
       {one.picked && !watching && (
-        <button disabled={one.acceptedByYou} onClick={() => act({ type: "acceptOneMore" })}>{one.acceptedByYou ? "One more ✓" : "One more"} · {one.accepted} of 2</button>
+        <button disabled={one.acceptedByYou} onClick={() => act({ type: "acceptOneMore" })}>{one.acceptedByYou ? "One more ✓" : "One more"} · {one.accepted} of {one.of}</button>
       )}
     </div>
   );

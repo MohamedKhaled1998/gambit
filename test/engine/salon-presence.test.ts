@@ -80,7 +80,7 @@ describe("the minimum to continue", () => {
     expect(s.phase).toBe("match");
     s = finish(s, 10);
     expect(s.phase).toBe("ended");
-    expect(viewFor(s, "g0")).toMatchObject({ phase: "ended", series: { soiree: { winners: [s.guests[0]!.id] } } });
+    expect(viewFor(s, "g0")).toMatchObject({ phase: "ended", series: { soiree: { winners: [s.guests.find((g) => !["g2", "g3"].includes(g.id))!.id] } } });
   });
 
   it("goes on while enough guests remain", () => {

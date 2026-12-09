@@ -670,7 +670,9 @@ export type Rejection =
   | "above the cap"
   | "a raise must beat the current bet"
   | "no raises left"
-  | "no such hand";
+  | "no such hand"
+  | "you have left"
+  | "not enough guests remain";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -703,6 +705,10 @@ export interface SeriesView {
   /** Rematch taps: how many of the two guests, and whether you are one. */
   rematchReady: number;
   rematched: boolean;
+  /** How many guests must tap Rematch: those still in the game. */
+  rematchOf: number;
+  /** A Salon's end-screen order: guests who stayed by points, then those who left (marked "Left"), later leavers above earlier ones; null in a Duel. */
+  standings: { guest: GuestId; left: boolean }[] | null;
   /** A Salon's Soirée score, with the winner or winners once it ends; null in a Duel. */
   soiree: SoireeScore | null;
 }
@@ -716,6 +722,8 @@ export interface OneMoreView {
   /** How many of the two guests have accepted, and whether you have. */
   accepted: number;
   acceptedByYou: boolean;
+  /** How many guests must accept: those still in the game. */
+  of: number;
   /** You may pick (the Host). */
   canPick: boolean;
 }

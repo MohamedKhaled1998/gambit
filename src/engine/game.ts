@@ -102,6 +102,7 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
   // A finished game takes no more play, but its Host can still hand a guest a re-join link.
   const open = action.type === "tick" || action.type === "presence" || action.type === "rejoinLink" || action.type === "rematch" || action.type === "pickOneMore" || action.type === "acceptOneMore";
   if (!open && state.phase === "ended") return reject("the game has ended");
+  if ("guest" in action && action.type !== "rejoinLink" && (state.left ?? []).includes(action.guest)) return reject("you have left");
   switch (action.type) {
     case "presence":
       return { ok: true, state: endBelowMinimum(endBreakIfReady(endIntroIfReady(matchPresence(state, { ...state, absent: state.guests.map((g) => g.id).filter((id) => !action.present.includes(id) || (state.left ?? []).includes(id)) }, now), now), now), now) };
@@ -116,6 +117,7 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     case "leave": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" && state.phase !== "break") return reject("the game hasn't started");
+      if (state.kind === "salon") return leaveSoiree(state, action.guest, now);
       const other = state.guests.find((g) => g.id !== action.guest)!;
       return { ok: true, state: end(state, now, false, { winner: other.id, forfeitedBy: action.guest }) };
     }
@@ -123,15 +125,18 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "ended" || state.deadline === null || !state.series) return reject("the game hasn't ended");
       if (state.series.rematch.includes(action.guest)) return reject("you have already submitted");
+      if (!canContinue(state)) return reject("not enough guests remain");
       const rematch = [...state.series.rematch, action.guest];
-      if (rematch.length < state.guests.length) return { ok: true, state: { ...state, series: { ...state.series, rematch } } };
-      return { ok: true, state: startSeries({ ...structuredClone(state), narration: null }, now) };
+      if (rematch.length < remaining(state)) return { ok: true, state: { ...state, series: { ...state.series, rematch } } };
+      return { ok: true, state: startSeries({ ...withoutLeavers(state), narration: null }, now) };
     }
     case "pickOneMore": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "ended" || state.deadline === null || !state.series) return reject("the game hasn't ended");
       if (action.guest !== state.host) return reject("only the Host can do that");
       if (!libraryOf(state.kind).some((m) => m.id === action.match)) return reject("no such match");
+      if (!canContinue(state)) return reject("not enough guests remain");
+      if (!fits(libraryOf(state.kind).find((m) => m.id === action.match)!, remaining(state))) return reject("no such match");
       return { ok: true, state: { ...state, series: { ...state.series, oneMore: { pick: action.match, accepted: [] } } } };
     }
     case "acceptOneMore": {
@@ -141,8 +146,8 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (!one?.pick) return reject("no such step is running");
       if (one.accepted.includes(action.guest)) return reject("you have already submitted");
       const accepted = [...one.accepted, action.guest];
-      if (accepted.length < state.guests.length) return { ok: true, state: { ...state, series: { ...state.series, oneMore: { pick: one.pick, accepted } } } };
-      return { ok: true, state: startOneMore(state, one.pick, now) };
+      if (accepted.length < remaining(state)) return { ok: true, state: { ...state, series: { ...state.series, oneMore: { pick: one.pick, accepted } } } };
+      return { ok: true, state: startOneMore(withoutLeavers(state), one.pick, now) };
     }
     case "setInPerson": {
       const next = structuredClone(state);
@@ -346,7 +351,7 @@ function startOneMore(state: GameState, pick: string, now: number): GameState {
 /** Every match of the library for One more's pick, those not played in the series first. */
 function oneMoreChoices(state: GameState): { id: string; name: string; played: boolean }[] {
   const played = state.series!.results.map((r) => r.name);
-  const all = libraryOf(state.kind).filter((m) => fits(m, state.guests.length)).map((m) => ({ id: m.id, name: m.name, played: played.includes(m.name) }));
+  const all = libraryOf(state.kind).filter((m) => fits(m, remaining(state))).map((m) => ({ id: m.id, name: m.name, played: played.includes(m.name) }));
   return [...all.filter((c) => !c.played), ...all.filter((c) => c.played)];
 }
 
@@ -421,8 +426,37 @@ function belowMinimum(state: GameState): boolean {
 function endBelowMinimum(state: GameState, now: number): GameState {
   if (state.phase !== "break" || !state.series?.soiree || !belowMinimum(state)) return state;
   const series = structuredClone(state.series);
-  series.soiree!.winners = soireeWinners(state.guests.map((g) => g.id), series.soiree!);
+  series.soiree!.winners = soireeWinners(state.guests.map((g) => g.id), series.soiree!, state.left);
   return end({ ...state, series }, now, true);
+}
+
+
+/** The game with only the guests still in it: a Rematch or One more seats those who stayed, in seat order. */
+function withoutLeavers(state: GameState): GameState {
+  const left = state.left ?? [];
+  if (left.length === 0) return structuredClone(state);
+  return { ...structuredClone(state), guests: state.guests.filter((g) => !left.includes(g.id)), absent: state.absent.filter((id) => !left.includes(id)), left: [] };
+}
+
+/** Whether a new Soirée could be played by the guests still in the game: at least three, and an allowed match that fits them. */
+function canContinue(state: GameState): boolean {
+  if (state.kind !== "salon") return true;
+  const n = remaining(state);
+  return n >= SALON_MIN_GUESTS && libraryOf("salon").some((m) => state.allowed.includes(m.id) && fits(m, n));
+}
+
+/** A guest leaves a Soirée: last in the match in play and every later one, and out of every step from now on. */
+function leaveSoiree(state: GameState, guest: GuestId, now: number): ApplyResult {
+  const before = { ...state, left: [...(state.left ?? [])] };
+  const left = [...before.left, guest];
+  const absent = state.absent.includes(guest) ? state.absent : [...state.absent, guest];
+  let next: GameState = { ...state, left, absent };
+  next = matchPresence(before, next, now);
+  if (next.phase === "match" && next.match && !next.match.intro) {
+    const run = matchOf(next.match);
+    next = settle(next, run.type.leave(run.state, guest, now), now);
+  }
+  return { ok: true, state: endBreakIfReady(endBelowMinimum(endIntroIfReady(next, now), now), now) };
 }
 
 /** The Prelude is over, or think time is: on to think time, or to play. */
@@ -437,11 +471,20 @@ function advanceIntro(state: GameState, now: number): GameState {
   return settle({ ...state, seed }, matchState, now, def);
 }
 
+/** The match's Ranking with the guests who left placed below the rest: later leavers above earlier ones. Null while the match runs. */
+function rankingOf(state: GameState, def: MatchDef, matchState: unknown): Ranking | null {
+  const ranking = (MATCH_TYPES[def.type] as unknown as MatchType).result(matchState);
+  const left = state.kind === "salon" ? (state.left ?? []) : [];
+  if (!ranking || left.length === 0) return ranking;
+  const stayed = ranking.map((place) => place.filter((g) => !left.includes(g))).filter((place) => place.length > 0);
+  return [...stayed, ...[...left].reverse().map((g) => [g])];
+}
+
 /** Stores the match's new state; a tie is replayed, a win goes into the series, and the deadline is set. */
 function settle(state: GameState, matchState: unknown, now: number, def = state.match!.def): GameState {
   const next: GameState = { ...state, match: { def, state: matchState, intro: null } };
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
-  const ranking = type.result(matchState);
+  const ranking = rankingOf(next, def, matchState);
   if (ranking && state.kind === "salon") return finishSalonMatch(next, def, ranking, now);
   if (ranking && ranking[0]!.length > 1) {
     // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the Prelude and thinks for the later length.
@@ -480,7 +523,7 @@ function finishSalonMatch(state: GameState, def: MatchDef, ranking: Ranking, now
   soiree.rankings.push({ name: def.name, ranking: ranking.map((p) => [...p]) });
   series.results.push({ name: def.name, winner: ranking[0]![0]! });
   if (soiree.rankings.length >= SOIREE_MATCHES[state.soireeLength] || belowMinimum(state)) {
-    soiree.winners = soireeWinners(state.guests.map((g) => g.id), soiree);
+    soiree.winners = soireeWinners(state.guests.map((g) => g.id), soiree, state.left);
     return end({ ...state, series }, now, true);
   }
   const [nextDef, seed, played] = draw(state.seed, series.played, state.allowed, state);
@@ -490,9 +533,25 @@ function finishSalonMatch(state: GameState, def: MatchDef, ranking: Ranking, now
   return { ...state, series, seed, phase: "break", narration: null, deadline: now + BREAK_MS };
 }
 
+/** The end screen's order: guests who stayed by points and the tie-breaks (seat order when level), then those who left, later leavers above earlier ones. */
+function standings(state: GameState, soiree: SoireeScore): { guest: GuestId; left: boolean }[] {
+  const left = state.left ?? [];
+  const all = state.guests.map((g) => g.id);
+  const key = (g: GuestId) => [soiree.points[g] ?? 0, ...all.map((_, i) => soiree.places[g]![i] ?? 0)];
+  const stayed = all.filter((g) => !left.includes(g)).map((g, i) => ({ g, i, k: key(g) }));
+  stayed.sort((a, b) => {
+    for (let j = 0; j < a.k.length; j++) if (a.k[j] !== b.k[j]) return b.k[j]! - a.k[j]!;
+    return a.i - b.i;
+  });
+  return [...stayed.map((x) => ({ guest: x.g, left: false })), ...[...left].reverse().map((g) => ({ guest: g, left: true }))];
+}
+
 /** Most points, then more 1st places, more 2nd places…; every guest still level shares the win, in seat order. */
-function soireeWinners(guests: GuestId[], soiree: SoireeScore): GuestId[] {
-  const key = (g: GuestId) => [soiree.points[g] ?? 0, ...guests.map((_, i) => soiree.places[g]![i] ?? 0)];
+function soireeWinners(guests: GuestId[], soiree: SoireeScore, left: GuestId[] = []): GuestId[] {
+  const all = guests;
+  guests = guests.filter((g) => !left.includes(g));
+  if (guests.length === 0) return [];
+  const key = (g: GuestId) => [soiree.points[g] ?? 0, ...all.map((_, i) => soiree.places[g]![i] ?? 0)];
   const better = (a: GuestId, b: GuestId) => {
     const ka = key(a), kb = key(b);
     for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i]! - kb[i]!;
@@ -549,6 +608,8 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     rematchReady: state.series.rematch.length,
     rematched: state.series.rematch.includes(guest),
     soiree: state.series.soiree ? structuredClone(state.series.soiree) : null,
+    standings: state.series.soiree ? standings(state, state.series.soiree) : null,
+    rematchOf: remaining(state),
   };
   const gallery = state.onlookers.map(({ id, name, mask }) => ({ id, name, mask: { ...mask } }));
   const seated = { kind: state.kind, seats: seatsOf(state.kind), series, gallery, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest) };
@@ -566,7 +627,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
         phase: "break",
         next: { name: state.series.next.name, rulesSummary: state.series.next.rulesSummary },
         deadline: state.deadline,
-        match: finishedView(state.match, guest)!,
+        match: finishedView(state, state.match, guest)!,
         ready: state.series.breakReady.filter((g) => !state.absent.includes(g)).length,
         of: presentGuests(state).length,
         readied: state.series.breakReady.includes(guest),
@@ -574,10 +635,11 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     }
     case "ended": {
       if (state.match?.intro) return null;
-      return { ...seated, phase: "ended", match: state.match ? finishedView(state.match, guest) : null, oneMore: state.series && {
+      return { ...seated, phase: "ended", match: state.match ? finishedView(state, state.match, guest) : null, oneMore: state.series && {
         choices: oneMoreChoices(state),
         picked: state.series.oneMore?.pick ?? null,
         accepted: state.series.oneMore?.accepted.length ?? 0,
+        of: remaining(state),
         acceptedByYou: state.series.oneMore?.accepted.includes(guest) ?? false,
         canPick: guest === state.host,
       } };
@@ -596,10 +658,10 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
 }
 
 /** The unmasking: the finished match's final state as the match type shows it to `guest`. */
-function finishedView(match: MatchRun, guest: GuestId): FinishedMatchView | null {
+function finishedView(state: GameState, match: MatchRun, guest: GuestId): FinishedMatchView | null {
   if (match.intro) return null;
   const run = matchOf(match);
-  const ranking = run.type.result(run.state);
+  const ranking = rankingOf(state, match.def, run.state);
   if (!ranking) return null;
   const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
   const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
