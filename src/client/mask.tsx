@@ -2,7 +2,7 @@ import { memo } from "react";
 import { COLOURS, type Colour, type Mask } from "../shared/types";
 
 export const PALETTE: Record<Colour, string> = {
-  gold: "#d6a823", silver: "#c3c9d6", red: "#c8352c", sapphire: "#2f60cc", emerald: "#1d9a6b", onyx: "#45454f",
+  gold: "#d6a823", silver: "#c3c9d6", red: "#c8352c", sapphire: "#2f60cc", emerald: "#1d9a6b", onyx: "#45454f", amethyst: "#8a4fbf",
 };
 const INK = "#12121a";
 const CREAM = "#f3e9d2";

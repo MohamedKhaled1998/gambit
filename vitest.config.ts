@@ -15,7 +15,7 @@ export default defineConfig({
             miniflare: { bindings: { BUILD_ID: "test-build" } },
           }),
         ],
-        test: { name: "server", include: ["test/server/**/*.test.ts"], exclude },
+        test: { name: "server", fileParallelism: false, include: ["test/server/**/*.test.ts"], exclude },
       },
     ],
   },

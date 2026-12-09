@@ -1,6 +1,6 @@
 /** Types shared by the rules engine, the game server and the client. */
 
-export const COLOURS = ["gold", "silver", "red", "sapphire", "emerald", "onyx"] as const;
+export const COLOURS = ["gold", "silver", "red", "sapphire", "emerald", "onyx", "amethyst"] as const;
 export type Colour = (typeof COLOURS)[number];
 export const SHAPES = ["fox", "cat", "owl", "plain"] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -22,8 +22,16 @@ export interface Mask {
 
 export type GuestId = string;
 
-/** A game takes exactly two guests. */
+/** A Duel takes exactly two guests. */
 export const GUESTS_PER_GAME = 2;
+/** A Salon seats three to eight guests. */
+export const SALON_MIN_GUESTS = 3;
+export const SALON_MAX_GUESTS = 8;
+/** What a game is: a Duel or a Salon, chosen when it is created and never changed. */
+export const GAME_KINDS = ["duel", "salon"] as const;
+export type GameKind = (typeof GAME_KINDS)[number];
+/** The seats a game of this kind holds. */
+export const seatsOf = (kind: GameKind): number => (kind === "salon" ? SALON_MAX_GUESTS : GUESTS_PER_GAME);
 export const MAX_NAME_LENGTH = 20;
 /** Onlookers a game holds. */
 export const MAX_ONLOOKERS = 20;
@@ -498,6 +506,8 @@ export type SeriesLength = "best-of-three" | "single";
 export const SERIES_LENGTHS: readonly SeriesLength[] = ["best-of-three", "single"];
 
 export interface GameState {
+  /** Duel or Salon, fixed at creation. */
+  kind: GameKind;
   /** The Host's series length, set in the Foyer and kept by a Rematch. */
   seriesLength: SeriesLength;
   /** The ids of the allowed matches, in library order; never empty, and kept by a Rematch. */
@@ -597,6 +607,8 @@ export type Rejection =
   | "only the Host can do that"
   | "the Host can't be removed"
   | "need exactly 2 guests to start"
+  | "need at least 3 guests to start"
+  | "no allowed match fits these guests"
   | "the game has started"
   | "the game hasn't started"
   | "the game hasn't ended"
@@ -673,6 +685,9 @@ export interface OneMoreView {
 }
 
 interface Seated {
+  kind: GameKind;
+  /** The seats this game holds: two in a Duel, eight in a Salon. */
+  seats: number;
   series: SeriesView | null;
   you: GuestId;
   /** Your own in-person switch; never anyone else's. */
@@ -927,7 +942,7 @@ export interface FinishedMatchView {
 }
 
 export type GuestView =
-  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** Every match of the library, ticked or not, in library order. */ matches: { id: string; name: string; allowed: boolean }[]; /** You may change the length and the allowed matches. */ canChoose: boolean })
+  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: string | null }[]; /** Why start is disabled, or null when it isn't. */ startReason: string | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** You have tapped Ready. */ readied: boolean })

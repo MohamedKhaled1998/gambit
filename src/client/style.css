@@ -1,4 +1,4 @@
-:root { --ink: #12121a; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; }
+:root { --ink: #12121a; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; --amethyst: #8a4fbf; }
 body { margin: 0; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 100vh; }
 /* The gold glow and paper grain sit on their own fixed layer, painted once: a fixed body background repaints the whole screen on every scroll and every tick. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);

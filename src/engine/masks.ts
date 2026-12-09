@@ -25,7 +25,7 @@ export function maskName(m: Mask): string {
 
 /**
  * A random mask no one in `taken` resembles: guests differ in colour and shape, the traits that
- * still read at 20px, so there are 24 guests' worth. Returns the advanced seed.
+ * still read at 20px, so there are 28 guests' worth. Returns the advanced seed.
  */
 export function drawMask(seed: number, taken: readonly Mask[]): [Mask, number] {
   const used = new Set(taken.map((m) => `${m.colour}/${m.shape}`));

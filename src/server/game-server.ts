@@ -8,6 +8,7 @@ import {
   CLOSE_WATCH_ONLY,
   type Action,
   type ClientMessage,
+  type GameKind,
   type GameState,
   type GuestId,
   isClientAction,
@@ -71,13 +72,13 @@ export class Game extends Server<Cloudflare.Env> {
     const url = new URL(request.url);
     if (request.method !== "POST" || !url.pathname.endsWith("/create")) return new Response("not found", { status: 404 });
     // Everything awaited comes first; nothing is awaited between the check and the save.
-    const body = (await request.json().catch(() => ({}))) as { name?: string };
+    const body = (await request.json().catch(() => ({}))) as { name?: string; kind?: GameKind };
     const name = String(body.name ?? "");
     const { token, hash } = await this.newSeat();
     if (this.load()) return Response.json({ error: "code taken" }, { status: 409 });
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const guest = crypto.randomUUID();
-    const result = apply(newGame(seed), { type: "join", guest, name }, Date.now());
+    const result = apply(newGame(seed, body.kind === "salon" ? "salon" : "duel"), { type: "join", guest, name }, Date.now());
     if (!result.ok) return Response.json({ error: result.reason }, { status: 400 });
     this.save(result.state, 1);
     this.sql`INSERT INTO seed (id, seed) VALUES (1, ${seed})`;

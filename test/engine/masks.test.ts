@@ -17,13 +17,13 @@ describe("the mask generator", () => {
       expect(m.feathers).toBeLessThanOrEqual(FEATHER_MAX);
     }
     expect(FEATHER_MAX).toBe(3);
-    expect(COLOURS).toEqual(["gold", "silver", "red", "sapphire", "emerald", "onyx"]);
+    expect(COLOURS).toEqual(["gold", "silver", "red", "sapphire", "emerald", "onyx", "amethyst"]);
   });
 
   it("never repeats a colour and shape already worn, so avatars differ at 20px", () => {
     let seed = 7;
     const taken: Mask[] = [];
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 28; i++) {
       let m: Mask;
       [m, seed] = drawMask(seed, taken);
       expect(taken.map((t) => `${t.colour}/${t.shape}`)).not.toContain(`${m.colour}/${m.shape}`);
