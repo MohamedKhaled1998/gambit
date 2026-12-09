@@ -8,10 +8,12 @@ const never = (): never => {
 
 export interface TestSalonState {
   guests: GuestId[];
+  /** Set by a test (see `finishWith` in the Soirée tests) to end the match; null while it runs. */
+  ranking: GuestId[][] | null;
 }
 
 MATCH_TYPES.testSalon = {
-  start: (_def: never, guests: readonly GuestId[]) => ({ state: { guests: [...guests] }, seed: 0 }),
+  start: (_def: never, guests: readonly GuestId[]) => ({ state: { guests: [...guests], ranking: null }, seed: 0 }),
   apply: () => ({ ok: false, reason: "no such step is running" }),
   tick: (s: unknown) => s,
   nextDeadline: () => null,
@@ -19,7 +21,7 @@ MATCH_TYPES.testSalon = {
   unmasking: () => null,
   presence: (s: unknown) => s,
   leave: (s: unknown) => s,
-  result: () => null,
+  result: (s: TestSalonState) => s.ranking,
 } as unknown as (typeof MATCH_TYPES)[string];
 void never;
 

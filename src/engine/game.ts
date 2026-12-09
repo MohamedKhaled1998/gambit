@@ -3,6 +3,10 @@ import {
   DELETE_AFTER_MS,
   MATCHES_TO_WIN,
   SERIES_LENGTHS,
+  SOIREE_LENGTHS,
+  SOIREE_MATCHES,
+  type SoireeScore,
+  type Ranking,
   type MatchDef,
   type MatchResult,
   type Series,
@@ -49,12 +53,21 @@ import { preludeWeaveView } from "./weave/prelude";
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
 export function newGame(seed: number, kind: GameKind = "duel"): GameState {
-  return { kind, seriesLength: "best-of-three", allowed: libraryOf(kind).map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
+  return { kind, soireeLength: "three", seriesLength: "best-of-three", allowed: libraryOf(kind).map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
 }
 
 /** A stored state with the fields later versions added filled in, so a game saved before them still plays. */
 export function normalizeState(state: GameState): GameState {
-  return { ...state, kind: state.kind ?? "duel", seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? libraryOf(state.kind ?? "duel").map((m) => m.id), onlookers: state.onlookers ?? [] };
+  const kind = state.kind ?? "duel";
+  const normal = { ...state, kind, soireeLength: state.soireeLength ?? "three", seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? libraryOf(kind).map((m) => m.id), onlookers: state.onlookers ?? [] };
+  // A Salon series saved before the Soirée score existed gets an empty one.
+  if (kind === "salon" && normal.series && !normal.series.soiree) normal.series = { ...normal.series, soiree: emptySoiree(normal.guests.map((g) => g.id)) };
+  return normal;
+}
+
+/** A Soirée score with nothing scored. */
+function emptySoiree(guests: GuestId[]): SoireeScore {
+  return { points: Object.fromEntries(guests.map((g) => [g, 0])), places: Object.fromEntries(guests.map((g) => [g, guests.map(() => 0)])), rankings: [], winners: [] };
 }
 
 /** The matches a game of this kind draws from: its own kind only. */
@@ -183,10 +196,16 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       return { ok: true, state: { ...state, guests: state.guests.filter((g) => g.id !== action.target) } };
     }
     case "setSeriesLength":
+    case "setSoireeLength":
     case "setAllowedMatches": {
       if (state.phase !== "foyer") return reject("the game has started");
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (action.guest !== state.host) return reject("only the Host can do that");
+      if (action.type === "setSoireeLength") {
+        if (state.kind !== "salon") return reject("a Duel has no Soirée");
+        if (!SOIREE_LENGTHS.includes(action.length)) return reject("no such Soirée length");
+        return { ok: true, state: { ...state, soireeLength: action.length } };
+      }
       if (action.type === "setSeriesLength") {
         if (!SERIES_LENGTHS.includes(action.length)) return reject("no such series length");
         return { ok: true, state: { ...state, seriesLength: action.length } };
@@ -303,18 +322,25 @@ function matchOf(run: NonNullable<GameState["match"]>): { type: MatchType; state
   return { type: MATCH_TYPES[run.def.type] as unknown as MatchType, state: run.state };
 }
 
+/** A series (a Soirée's too) with nothing won or scored, the matches in `played` drawn. */
+function newSeries(state: GameState, played: string[]): Series {
+  const guests = state.guests.map((g) => g.id);
+  const soiree = state.kind === "salon" ? emptySoiree(guests) : null;
+  return { taught: [], wins: Object.fromEntries(guests.map((g) => [g, 0])), results: [], played, next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [], soiree };
+}
+
 /** A new series: nothing won, the library unplayed, and a first match drawn. Used by the Host's start and the rematch. */
 function startSeries(state: GameState, now: number): GameState {
-  const series: Series = { taught: [], wins: Object.fromEntries(state.guests.map((g) => [g.id, 0])), results: [], played: [], next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [] };
+  const series = newSeries(state, []);
   const [def, seed, played] = draw(state.seed, series.played, state.allowed, state);
   return startMatch({ ...structuredClone(state), seed, series: { ...series, played } }, def, now);
 }
 
 /** One more: a new single-match series of the picked match, with the same guests and allowed matches. */
 function startOneMore(state: GameState, pick: string, now: number): GameState {
-  const series: Series = { taught: [], wins: Object.fromEntries(state.guests.map((g) => [g.id, 0])), results: [], played: [pick], next: null, winner: null, forfeitedBy: null, rematch: [], breakReady: [] };
+  const series = newSeries(state, [pick]);
   const def = structuredClone(libraryOf(state.kind).find((m) => m.id === pick)!);
-  return startMatch({ ...structuredClone(state), seriesLength: "single", series, narration: null }, def, now);
+  return startMatch({ ...structuredClone(state), seriesLength: "single", soireeLength: "single", series, narration: null }, def, now);
 }
 
 /** Every match of the library for One more's pick, those not played in the series first. */
@@ -387,6 +413,7 @@ function settle(state: GameState, matchState: unknown, now: number, def = state.
   const next: GameState = { ...state, match: { def, state: matchState, intro: null } };
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
   const ranking = type.result(matchState);
+  if (ranking && state.kind === "salon") return finishSalonMatch(next, def, ranking, now);
   if (ranking && ranking[0]!.length > 1) {
     // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the Prelude and thinks for the later length.
     return openIntro(state, def, true, now);
@@ -406,6 +433,44 @@ function finishMatch(state: GameState, def: MatchDef, winner: string, now: numbe
   series.breakReady = [];
   series.played = played;
   return { ...state, series, seed, phase: "break", narration: null, deadline: now + BREAK_MS };
+}
+
+/** A Salon match ended in a Ranking: it scores points (never replayed), and the Soirée goes on through a break or ends after its last match. */
+function finishSalonMatch(state: GameState, def: MatchDef, ranking: Ranking, now: number): GameState {
+  const series = structuredClone(state.series!);
+  const soiree = series.soiree!;
+  const n = state.guests.length;
+  let position = 0;
+  for (const place of ranking) {
+    for (const g of place) {
+      soiree.points[g] = (soiree.points[g] ?? 0) + (n - 1 - position);
+      soiree.places[g]![position] = (soiree.places[g]![position] ?? 0) + 1;
+    }
+    position += place.length;
+  }
+  soiree.rankings.push({ name: def.name, ranking: ranking.map((p) => [...p]) });
+  series.results.push({ name: def.name, winner: ranking[0]![0]! });
+  if (soiree.rankings.length >= SOIREE_MATCHES[state.soireeLength]) {
+    soiree.winners = soireeWinners(state.guests.map((g) => g.id), soiree);
+    return end({ ...state, series }, now, true);
+  }
+  const [nextDef, seed, played] = draw(state.seed, series.played, state.allowed, state);
+  series.next = nextDef;
+  series.breakReady = [];
+  series.played = played;
+  return { ...state, series, seed, phase: "break", narration: null, deadline: now + BREAK_MS };
+}
+
+/** Most points, then more 1st places, more 2nd places…; every guest still level shares the win, in seat order. */
+function soireeWinners(guests: GuestId[], soiree: SoireeScore): GuestId[] {
+  const key = (g: GuestId) => [soiree.points[g] ?? 0, ...guests.map((_, i) => soiree.places[g]![i] ?? 0)];
+  const better = (a: GuestId, b: GuestId) => {
+    const ka = key(a), kb = key(b);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i]! - kb[i]!;
+    return 0;
+  };
+  const best = guests.reduce((top, g) => (better(g, top) > 0 ? g : top));
+  return guests.filter((g) => better(g, best) === 0);
 }
 
 /** The end screen; the game's storage is deleted `DELETE_AFTER_MS` later. */
@@ -454,6 +519,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     forfeitedBy: state.series.forfeitedBy,
     rematchReady: state.series.rematch.length,
     rematched: state.series.rematch.includes(guest),
+    soiree: state.series.soiree ? structuredClone(state.series.soiree) : null,
   };
   const gallery = state.onlookers.map(({ id, name, mask }) => ({ id, name, mask: { ...mask } }));
   const seated = { kind: state.kind, seats: seatsOf(state.kind), series, gallery, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest) };
@@ -490,6 +556,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       const blocked = startBlock(state);
       return { ...seated, phase: "foyer", canStart: guest === state.host && !blocked, canRemove: guest === state.host,
         seriesLength: state.seriesLength,
+        soireeLength: state.soireeLength,
         startReason: blocked && (blocked === "no allowed match fits these guests" ? `no allowed match fits ${state.guests.length} guests` : blocked),
         matches: libraryOf(state.kind).map((m) => ({ id: m.id, name: m.name, allowed: state.allowed.includes(m.id), needs: state.kind === "salon" ? needs(m, state.guests.length) : null })),
         canChoose: guest === state.host,
@@ -507,7 +574,7 @@ function finishedView(match: MatchRun, guest: GuestId): FinishedMatchView | null
   const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
   const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
   const hand = match.def.type === "maskedHand" ? (run.type.unmasking(run.state) as MaskedHandUnmasking | null) : null;
-  return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }) };
+  return { name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }) };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {

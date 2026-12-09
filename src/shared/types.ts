@@ -492,6 +492,8 @@ export interface Series {
   rematch: GuestId[];
   /** The guests who have tapped Ready in the break. */
   breakReady: GuestId[];
+  /** A Salon's Soirée score; null in a Duel. */
+  soiree?: SoireeScore | null;
   /** One more, on the end screen: the Host's pick (a match id) and the guests who have accepted it. */
   oneMore?: { pick: string | null; accepted: GuestId[] };
 }
@@ -505,9 +507,35 @@ export const MATCHES_TO_WIN = 2;
 export type SeriesLength = "best-of-three" | "single";
 export const SERIES_LENGTHS: readonly SeriesLength[] = ["best-of-three", "single"];
 
+/** The Host's Soirée length: 3 matches (the default), 5 matches or a single match. */
+export type SoireeLength = "three" | "five" | "single";
+export const SOIREE_LENGTHS: readonly SoireeLength[] = ["three", "five", "single"];
+/** How many matches a Soirée of each length plays. */
+export const SOIREE_MATCHES: Record<SoireeLength, number> = { three: 3, five: 5, single: 1 };
+
+/** A Salon match that counted toward the Soirée: its Ranking, places from the top. */
+export interface SoireeResult {
+  name: string;
+  ranking: Ranking;
+}
+
+/** A Soirée's running score; a Salon's counterpart of the series' wins. */
+export interface SoireeScore {
+  /** Points by guest, from every finished match. */
+  points: Record<GuestId, number>;
+  /** How many times each guest has finished 1st, 2nd, 3rd… (index 0 is first); a shared place counts for the best place it covers. */
+  places: Record<GuestId, number[]>;
+  /** Every finished match's Ranking, in order. */
+  rankings: SoireeResult[];
+  /** The winner or winners (several on a shared win), in seat order; empty while it runs and after the Host ends the game early. */
+  winners: GuestId[];
+}
+
 export interface GameState {
   /** Duel or Salon, fixed at creation. */
   kind: GameKind;
+  /** A Salon's Soirée length, set in the Foyer and kept by a Rematch. */
+  soireeLength: SoireeLength;
   /** The Host's series length, set in the Foyer and kept by a Rematch. */
   seriesLength: SeriesLength;
   /** The ids of the allowed matches, in library order; never empty, and kept by a Rematch. */
@@ -542,6 +570,8 @@ export type Action =
   | { type: "start"; guest: GuestId }
   /** The Host's series length; Foyer only. */
   | { type: "setSeriesLength"; guest: GuestId; length: SeriesLength }
+  /** The Host's Soirée length; Foyer only, in a Salon. */
+  | { type: "setSoireeLength"; guest: GuestId; length: SoireeLength }
   /** The Host's allowed matches (ids from the library, at least one); Foyer only. */
   | { type: "setAllowedMatches"; guest: GuestId; matches: string[] }
   | { type: "setInPerson"; guest: GuestId; inPerson: boolean }
@@ -628,6 +658,8 @@ export type Rejection =
   | "that move isn't legal for your Figure"
   | "the game has ended"
   | "no such series length"
+  | "no such Soirée length"
+  | "a Duel has no Soirée"
   | "no such match"
   | "allow at least one match"
   | "no checking: bet or fold"
@@ -669,6 +701,8 @@ export interface SeriesView {
   /** Rematch taps: how many of the two guests, and whether you are one. */
   rematchReady: number;
   rematched: boolean;
+  /** A Salon's Soirée score, with the winner or winners once it ends; null in a Duel. */
+  soiree: SoireeScore | null;
 }
 
 /** One more as a guest sees it on the end screen. */
@@ -933,7 +967,10 @@ export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
   name: string;
+  /** A Duel match's result; in a Salon read `ranking`. */
   result: MatchResult;
+  /** The match's Ranking, places from the top. */
+  ranking: Ranking;
   view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
@@ -942,7 +979,7 @@ export interface FinishedMatchView {
 }
 
 export type GuestView =
-  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: string | null }[]; /** Why start is disabled, or null when it isn't. */ startReason: string | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
+  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** A Salon's Soirée length, as chosen. */ soireeLength: SoireeLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: string | null }[]; /** Why start is disabled, or null when it isn't. */ startReason: string | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** You have tapped Ready. */ readied: boolean })
@@ -967,6 +1004,7 @@ export type ClientAction =
   | { type: "switchRole"; role: "play" | "watch" }
   | { type: "start" }
   | { type: "setSeriesLength"; length: SeriesLength }
+  | { type: "setSoireeLength"; length: SoireeLength }
   | { type: "setAllowedMatches"; matches: string[] }
   | { type: "setInPerson"; inPerson: boolean }
   | { type: "submitSecret"; tiles: string[] }
@@ -994,7 +1032,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {
