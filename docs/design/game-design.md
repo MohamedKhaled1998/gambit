@@ -37,6 +37,22 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 - **Dropouts keep their seat.** The clock never waits for anyone. A guest who is away gets the worst result of each step, and their opponent sees a "disconnected" marker. Nobody, and no timer, declares them gone.
 - **New versions:** a client that sees a new build id reloads itself.
 
+## Salon seats and the clock
+
+A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by three to eight guests. Everything in [Joining](#joining-the-host-and-in-person-play), [Onlookers](#onlookers) and [Seats and reconnecting](#seats-and-reconnecting) holds for it too, except as below. A Duel is unchanged. How a Soirée is scored and ended, and what Leaving, the break, Rematch and One more do in it, belong to the Soirée's own rules.
+
+- **Seats:** up to eight guests can take a seat in the Foyer; once eight are in, or the doors have closed, Watch is the only choice. There is no seat-count setting: the Soirée's seats are the guests in the Foyer when the Host starts it, fixed from then on.
+- **Start:** the Host's start button is enabled once three or more guests are in the Foyer and at least one allowed match fits that many guests; onlookers don't count. Otherwise it stays disabled with its reason. Starting closes the doors to guests, as in a Duel; onlookers can still come in.
+- **Matches that narrow the range:** a Salon match may allow fewer guest counts than three to eight (four to six, say). The Foyer marks an allowed match that doesn't fit the guests present ("needs 4–6 guests"), and the Soirée never draws a match that doesn't fit its guests. The Host's ticks stay as they chose.
+- **Seat order:** when the doors close, the guests' order around the table is drawn from the seed, and it stays fixed for the whole Soirée. Matches that go in turn follow it (each match decides who goes first); every screen lists guests in it.
+- **Dropouts keep their seat,** as in a Duel: nobody, no timer and no vote declares an absent guest gone, and the Host has no power to remove one once the doors have closed. Every guest and the Gallery see a "disconnected" marker on an absent guest. An absent guest never lowers the guest count.
+- **Steps everyone acts in at once** (the Prelude skip, think time, sealed actions such as bids or Accusations, and any Soirée-wide ready step) end once every guest who is here has acted, or at the deadline, whichever comes first: an absent guest never holds them up, as with the break. An absent guest who hasn't acted when the step closes gets its worst result. The ready counter counts present guests only ("2 of 5 ready"). If nobody is here, the step runs to its deadline.
+- **Steps one guest takes in turn** (a bet, a move): if the guest whose turn it is is absent, they get a grace of 5 seconds, the same in every Salon match; if they're still absent when it ends, the turn takes its worst result at once and play moves on. A guest who is here has the turn's full time.
+- **Worst results are named per match:** every Salon library entry names the worst result of each of its steps (fold, sit out, an empty row…).
+- **The minimum to continue:** if fewer guests remain in the Soirée than three, or than every allowed match allows, the match in play is finished first, with the guest who is no longer in it taking the worst result of each of their steps; then the Soirée ends.
+- **Onlookers' view:** onlookers see a neutral table: every seat shown alike, in seat order, with no seat in the "you" place. They see only what every guest can see.
+- **Masks:** the mask set grows so that eight guests and 20 onlookers can all wear distinct masks (at least 28 colour-and-shape pairs); the onlooker limit stays 20.
+
 ## The series
 
 - **Best of three.** The first guest to win two matches wins the series.

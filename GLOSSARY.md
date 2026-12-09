@@ -47,12 +47,20 @@ _Avoid_: Series (in a Salon), tournament, session, game (for the whole contest)
 ## Joining
 
 **Foyer**:
-Where a game's guests (two in a Duel, three to eight in a Salon) gather before it starts, having joined with the Invitation code, with any onlookers; starting the game closes its doors to guests, but onlookers can still come in.
+Where a game's guests (two in a Duel, three to eight in a Salon) gather before it starts, having joined with the Invitation code, with any onlookers; starting the game closes its doors to guests, but onlookers can still come in. A Salon's seats are the guests in its Foyer at the start.
 _Avoid_: Lobby, waiting room
 
 **Invitation code**:
-The short code a guest or onlooker enters to join a game; a joiner picks Play or Watch, and only Watch once both seats are taken or the doors have closed.
+The short code a guest or onlooker enters to join a game; a joiner picks Play or Watch, and only Watch once every seat is taken (two in a Duel, eight in a Salon) or the doors have closed.
 _Avoid_: Room code, game code, join code
+
+**Seat order**:
+The order of a Salon's guests around the table, drawn when the doors close and fixed for the whole Soirée; matches that go in turn follow it, and every screen lists guests in it.
+_Avoid_: Turn order (each match decides who goes first), seating, player order
+
+**Grace**:
+The 5 seconds a Salon match waits when it is an absent guest's turn, before that turn takes its worst result and play moves on.
+_Avoid_: Timeout, skip timer, AFK timer
 
 ## The series
 
