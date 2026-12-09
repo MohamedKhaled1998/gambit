@@ -8,6 +8,7 @@ Every match in Two-Faced's one-on-one series. Terms follow `GLOSSARY.md`; the se
 |---|---|---|
 | The Cipher | Cipher | 90 s / 30 s |
 | The Weave | Weave | 2 min / 30 s |
+| The Masked Hand | MaskedHand | 2 min / 30 s |
 
 ## Library-wide rules
 
@@ -220,3 +221,122 @@ Routine 2 minutes; move 90 seconds; penalty move 30 seconds. A guest who runs ou
   10. the worked example.
 - **Worked example:** Ana dances Glide, Leap, Turn, Sweep, Gallop and Ben Leap, Sweep, Glide, Turn (his Gallop sits out). Squares are (row, column), row 0 being Ana's back row. Ana's front Escort (1,2)→(2,2); Ben (5,1)→(3,1); Ana (0,1)→(2,1); Ben (5,3)→(4,4); Ana's front Escort (2,2)→(3,2); Ben's front Escort (4,2)→(4,1); Ana (0,3)→(1,4); Ben (3,1)→(4,0). Ben re-orders, and his new first Figure, Leap, threatens Ana's Escort on (3,2); Ana Gallops (3,2)→(4,0), saving it and taking the Escort that just moved. The script is in `src/content/quadrille.ts`, and a test plays every move on the real engine.
 - **Rules card:** text only. It holds the goal, the five Figure patterns (drawn as small grids on the card), the move rules (one piece, every Figure jumps, capture by landing, your own piece blocks), the Routine (5 against 4 in the opening, then 5 each, the next Figure public), the timings (2 min Routine, 90 s move, the penalty), the 6-cycle cap and its tie-breaks, and first to 2 rounds.
+
+## The Masked Hand
+
+*Two cards are yours alone; four more lie on the table for both of you. Bet on the best hand you can make, but before the cards are shown, each of you may accuse one hand by name, and a hand that is accused falls to last.*
+
+Match type **MaskedHand**. A Duel match: two guests, betting in turn, then one sealed **Accusation** each, over up to 7 **Deals**.
+
+### Settings
+
+A Masked Hand match is data; a later variant (more Deals, other stacks) changes only these.
+
+| Setting | Value |
+|---|---|
+| Cards | 40: four each of 1 to 10, no suits |
+| Hidden cards | 2 per guest |
+| Table cards | 4, turned up 2 then 2 |
+| Starting chips | 60 per guest |
+| Ante | 1 |
+| Minimum bet | 1 in the first betting round, 2 in the second |
+| Raises | 4 per betting round, both guests together |
+| Deals | 7 at most |
+| Deal and table cards shown | 3 s |
+| Turn | 20 s |
+| Accusation | 20 s |
+| Showdown shown | 5 s |
+
+### Hands
+
+A guest's **hand** is the best five of their six cards (two hidden cards and four table cards). From strongest to weakest:
+
+1. **Four of a kind**
+2. **Full house** (three of one number and two of another)
+3. **Straight** (five consecutive numbers, named by its top number, 5 to 10; no wrap-around)
+4. **Three of a kind**
+5. **Two pair**
+6. **Pair**
+7. **High card**
+
+There are no suits, so no flushes.
+
+### A Deal
+
+1. **Ante.** Each guest puts 1 chip into the **pot**. The **cap** for the Deal is the smaller stack after the ante: neither guest's bets across the whole Deal may exceed it.
+2. **Dealing.** The cards are shuffled from the seed; each guest gets two hidden cards, and two table cards are turned up.
+3. **First betting round.** The guest who acts first alternates each Deal (deal 1 is drawn from the seed). On their turn a guest may:
+   - **bet or raise** to any total up to the cap, at least the round's minimum and at least 1 more than the current bet;
+   - **call**, matching the current bet;
+   - **fold**, giving up the pot.
+
+   There is no checking: the first action of a round must be a bet of at least the minimum (or the guest's whole remaining stack under the cap, if that is less), or a fold. The round ends once bets are level and both guests have acted. After 4 raises in the round, a guest may only call or fold.
+4. **Two more table cards** are turned up, and the **second betting round** follows the same rules, minimum 2.
+5. **Accusations.** If neither guest folded, each guest may make one sealed **Accusation**: a hand rank and one number. Both are revealed together. Any hand, the accuser's own included, that matches an Accusation exactly is turned face up and ranks last. A miss costs nothing. A guest who doesn't accuse in time makes no Accusation.
+6. **Showdown.** Both hidden cards are shown for 5 s, and the better hand takes the pot.
+
+If a guest's whole stack under the cap is already in, any betting left is skipped: the remaining table cards are turned up, then the Accusations and the showdown.
+
+### What an Accusation names
+
+The picker offers only hands that can exist (no "3 straight").
+
+| Hand rank | The number named |
+|---|---|
+| Four of a kind, three of a kind, pair | the repeated number |
+| Full house | the number of the three |
+| Straight | its top number |
+| Two pair | the higher pair |
+| High card | the highest card |
+
+### Who wins a pot
+
+- A fold hands the pot to the other guest, with no showdown.
+- An accused hand loses to one that wasn't accused. If both are accused, the pot is split.
+- Otherwise, compare in order: hand rank; then the hand's numbers (a full house by its three, then its pair; two pair by the higher pair, then the lower); then the higher hidden card; then the other hidden card. Still level, the pot is split, and an odd chip goes to the guest who acted second in the Deal.
+
+### Timing and dropouts
+
+- The clock never waits for anyone. A guest who doesn't act within their 20 s turn **folds**. A guest who doesn't accuse in time makes no Accusation.
+- An absent guest keeps their seat and their chips; their turns fold, and they make no Accusation.
+- A Deal has no ready counter.
+
+### What each guest sees
+
+- Their own two hidden cards; the table cards; both stacks, the pot, the cap, every bet, raise and fold; whose turn it is and its clock.
+- Never the other guest's hidden cards before the showdown. After a fold, both hands stay hidden until the unmasking.
+- Accusations only once both are revealed.
+
+**Onlookers** see the public view: table cards, stacks, pot, bets and folds, both Accusations once revealed, and the showdown. Never a hidden card before the showdown.
+
+**Unmasking:** every Deal's four hidden cards and table cards, every Accusation and whether it hit, and who took each pot.
+
+### Win and tie
+
+- **Ending.** The match ends at the start of a Deal when a guest has no chips to pay the ante: the other guest wins. Otherwise it ends after the 7th Deal.
+- **Win:** more chips after the last Deal.
+- **Tie:** equal chips (60 each). The series replays the match with fresh stacks; a tie doesn't count toward the best of three.
+
+### Think time and Prelude
+
+- **Think time:** 2 minutes on first play, 30 s on later plays.
+- **Prelude outline:** it plays on the match's real screens, with Ana and Ben, and covers, in order:
+  1. the cards (1 to 10, four of each, no suits), your two hidden cards and the four table cards;
+  2. hands: best five of six, and their ranks;
+  3. betting: the ante, no checking, bet, raise, call, fold, the cap of the smaller stack;
+  4. the Accusation: name a hand rank and number; a matching hand, even your own, falls to last; a miss is free;
+  5. the showdown and who takes the pot, splits included;
+  6. winning: more chips after 7 Deals, or the other runs dry; a tie is replayed;
+  7. the worked example.
+- **Worked example:** Ana acts first. Both ante 1 (pot 2; the cap is 59).
+  - Ana holds 9 9, Ben holds 7 8. The table turns up 9 6.
+  - First round: Ana bets 3; Ben raises to 6; Ana calls. Pot 14.
+  - The table turns up 10 4. Ana has three 9s; Ben has a 10 straight (6 7 8 9 10).
+  - Second round: Ana bets 2; Ben raises to 10; Ana calls. Pot 34.
+  - Accusations: Ana accuses a 10 straight; Ben accuses a pair of 10s. Ana's hits: Ben's straight is turned up and falls to last. Ben's misses.
+  - Showdown: Ana's three 9s take the pot. Ana has 77 chips, Ben 43.
+- **Rules card:** text only. Its summary:
+
+  > Two cards are yours, four are shared. Bet, call or fold; there's no checking, and no bet beats the smaller stack. Before the showdown, accuse one hand by name: if it's there, even yours, it falls to last. Most chips after seven Deals wins.
+
+  The card also holds the hand ranks, what an Accusation names, the tie-breaks and splits, the timings (20 s turn, 20 s Accusation), the 4-raise limit and the worked example.

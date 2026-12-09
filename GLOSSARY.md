@@ -207,3 +207,33 @@ _Avoid_: Hand, deck, sequence, plan
 **Cycle**:
 The stretch of play in which the first guest dances all five Figures of their Routine; a round has a cap of 6.
 _Avoid_: Turn (a Turn is The Cipher's), lap, wave
+
+## The Masked Hand
+
+**Deal**:
+One hand of play in The Masked Hand: the ante, two hidden cards each, four table cards, two betting rounds, the Accusations and the showdown. A match has up to 7.
+_Avoid_: Hand (a hand is the cards), round (a round is The Weave's or The Quadrille's), game
+
+**Hand**:
+In The Masked Hand, a guest's best five of their six cards: their two hidden cards and the four table cards.
+_Avoid_: Deal (for the hand of play), combo, combination
+
+**Hidden cards**:
+The two cards only their guest sees in a Deal, until the showdown or the unmasking.
+_Avoid_: Hole cards, private cards, pocket
+
+**Table cards**:
+The four cards both guests share in a Deal, turned up two then two.
+_Avoid_: Community cards, board, flop
+
+**Chips**:
+What guests bet in The Masked Hand; 60 each to start, and more chips after the last Deal wins.
+_Avoid_: Points, money, tokens, stack (as the chips themselves; a stack is one guest's chips)
+
+**Pot**:
+The chips bet in a Deal, taken by the better hand or split.
+_Avoid_: Kitty, prize
+
+**Accusation**:
+A guest's one sealed call in a Deal, naming a hand rank and a number; any hand that matches it exactly, the accuser's own included, falls to last. A miss costs nothing.
+_Avoid_: Snipe, call (a call matches a bet), guess (a guess is The Cipher's)
