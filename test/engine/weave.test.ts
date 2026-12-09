@@ -222,7 +222,8 @@ describe("A turn's timeout", () => {
       if (round === 1) expect(view(s, "g0").chooser).toBe(loser);
     }
     const result = weave.result(s);
-    expect(result).toEqual({ winner: view(s, "g0").points.g0 === 2 ? "g0" : "g1" });
+    const winner = view(s, "g0").points.g0 === 2 ? "g0" : "g1";
+    expect(result).toEqual([[winner], [winner === "g0" ? "g1" : "g0"]]);
     expect(view(s, "g0")).toMatchObject({ step: "done", mover: null, chooser: null, deadline: null });
     expect(weave.nextDeadline(s)).toBeNull();
   });
@@ -424,7 +425,8 @@ describe("Calling a Knot and the Unravelling", () => {
       // The room has one board, so later rounds reuse it.
     }
     const v = view(s, "g0");
-    expect(weave.result(s)).toEqual({ winner: v.points.g0 === 2 ? "g0" : "g1" });
+    const wonBy = v.points.g0 === 2 ? "g0" : "g1";
+    expect(weave.result(s)).toEqual([[wonBy], [wonBy === "g0" ? "g1" : "g0"]]);
     expect(v).toMatchObject({ step: "done", deadline: null, unravel: null });
   });
 });

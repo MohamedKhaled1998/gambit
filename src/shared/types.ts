@@ -267,6 +267,9 @@ export interface Intro {
 /** How a match ends: a win for one guest, or a tie, which the series replays. */
 export type MatchResult = { winner: GuestId } | { tie: true };
 
+/** How a match ends: places from the top, each a non-empty group of guests; a Duel win is `[[winner], [other]]`, a Duel tie `[[a, b]]`. */
+export type Ranking = GuestId[][];
+
 /** The Narrator's lines, keyed by id; a line plays in full the first time and as a short announcement after. */
 export type LineId = string;
 

@@ -1,4 +1,5 @@
-import type { CipherDef, CipherUnmasking, CipherView, ClueRow, GuestId, MatchResult, UnmaskedGuess } from "../../shared/types";
+import type { CipherDef, CipherUnmasking, CipherView, ClueRow, GuestId, MatchResult, Ranking, UnmaskedGuess } from "../../shared/types";
+import { duelGuests, duelRanking } from "../ranking";
 import type { MatchType } from "../match-type";
 import { clues } from "./clues";
 import { checkSecret, drawSecret } from "./secret";
@@ -24,7 +25,8 @@ export interface CipherState {
 export type CipherAction = { type: "submitSecret"; tiles: string[] } | { type: "submitGuess"; tiles: string[] };
 
 export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
-  start(def, guests, seed, at) {
+  start(def, seats, seed, at) {
+    const guests = duelGuests(seats);
     return {
       state: {
         def: structuredClone(def),
@@ -116,7 +118,10 @@ export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
     };
   },
 
-  result: (state): MatchResult | null => state.outcome,
+  presence: (state) => state,
+  leave: (state) => state,
+
+  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };
 
 function submitSecret(state: CipherState, tiles: string[], guest: GuestId, now: number): ReturnType<CipherType["apply"]> {

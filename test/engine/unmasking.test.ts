@@ -93,7 +93,7 @@ describe("The Weave's unmasking", () => {
     expect(u.threads).toEqual(s.threads);
     expect(u.rounds.map((r) => r.round)).toEqual([1, 2]);
     expect(u.rounds.every((r) => r.why === "turn-timeout")).toBe(true);
-    expect(u.rounds.map((r) => r.winner)).toEqual(boards.map(() => (weave.result(s) as { winner: string }).winner));
+    expect(u.rounds.map((r) => r.winner)).toEqual(boards.map(() => weave.result(s)![0]![0]));
   });
 
   it("ends a round of a match saved before rounds were kept", () => {

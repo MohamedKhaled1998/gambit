@@ -4,6 +4,7 @@ import {
   MATCHES_TO_WIN,
   SERIES_LENGTHS,
   type MatchDef,
+  type MatchResult,
   type Series,
   GUESTS_PER_GAME,
   MAX_NAME_LENGTH,
@@ -321,7 +322,7 @@ function advanceIntro(state: GameState, now: number): GameState {
   }
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
   const [matchSeed, seed] = drawInt(state.seed, 0, 0x7fffffff);
-  const { state: matchState } = type.start(def, [state.guests[0]!.id, state.guests[1]!.id], matchSeed, now);
+  const { state: matchState } = type.start(def, state.guests.slice(0, 2).map((g) => g.id), matchSeed, now);
   return settle({ ...state, seed }, matchState, now, def);
 }
 
@@ -329,12 +330,12 @@ function advanceIntro(state: GameState, now: number): GameState {
 function settle(state: GameState, matchState: unknown, now: number, def = state.match!.def): GameState {
   const next: GameState = { ...state, match: { def, state: matchState, intro: null } };
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
-  const result = type.result(matchState);
-  if (result && "tie" in result) {
+  const ranking = type.result(matchState);
+  if (ranking && ranking[0]!.length > 1) {
     // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the Prelude and thinks for the later length.
     return openIntro(state, def, true, now);
   }
-  if (result) return finishMatch(next, def, result.winner, now);
+  if (ranking) return finishMatch(next, def, ranking[0]![0]!, now);
   return { ...next, deadline: type.nextDeadline(matchState) };
 }
 
@@ -442,8 +443,9 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
 function finishedView(match: MatchRun, guest: GuestId): FinishedMatchView | null {
   if (match.intro) return null;
   const run = matchOf(match);
-  const result = run.type.result(run.state);
-  if (!result) return null;
+  const ranking = run.type.result(run.state);
+  if (!ranking) return null;
+  const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
   return { name: match.def.name, result, view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView };
 }
 

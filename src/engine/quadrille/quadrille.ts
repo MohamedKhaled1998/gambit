@@ -1,4 +1,5 @@
-import type { GuestId, LegalMove, MatchResult, Piece, PieceKind, QuadrilleDef, QuadrilleFigure, QuadrilleUnmasking, QuadrilleView, RoutineSlot, Square } from "../../shared/types";
+import type { GuestId, LegalMove, MatchResult, Ranking, Piece, PieceKind, QuadrilleDef, QuadrilleFigure, QuadrilleUnmasking, QuadrilleView, RoutineSlot, Square } from "../../shared/types";
+import { duelGuests, duelRanking } from "../ranking";
 import type { MatchType } from "../match-type";
 import { drawInt, shuffle } from "../random";
 import { legalMoves } from "./moves";
@@ -52,7 +53,8 @@ const reject = (reason: Extract<Result, { ok: false }>["reason"]): Result => ({ 
 const otherOf = (state: QuadrilleState, guest: GuestId): GuestId => state.guests.find((g) => g !== guest)!;
 
 export const quadrille: QuadrilleType = {
-  start(def, guests, seed, at) {
+  start(def, seats, seed, at) {
+    const guests = duelGuests(seats);
     const [toss, s1] = drawInt(seed, 0, 1);
     const ids = def.figures.map((f) => f.id);
     const [dealt0, s2] = shuffle(s1, ids);
@@ -214,7 +216,10 @@ export const quadrille: QuadrilleType = {
     };
   },
 
-  result: (state): MatchResult | null => state.outcome,
+  presence: (state) => state,
+  leave: (state) => state,
+
+  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };
 
 /** A guest's Throne: the square their Crown starts on. The second guest's side is the first's turned half a circle. */

@@ -1,4 +1,5 @@
-import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveUnmasking, type WeaveView } from "../../shared/types";
+import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Ranking, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveUnmasking, type WeaveView } from "../../shared/types";
+import { duelGuests, duelRanking } from "../ranking";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
 import { checkPaths, checklistFor } from "./paths";
@@ -44,7 +45,8 @@ export type WeaveAction =
 type WeaveType = MatchType<WeaveDef, WeaveState, WeaveAction>;
 
 export const weave: WeaveType = {
-  start(def, guests, seed, at) {
+  start(def, seats, seed, at) {
+    const guests = duelGuests(seats);
     // Round 1's chooser is the winner of a seeded coin toss.
     const [toss, afterToss] = drawInt(seed, 0, 1);
     const state: WeaveState = {
@@ -132,7 +134,10 @@ export const weave: WeaveType = {
     };
   },
 
-  result: (state): MatchResult | null => state.outcome,
+  presence: (state) => state,
+  leave: (state) => state,
+
+  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };
 
 /** Opens a round on a board drawn from the seed that this match hasn't used; `chooser` picks who goes first. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIBRARY } from "../../src/content/library";
 import { MATCH_TYPES } from "../../src/engine/match-type";
-import type { GuestId, MatchDef, MatchResult } from "../../src/shared/types";
+import type { GuestId, MatchDef, Ranking } from "../../src/shared/types";
 import { PRELUDE_GUESTS } from "../../src/shared/types";
 import { entryProblems } from "../../src/content/entry-checks";
 
@@ -12,13 +12,13 @@ const words = (t: string) => t.trim().split(/\s+/).length;
  * then the first guest guesses the other's secret (read from the state, as a lucky guest would) and the
  * second guesses wrong. A match with no turn limit can't end on the clock alone.
  */
-function runToResult(def: MatchDef, seed: number): MatchResult & { unmasking: unknown } {
+function runToResult(def: MatchDef, seed: number): { ranking: Ranking; unmasking: unknown } {
   const type = MATCH_TYPES[def.type] as unknown as import("../../src/engine/match-type").MatchType;
-  const guests: [GuestId, GuestId] = ["g0", "g1"];
+  const guests: GuestId[] = ["g0", "g1"];
   let { state } = type.start(def, guests, seed, 0);
   for (let i = 0; i < 3000; i++) {
     const done = type.result(state);
-    if (done) return { ...done, unmasking: type.unmasking(state) };
+    if (done) return { ranking: done, unmasking: type.unmasking(state) };
     const at = type.nextDeadline(state);
     if (at === null) throw new Error(`${def.name} is waiting on no deadline and has no result`);
     state = type.tick(state, at);
@@ -70,9 +70,9 @@ describe("library entry checks", () => {
       });
 
       it("plays one simulated two-guest run to a win or a tie", () => {
-        const result = runToResult(m, 700);
-        expect("winner" in result || "tie" in result).toBe(true);
-        if ("winner" in result) expect(["g0", "g1"]).toContain(result.winner);
+        const { ranking } = runToResult(m, 700);
+        expect(ranking.flat().sort()).toEqual(["g0", "g1"]);
+        expect([1, 2]).toContain(ranking.length);
       });
     });
   }

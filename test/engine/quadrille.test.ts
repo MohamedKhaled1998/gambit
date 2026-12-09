@@ -473,7 +473,7 @@ describe("The cap and rounds", () => {
     const s1 = played();
     const w = s1.first;
     const s3 = decide(decide(s1, w), w);
-    expect(quadrille.result(s3)).toEqual({ winner: w });
+    expect(quadrille.result(s3)).toEqual([[w], [otherOf(w)]]);
     expect(view(s3, "g0")).toMatchObject({ step: "done", points: { [w]: 2 } });
     expect(quadrille.nextDeadline(s3)).toBeNull();
   });
@@ -482,6 +482,6 @@ describe("The cap and rounds", () => {
     const s1 = played();
     const w = s1.first;
     const s3 = decide(decide(decide(s1, w), otherOf(w)), otherOf(w));
-    expect(quadrille.result(s3)).toEqual({ winner: otherOf(w) });
+    expect(quadrille.result(s3)).toEqual([[otherOf(w)], [w]]);
   });
 });
