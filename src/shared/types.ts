@@ -280,6 +280,104 @@ export interface VigilDef extends MatchDef {
   resultSeconds: number;
 }
 
+/** A Masked Hand match's settings: data, so a variant (more Deals, other stacks) changes only these. */
+export interface MaskedHandSettings {
+  /** Each number in the deck, and how many copies of each: 40 cards is four each of 1 to 10. */
+  numbers: number;
+  copies: number;
+  hiddenCards: number;
+  /** Table cards turned up in each betting round's turn: 2 then 2. */
+  tableCards: number[];
+  startingChips: number;
+  ante: number;
+  minimumBet: number[];
+  raises: number;
+  deals: number;
+  dealShownSeconds: number;
+  turnSeconds: number;
+  accusationSeconds: number;
+  showdownSeconds: number;
+}
+
+/** The Masked Hand's match definition: the common fields plus its own settings. */
+export interface MaskedHandDef extends MatchDef, MaskedHandSettings {
+  type: "maskedHand";
+}
+
+/** A sealed Accusation: a hand rank and the number it names. */
+export interface MaskedHandAccusation {
+  rank: "high-card" | "pair" | "two-pair" | "three-of-a-kind" | "straight" | "full-house" | "four-of-a-kind";
+  number: number;
+}
+
+/** A finished Deal as every guest and onlooker sees it: no hidden card unless a showdown showed it. */
+export interface MaskedHandPastDeal {
+  deal: number;
+  /** Who took the pot; two guests when it was split. */
+  winners: GuestId[];
+  pot: number;
+  /** Hidden cards the showdown turned up; null when a fold ended the Deal. */
+  shown: Record<GuestId, number[]> | null;
+  /** The Accusations revealed together; empty when a fold ended the Deal. */
+  accusations: Record<GuestId, MaskedHandAccusation | null>;
+}
+
+/** The Masked Hand as a guest sees it: their own hidden cards, the table as it turns, bets and the pot. Never the other's hidden cards or Accusation before their reveal. */
+export interface MaskedHandView {
+  type: "maskedHand";
+  /** The Deal now up, from 1, of `deals`. */
+  deal: number;
+  deals: number;
+  step: "dealt" | "betting" | "turned" | "accusing" | "showdown" | "ended";
+  /** Your own hidden cards; empty for an onlooker. */
+  mine: number[];
+  /** The table cards turned up so far. */
+  table: number[];
+  /** Each guest's chips now: after the ante and what they have bet in the Deal. */
+  stacks: Record<GuestId, number>;
+  pot: number;
+  /** What no guest's bets across the Deal may exceed; 0 between Deals. */
+  cap: number;
+  /** Each guest's total bet in the open betting round. */
+  bets: Record<GuestId, number>;
+  folded: GuestId[];
+  raisesLeft: number;
+  /** Whose turn it is and when it ends; null when nobody is betting. */
+  turn: { guest: GuestId; deadline: number } | null;
+  /** The guest who acted first in this Deal. */
+  first: GuestId;
+  /** While accusing: how many present guests have made theirs, and whether you have. */
+  ready: { ready: number; of: number } | null;
+  sealed: boolean;
+  /** Once the Accusations are revealed: each guest's, and whether it matched a hand. */
+  accusations: Record<GuestId, MaskedHandAccusation | null> | null;
+  accused: Record<GuestId, boolean> | null;
+  /** In the showdown: every hidden card in it. */
+  shown: Record<GuestId, number[]> | null;
+  past: MaskedHandPastDeal[];
+  deadline: number | null;
+}
+
+/** The Masked Hand's unmasking: every Deal's hidden cards and table cards, folded hands included, its Accusations and who took each pot. */
+export interface MaskedHandUnmasking {
+  type: "maskedHand";
+  deals: {
+    deal: number;
+    hidden: Record<GuestId, number[]>;
+    table: number[];
+    folded: GuestId[];
+    /** Each Accusation made, and whether it matched a hand in the showdown; null for none, and for a Deal a fold ended. */
+    accusations: Record<GuestId, (MaskedHandAccusation & { hit: boolean }) | null>;
+    winners: GuestId[];
+    pot: number;
+  }[];
+  chips: Record<GuestId, number>;
+  /** The match's winner; null for a tie. */
+  winner: GuestId | null;
+  /** What decided it: a guest who couldn't pay the ante, more chips after the last Deal, or equal chips (a tie, replayed). */
+  why: "ante" | "chips" | "level";
+}
+
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
@@ -472,7 +570,14 @@ export type Rejection =
   | "the game has ended"
   | "no such series length"
   | "no such match"
-  | "allow at least one match";
+  | "allow at least one match"
+  | "no checking: bet or fold"
+  | "nothing to call"
+  | "below the minimum bet"
+  | "above the cap"
+  | "a raise must beat the current bet"
+  | "no raises left"
+  | "no such hand";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -759,7 +864,7 @@ export interface VigilUnmasking {
 }
 
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {

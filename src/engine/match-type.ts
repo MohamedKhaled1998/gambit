@@ -1,4 +1,5 @@
 import { cipher } from "./cipher/cipher";
+import { maskedHand } from "./masked-hand/masked-hand";
 import { quadrille } from "./quadrille/quadrille";
 import { vigil } from "./vigil/vigil";
 import { weave } from "./weave/weave";
@@ -35,4 +36,5 @@ export const MATCH_TYPES: Record<string, MatchType<never, never, never>> = {
   weave: weave as unknown as MatchType<never, never, never>,
   vigil: vigil as unknown as MatchType<never, never, never>,
   quadrille: quadrille as unknown as MatchType<never, never, never>,
+  maskedHand: maskedHand as unknown as MatchType<never, never, never>,
 };

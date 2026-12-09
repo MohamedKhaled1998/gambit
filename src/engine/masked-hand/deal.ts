@@ -1,23 +1,9 @@
+import type { MaskedHandSettings } from "../../shared/types";
 import { shuffle } from "../random";
 
-/** A Masked Hand match's settings: data, so a variant (more Deals, other stacks) changes only these. */
-export interface MaskedHandSettings {
-  /** Each number in the deck, and how many copies of each: 40 cards is four each of 1 to 10. */
-  numbers: number;
-  copies: number;
-  hiddenCards: number;
-  /** Table cards turned up in each betting round's turn: 2 then 2. */
-  tableCards: number[];
-  startingChips: number;
-  ante: number;
-  minimumBet: number[];
-  raises: number;
-  deals: number;
-  dealShownSeconds: number;
-  turnSeconds: number;
-  accusationSeconds: number;
-  showdownSeconds: number;
-}
+export type { MaskedHandSettings };
+
+
 
 export const MASKED_HAND_SETTINGS: MaskedHandSettings = {
   numbers: 10,
