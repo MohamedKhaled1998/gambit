@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-masked-hand-5",
+  "script": "Before the cards are shown, each of you may seal one Accusation: name a hand rank and a number. Both are revealed together. A hand that matches, even your own, falls to last. A miss costs nothing.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "f9b343f5"
+}

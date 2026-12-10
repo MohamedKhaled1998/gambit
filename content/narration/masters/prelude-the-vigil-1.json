@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-vigil-1",
+  "script": "Welcome to The Vigil, played tonight by Ana and Ben. Each of you has a Candle of three minutes, and nine Favours go up one at a time. You bid for each by keeping your Candle lit.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "3a719952"
+}

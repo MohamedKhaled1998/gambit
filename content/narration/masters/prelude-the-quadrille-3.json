@@ -1,16 +1,17 @@
 {
   "id": "prelude-the-quadrille-3",
   "script": "The goal: reach the other throne with your Crown, or take the other Crown. Either one wins the round at once.",
-  "model": "s1",
-  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
-  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
   "settings": {
-    "style": "Drama 3",
-    "temperature": 0.3,
-    "topP": 0.6,
-    "latency": "normal",
-    "format": "wav",
-    "provider": "Fish Audio"
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
   },
-  "scriptHash": "0e6a4d5e"
+  "scriptHash": "f47ff060"
 }

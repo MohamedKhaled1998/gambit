@@ -55,7 +55,7 @@ Every match in the library is a puzzle of tiles, threads or figures. Nothing tes
 
 ## After it lands (a person, not Sandcastle)
 
-- Generate The Vigil's Prelude narration with `npm run build:narration` (needs `FISH_API_KEY`) and commit the masters and encoded files. Until then the Prelude plays with captions only.
+- Generate The Vigil's Prelude narration with `npm run build:narration` (needs `ELEVENLABS_API_KEY`) and commit the masters and encoded files. Until then the Prelude plays with captions only.
 
 ## Out of scope
 

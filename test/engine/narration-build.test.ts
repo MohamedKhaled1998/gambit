@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDef } from "../../src/shared/types";
 import type { NarratorLineDef } from "../../src/content/narrator";
-import { NARRATION_SETTINGS, manifestFor, narrationScript as script, planBuild, type Existing } from "../../src/content/narration-script";
+import { NARRATION_SETTINGS, manifestFor, narrationScript as script, pickLines, planBuild, type Existing } from "../../src/content/narration-script";
 
 const NARRATOR: Record<string, NarratorLineDef> = {
   hello: { first: "Welcome to the house.", seconds: 5, short: "Welcome." },
@@ -61,7 +61,34 @@ describe("the narration content build", () => {
 
   it("keeps the script, model, voice and settings in each file's manifest, and never the API key", () => {
     const m = manifestFor(narrationScript()[0]!, "voice-1");
-    expect(m).toMatchObject({ model: "s1", voice: NARRATION_SETTINGS.voice, voiceId: "voice-1", settings: { style: "Drama 3" } });
+    expect(m).toMatchObject({ model: NARRATION_SETTINGS.model, voiceId: "voice-1", settings: { provider: "ElevenLabs", seed: NARRATION_SETTINGS.seed, format: "wav_44100" } });
     expect(JSON.stringify(m)).not.toMatch(/key|token|secret/i);
+  });
+
+  it("speaks a line again when it is asked for by id, though its take is current", () => {
+    const script = narrationScript();
+    const plan = planBuild(script, "voice-1", lookup(done(script)), ["prelude-cipher-2"]);
+    expect(plan.generate.map((l) => l.id)).toEqual(["prelude-cipher-2"]);
+    expect(plan.current).toHaveLength(script.length - 1);
+  });
+
+  it("picks lines by id, or by an id prefix ending in *, and names the ids it doesn't know", () => {
+    const { picked, unknown } = pickLines(narrationScript(), ["prelude-cipher-*", "line-hello-first", "line-nobody-short"]);
+    expect(picked.map((l) => l.id)).toEqual(["line-hello-first", "prelude-cipher-1", "prelude-cipher-2"]);
+    expect(unknown).toEqual(["line-nobody-short"]);
+  });
+
+  it("gives each Prelude beat the beats either side as context, and a Narrator line none", () => {
+    const byId = new Map(narrationScript().map((l) => [l.id, l]));
+    expect(byId.get("prelude-cipher-1")).toMatchObject({ next: "Ben guesses." });
+    expect(byId.get("prelude-cipher-1")!.previous).toBeUndefined();
+    expect(byId.get("prelude-cipher-2")).toMatchObject({ previous: "Ana builds a secret." });
+    expect(byId.get("line-hello-first")!.previous).toBeUndefined();
+  });
+
+  it("speaks every line again once, when the Narrator moves from Fish Audio to ElevenLabs", () => {
+    const script = narrationScript();
+    const fish = new Map(script.map((l) => [l.id, { manifest: { ...manifestFor(l, "voice-1"), scriptHash: "fish" }, wav: true, opus: true, aac: true }]));
+    expect(planBuild(script, "voice-1", lookup(fish)).generate).toHaveLength(script.length);
   });
 });

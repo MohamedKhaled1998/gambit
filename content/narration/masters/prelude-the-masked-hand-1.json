@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-masked-hand-1",
+  "script": "Welcome to The Masked Hand, played tonight by Ana and Ben. The cards run from one to ten, four of each, with no suits. Ana holds two hidden cards, nine and nine, and four table cards will turn up for both of you.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "86b2b244"
+}

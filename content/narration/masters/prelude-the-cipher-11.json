@@ -1,16 +1,17 @@
 {
   "id": "prelude-the-cipher-11",
   "script": "To win, be the only one to guess the other's secret exactly. Guess exactly on the same turn as your rival, and it is a tie.",
-  "model": "s1",
-  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
-  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
   "settings": {
-    "style": "Drama 3",
-    "temperature": 0.3,
-    "topP": 0.6,
-    "latency": "normal",
-    "format": "wav",
-    "provider": "Fish Audio"
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
   },
-  "scriptHash": "7a265a91"
+  "scriptHash": "c9a6833d"
 }

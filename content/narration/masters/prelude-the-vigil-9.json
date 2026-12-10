@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-vigil-9",
+  "script": "The longer hold is the higher bid, counted in half seconds, rounded down. The higher bid wins the Favour, and both of you pay what you burned.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "6b3edb06"
+}

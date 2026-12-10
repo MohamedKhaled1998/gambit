@@ -1,16 +1,17 @@
 {
   "id": "prelude-the-cipher-12",
   "script": "A tie is played again with fresh secrets, and never counts toward the best of three. Now, a little time to think.",
-  "model": "s1",
-  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
-  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
   "settings": {
-    "style": "Drama 3",
-    "temperature": 0.3,
-    "topP": 0.6,
-    "latency": "normal",
-    "format": "wav",
-    "provider": "Fish Audio"
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
   },
-  "scriptHash": "ef935d8f"
+  "scriptHash": "d4447343"
 }

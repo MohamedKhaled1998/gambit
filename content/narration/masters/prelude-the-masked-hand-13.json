@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-masked-hand-13",
+  "script": "Both are revealed together. Ana's hits: Ben's straight is turned up and falls to last, and Ben's misses. Ana's three nines take the pot, so Ana has seventy-seven chips and Ben forty-three. Now, a little time to think.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "3cfdca83"
+}

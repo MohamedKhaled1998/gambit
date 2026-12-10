@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-vigil-11",
+  "script": "To win, take the most Favours after the ninth Lot. If the Favours are level, the guest with more Candle left wins.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "e51fceb7"
+}

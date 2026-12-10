@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-vigil-7",
+  "script": "You can't see the other guest. You never see whether Ben is holding, nor how much of his Candle is left.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "77b9a6d9"
+}

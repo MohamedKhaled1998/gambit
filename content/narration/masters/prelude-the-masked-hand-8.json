@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-masked-hand-8",
+  "script": "Now the worked example. Ana acts first. Both ante one, so the pot is two and the cap is fifty-nine. Ana holds nine nine, and Ben holds seven eight. The table turns up nine and six.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "fcc632fc"
+}

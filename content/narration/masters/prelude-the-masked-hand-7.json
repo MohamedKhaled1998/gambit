@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-masked-hand-7",
+  "script": "To win, hold more chips after seven Deals, or be the one who can still pay the ante when the other can't. Equal chips is a tie: the match is played again, and never counts toward the best of three.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "a41a56c2"
+}

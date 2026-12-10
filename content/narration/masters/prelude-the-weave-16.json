@@ -1,16 +1,17 @@
 {
   "id": "prelude-the-weave-16",
   "script": "Ben tries, but the only way from one X to the other goes through the wall. A path may not run through a piece, so he can never join them. Ben gives up, and Ana scores the round. Now, a little time to think.",
-  "model": "s1",
-  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
-  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
   "settings": {
-    "style": "Drama 3",
-    "temperature": 0.3,
-    "topP": 0.6,
-    "latency": "normal",
-    "format": "wav",
-    "provider": "Fish Audio"
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
   },
-  "scriptHash": "3287bd98"
+  "scriptHash": "c7b9c67a"
 }

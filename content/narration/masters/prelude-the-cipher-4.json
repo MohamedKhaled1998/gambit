@@ -1,16 +1,17 @@
 {
   "id": "prelude-the-cipher-4",
   "script": "A secret must have exactly one equals, with both sides equal. No two operators side by side, none at either end, no number with a leading zero, and every divide exact. Power goes first, right to left, then times and divide, then plus and minus.",
-  "model": "s1",
-  "voice": "c7cadd8beb3d405fa7e4dd2d94568b29",
-  "voiceId": "c7cadd8beb3d405fa7e4dd2d94568b29",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
   "settings": {
-    "style": "Drama 3",
-    "temperature": 0.3,
-    "topP": 0.6,
-    "latency": "normal",
-    "format": "wav",
-    "provider": "Fish Audio"
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
   },
-  "scriptHash": "a4fe0332"
+  "scriptHash": "77f5b464"
 }

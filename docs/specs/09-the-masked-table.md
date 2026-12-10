@@ -56,7 +56,7 @@ The Salon has no match to play. Until one is in the library, no Salon can start 
 
 ## After it lands (a person, not Sandcastle)
 
-- Generate The Masked Table's Prelude narration with `npm run build:narration` (needs `FISH_API_KEY`) and commit it. Until then the Prelude plays with captions only.
+- Generate The Masked Table's Prelude narration with `npm run build:narration` (needs `ELEVENLABS_API_KEY`) and commit it. Until then the Prelude plays with captions only.
 
 ## Out of scope
 

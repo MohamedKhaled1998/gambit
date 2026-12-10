@@ -128,7 +128,7 @@ Teach less, just before it applies, in full only once.
 ### Sound
 
 - **Music and cues:** edited free sound effects and temporary music. Web Audio loop points, Opus with an AAC fallback, audio unlocked on a guest's first tap, the iOS silent switch respected.
-- **Narrator's voice:** Fish Audio voice `c7cadd8beb3d405fa7e4dd2d94568b29` on Drama 3, with bracket directions in the script. Lossless WAV masters and a manifest (script, model, voice, settings) per file; the voice is credited as AI-generated.
+- **Narrator's voice:** ElevenLabs voice `yxZuzyJawMRIjA3cs4TF` on Multilingual v2, spoken with fixed settings and a fixed seed, each Prelude beat with the beats either side as context. Lossless WAV masters and a manifest (script, model, voice, settings) per file; the voice is credited as AI-generated.
 - **In person:** see [Joining, the Host and in-person play](#joining-the-host-and-in-person-play).
 
 ## Stack and architecture

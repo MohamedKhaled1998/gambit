@@ -59,7 +59,7 @@ The library has no match of bluff and chips. A card game where you can name the 
 
 ## After it lands (a person, not Sandcastle)
 
-- Generate The Masked Hand's Prelude narration with `npm run build:narration` (needs `FISH_API_KEY`) and commit it. Until then the Prelude plays with captions only.
+- Generate The Masked Hand's Prelude narration with `npm run build:narration` (needs `ELEVENLABS_API_KEY`) and commit it. Until then the Prelude plays with captions only.
 
 ## Out of scope
 

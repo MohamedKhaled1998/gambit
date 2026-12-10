@@ -1,0 +1,17 @@
+{
+  "id": "prelude-the-masked-table-3",
+  "script": "Each Deal begins with an ante of one chip, and you go round the table in seat order. There is no checking: you bet at least the minimum, or you fold. You may raise, call or fold. No bet may top the smallest stack at the table, so here the cap is fifty-nine.",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "d9c88940"
+}

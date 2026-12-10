@@ -1,8 +1,12 @@
-// Content build: speaks every script line with the Narrator's Fish Audio voice (c7cadd8beb3d405fa7e4dd2d94568b29, Drama 3), keeps a lossless
-// WAV master and a manifest per file, and encodes Opus and AAC for the client. Files that are up to date are
-// left alone, so a run with nothing changed needs no API key. The key comes from FISH_API_KEY, never from the repo.
-//   FISH_API_KEY=... FISH_VOICE_ID=... npm run build:narration
+// Content build: speaks every script line with the Narrator's ElevenLabs voice, keeps a lossless WAV master and a
+// manifest per file, and encodes Opus and AAC for the client. Files that are up to date are left alone, so a run with
+// nothing changed needs no API key. The key comes from ELEVENLABS_API_KEY, never from the repo.
+//   ELEVENLABS_API_KEY=... npm run build:narration   (ELEVENLABS_VOICE_ID=... speaks with another voice)
 //   npm run build:narration -- --pace-only   (no key: re-pace and re-encode the takes already on disk)
+//   npm run build:narration -- --redo prelude-the-vigil-2,line-break-short   (speak these lines again; an id ending in * is a prefix)
+// The best format the ElevenLabs plan allows is used: 44.1 kHz WAV needs Pro, so a lower plan falls back to 24 kHz WAV,
+// then MP3. ELEVENLABS_FORMAT asks for one format only. An MP3 take is turned into
+// the WAV master here.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,10 +21,12 @@ mkdirSync(served, { recursive: true });
 
 const out = join(tmpdir(), `narration-script-${process.pid}.mjs`);
 buildSync({ entryPoints: ["src/content/narration-script.ts"], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "silent" });
-const { narrationScript, manifestFor, planBuild, NARRATION_SETTINGS } = await import(pathToFileURL(out).href);
+const { narrationScript, manifestFor, pickLines, planBuild, NARRATION_SETTINGS } = await import(pathToFileURL(out).href);
 
-// The Narrator's Fish Audio voice; the masters are spoken with it, so a run without FISH_VOICE_ID keeps them.
-const voiceId = process.env.FISH_VOICE_ID ?? "c7cadd8beb3d405fa7e4dd2d94568b29";
+// The Narrator's ElevenLabs voice; the masters are spoken with it, so a run without ELEVENLABS_VOICE_ID keeps them.
+const voiceId = process.env.ELEVENLABS_VOICE_ID || NARRATION_SETTINGS.voice;
+// Lossless first; each format the plan refuses is dropped for the rest of the run.
+const formats = process.env.ELEVENLABS_FORMAT ? [process.env.ELEVENLABS_FORMAT] : [NARRATION_SETTINGS.format, "wav_24000", "mp3_44100_192", "mp3_44100_128"];
 const path = (id, ext) => (ext === "wav" || ext === "json" ? join(masters, `${id}.${ext}`) : join(served, `${id}.${ext}`));
 const onDisk = (id) => ({
   manifest: existsSync(path(id, "json")) ? JSON.parse(readFileSync(path(id, "json"), "utf8")) : null,
@@ -29,7 +35,25 @@ const onDisk = (id) => ({
   aac: existsSync(path(id, "m4a")),
 });
 
-const plan = planBuild(narrationScript(), voiceId, onDisk);
+/** `--name a,b` from the command line, or null when the flag isn't given. */
+const listFlag = (name) => {
+  const i = process.argv.indexOf(name);
+  if (i < 0) return null;
+  const value = process.argv[i + 1];
+  if (!value || value.startsWith("--")) { console.error(`${name} needs a comma-separated list of line ids.`); process.exit(1); }
+  return value.split(",").map((s) => s.trim()).filter(Boolean);
+};
+const script = narrationScript();
+const unknownIn = (flag, names) => {
+  const { unknown } = pickLines(script, names);
+  if (unknown.length > 0) { console.error(`${flag}: no line is called ${unknown.join(", ")}.`); process.exit(1); }
+};
+
+const redo = listFlag("--redo") ?? [];
+unknownIn("--redo", redo);
+if (redo.length > 0 && process.argv.includes("--pace-only")) { console.error("--redo speaks lines again, so it can't be used with --pace-only."); process.exit(1); }
+
+const plan = planBuild(script, voiceId, onDisk, redo);
 // Pacing: the takes come back at different speeds, so each is gently time-stretched toward the median speaking rate
 // (letters per second of actual speech), within ±20% so no line sounds processed. Every served file is also trimmed of
 // dead air at either end and levelled to one loudness. The factors are kept in pace.json; a line is re-encoded only
@@ -71,27 +95,49 @@ if (paceOnly) {
   plan.encode.push(...plan.generate.splice(0));
 }
 if (plan.generate.length > 0) {
-  const key = process.env.FISH_API_KEY;
-  if (!key) {
-    console.error(`${plan.generate.length} lines need speaking and FISH_API_KEY is not set.`);
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key || !voiceId) {
+    console.error(`${plan.generate.length} lines need speaking and ${!key ? "ELEVENLABS_API_KEY" : "ELEVENLABS_VOICE_ID"} is not set.`);
     process.exit(1);
   }
   for (const line of plan.generate) {
-    const res = await fetch("https://api.fish.audio/v1/tts", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", model: NARRATION_SETTINGS.model },
-      body: JSON.stringify({
-        text: line.text, reference_id: voiceId, format: "wav", normalize: true,
-        temperature: NARRATION_SETTINGS.temperature, top_p: NARRATION_SETTINGS.topP, latency: NARRATION_SETTINGS.latency,
-      }),
-    });
-    if (!res.ok) throw new Error(`Fish Audio refused ${line.id}: ${res.status}`);
-    writeFileSync(path(line.id, "wav"), Buffer.from(await res.arrayBuffer()));
-    writeFileSync(path(line.id, "json"), JSON.stringify(manifestFor(line, voiceId), null, 2) + "\n");
+    let res;
+    let format;
+    for (;;) {
+      format = formats[0];
+      if (!format) throw new Error(`ElevenLabs refused every output format for ${line.id}; set ELEVENLABS_FORMAT to one your plan allows.`);
+      res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=${format}`, {
+        method: "POST",
+        headers: { "xi-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: line.text, model_id: NARRATION_SETTINGS.model, seed: NARRATION_SETTINGS.seed, apply_text_normalization: "on",
+          voice_settings: {
+            stability: NARRATION_SETTINGS.stability, similarity_boost: NARRATION_SETTINGS.similarityBoost,
+            style: NARRATION_SETTINGS.style, use_speaker_boost: NARRATION_SETTINGS.speakerBoost,
+          },
+          ...(line.previous ? { previous_text: line.previous } : {}),
+          ...(line.next ? { next_text: line.next } : {}),
+        }),
+      });
+      if (res.status !== 403) break;
+      const refusal = await res.text();
+      if (!refusal.includes("output_format_not_allowed")) throw new Error(`ElevenLabs refused ${line.id}: 403 ${refusal}`);
+      console.warn(`Your ElevenLabs plan doesn't allow ${format}; trying ${formats[1] ?? "nothing else"}.`);
+      formats.shift();
+    }
+    if (!res.ok) throw new Error(`ElevenLabs refused ${line.id}: ${res.status} ${await res.text()}`);
+    const audio = Buffer.from(await res.arrayBuffer());
+    if (format.startsWith("wav_")) writeFileSync(path(line.id, "wav"), audio);
+    else {
+      const take = join(tmpdir(), `narration-${process.pid}-${line.id}.${format.split("_")[0]}`);
+      writeFileSync(take, audio);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", take, path(line.id, "wav")]);
+    }
+    writeFileSync(path(line.id, "json"), JSON.stringify(manifestFor(line, voiceId, format), null, 2) + "\n");
     console.log(`spoke ${line.id}`);
   }
 }
-const lines = narrationScript();
+const lines = script;
 const rates = new Map(lines.map((line) => [line.id, lettersOf(line.text) / speechSeconds(path(line.id, "wav"))]));
 const sorted = [...rates.values()].sort((a, b) => a - b);
 const target = sorted[Math.floor(sorted.length / 2)];

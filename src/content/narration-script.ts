@@ -11,21 +11,26 @@ export interface ScriptLine {
   /** The file's name, without extension; also the audio the client asks for. */
   id: string;
   text: string;
+  /** The Prelude beats either side, sent as context so a beat is said as part of the run, not on its own; never spoken. */
+  previous?: string;
+  next?: string;
 }
 
 /** The voice and settings every file is generated with, kept in each file's manifest. */
 export const NARRATION_SETTINGS = {
-  provider: "Fish Audio",
-  model: "s1",
-  /** The Fish Audio voice id the Narrator speaks with. */
-  voice: "c7cadd8beb3d405fa7e4dd2d94568b29",
-  style: "Drama 3",
-  /** Sampling kept low and fixed, so every line sounds like the same Narrator: Fish Audio's defaults are 0.7 and 0.7. */
-  temperature: 0.3,
-  topP: 0.6,
-  /** Fish Audio's best-quality mode; its default trades quality for speed. */
-  latency: "normal",
-  format: "wav",
+  provider: "ElevenLabs",
+  /** ElevenLabs' steadiest model on long-form narration. */
+  model: "eleven_multilingual_v2",
+  /** The ElevenLabs voice the Narrator speaks with; ELEVENLABS_VOICE_ID overrides it. */
+  voice: "yxZuzyJawMRIjA3cs4TF",
+  /** Stability above ElevenLabs' 0.5 default and a fixed seed, so every line sounds like the same Narrator. */
+  stability: 0.7,
+  similarityBoost: 0.8,
+  style: 0,
+  speakerBoost: true,
+  seed: 20261210,
+  /** Lossless 44.1 kHz WAV, which needs ElevenLabs' Pro tier; the build falls back to 24 kHz WAV, then MP3, on a lower one. */
+  format: "wav_44100",
   aiGenerated: true,
 } as const;
 
@@ -47,7 +52,13 @@ export function narrationScript(library: readonly MatchDef[] = LIBRARY, narrator
   for (const [id, line] of Object.entries(narrator)) {
     lines.push({ id: `line-${id}-first`, text: line.first }, { id: `line-${id}-short`, text: line.short });
   }
-  for (const def of library) def.prelude.forEach((beat, i) => lines.push({ id: `prelude-${def.id}-${i + 1}`, text: beat.caption }));
+  for (const def of library) {
+    def.prelude.forEach((beat, i) => {
+      const previous = def.prelude[i - 1]?.caption;
+      const next = def.prelude[i + 1]?.caption;
+      lines.push({ id: `prelude-${def.id}-${i + 1}`, text: beat.caption, ...(previous ? { previous } : {}), ...(next ? { next } : {}) });
+    });
+  }
   return lines;
 }
 
@@ -58,14 +69,16 @@ export function hashOf(...parts: string[]): string {
   return h.toString(16).padStart(8, "0");
 }
 
-export const manifestFor = (line: ScriptLine, voiceId: string): Manifest => ({
+const SPOKEN_WITH = { stability: NARRATION_SETTINGS.stability, similarityBoost: NARRATION_SETTINGS.similarityBoost, style: NARRATION_SETTINGS.style, speakerBoost: NARRATION_SETTINGS.speakerBoost, seed: NARRATION_SETTINGS.seed };
+
+export const manifestFor = (line: ScriptLine, voiceId: string, format: string = NARRATION_SETTINGS.format): Manifest => ({
   id: line.id,
   script: line.text,
   model: NARRATION_SETTINGS.model,
-  voice: NARRATION_SETTINGS.voice,
+  voice: voiceId,
   voiceId,
-  settings: { style: NARRATION_SETTINGS.style, temperature: NARRATION_SETTINGS.temperature, topP: NARRATION_SETTINGS.topP, latency: NARRATION_SETTINGS.latency, format: NARRATION_SETTINGS.format, provider: NARRATION_SETTINGS.provider },
-  scriptHash: hashOf(line.text, NARRATION_SETTINGS.model, NARRATION_SETTINGS.voice, NARRATION_SETTINGS.style, voiceId, `t${NARRATION_SETTINGS.temperature}`, `p${NARRATION_SETTINGS.topP}`, NARRATION_SETTINGS.latency),
+  settings: { ...SPOKEN_WITH, format, provider: NARRATION_SETTINGS.provider },
+  scriptHash: hashOf(line.text, NARRATION_SETTINGS.provider, NARRATION_SETTINGS.model, voiceId, JSON.stringify(SPOKEN_WITH)),
 });
 
 /** What is on disk for one line. */
@@ -84,11 +97,22 @@ export interface BuildPlan {
   current: ScriptLine[];
 }
 
-export function planBuild(lines: ScriptLine[], voiceId: string, onDisk: (id: string) => Existing): BuildPlan {
+/** The lines named by id, or by an id prefix ending in `*`, in script order; and the names that match no line. */
+export function pickLines(lines: ScriptLine[], names: readonly string[]): { picked: ScriptLine[]; unknown: string[] } {
+  const matches = (name: string, id: string) => (name.endsWith("*") ? id.startsWith(name.slice(0, -1)) : id === name);
+  return {
+    picked: lines.filter((line) => names.some((name) => matches(name, line.id))),
+    unknown: names.filter((name) => !lines.some((line) => matches(name, line.id))),
+  };
+}
+
+/** `redo` names lines to speak again even though their take is current: a take that came out in the wrong voice. */
+export function planBuild(lines: ScriptLine[], voiceId: string, onDisk: (id: string) => Existing, redo: readonly string[] = []): BuildPlan {
   const plan: BuildPlan = { generate: [], encode: [], current: [] };
+  const again = new Set(pickLines(lines, redo).picked.map((line) => line.id));
   for (const line of lines) {
     const have = onDisk(line.id);
-    const fresh = have.wav && have.manifest?.scriptHash === manifestFor(line, voiceId).scriptHash;
+    const fresh = !again.has(line.id) && have.wav && have.manifest?.scriptHash === manifestFor(line, voiceId).scriptHash;
     if (!fresh) plan.generate.push(line);
     else if (!have.opus || !have.aac) plan.encode.push(line);
     else plan.current.push(line);
