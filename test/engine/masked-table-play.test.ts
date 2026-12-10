@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+import { MASKED_HAND_SETTINGS, MASKED_TABLE_SETTINGS, targetFor } from "../../src/engine/masked-hand/deal";
+import { maskedHand, type MaskedHandAct, type MaskedHandState } from "../../src/engine/masked-hand/masked-hand";
+import type { MaskedHandDef, MaskedHandView } from "../../src/shared/types";
+
+const T0 = 1_000;
+const SEATS = ["ana", "ben", "cleo", "dev", "eli", "fay"];
+const DEF: MaskedHandDef = {
+  id: "the-masked-table", name: "The Masked Table", type: "maskedHand", kind: "salon", guestCounts: [3, 4, 5, 6],
+  rulesSummary: "", workedExample: "", rulesCard: "", prelude: [], thinkSeconds: { first: 120, later: 30 },
+  ...MASKED_TABLE_SETTINGS,
+};
+const start = (n: number, seed = 7) => maskedHand.start(DEF, SEATS.slice(0, n), seed, T0).state;
+const view = (s: MaskedHandState, g: string) => maskedHand.viewFor(s, g) as MaskedHandView;
+const act = (s: MaskedHandState, a: MaskedHandAct, g: string, now = T0): MaskedHandState => {
+  const r = maskedHand.apply(s, a, g, now);
+  if (!r.ok) throw new Error(`rejected: ${r.reason}`);
+  return r.state;
+};
+const tick = (s: MaskedHandState) => maskedHand.tick(s, maskedHand.nextDeadline(s)!);
+const toBetting = (s: MaskedHandState) => tick(s);
+/** Fixes the Deal's cards so a showdown is scripted. */
+const rig = (s: MaskedHandState, hidden: Record<string, number[]>, table: number[]): MaskedHandState => ({ ...s, hidden: { ...s.hidden, ...hidden }, table });
+/** The first to act in each round bets the minimum and everyone still in calls, through to the Accusations. */
+function toAccusing(s: MaskedHandState): MaskedHandState {
+  for (let i = 0; i < 100 && view(s, "ana").step !== "accusing"; i++) {
+    const v = view(s, "ana");
+    if (!v.turn) s = tick(s);
+    else if (Math.max(...Object.values(v.bets)) === 0) s = act(s, { type: "bet", to: v.table.length === 2 ? 1 : 2 }, v.turn.guest);
+    else s = act(s, { type: "call" }, v.turn.guest);
+  }
+  return s;
+}
+
+describe("the Masked Table's settings", () => {
+  it("are data: 60 chips each, 10 Deals at most, and a target of 60 × guests ÷ (guests − 1) rounded down", () => {
+    expect(MASKED_TABLE_SETTINGS.startingChips).toBe(60);
+    expect(MASKED_TABLE_SETTINGS.deals).toBe(10);
+    expect(MASKED_HAND_SETTINGS.deals).toBe(7);
+    expect([3, 4, 5, 6].map((n) => targetFor(MASKED_TABLE_SETTINGS, n))).toEqual([90, 80, 75, 72]);
+  });
+});
+
+describe("the Masked Table's Deal", () => {
+  it.each([3, 4, 5, 6])("deals every guest at a table of %i two hidden cards, and each sees only their own", (n) => {
+    const s = start(n);
+    const seats = SEATS.slice(0, n);
+    for (const g of seats) expect(view(s, g).mine).toHaveLength(2);
+    expect(Object.keys(view(s, "ana").stacks)).toEqual(seats);
+  });
+
+  it("turns go round in seat order from the first seat, and the first actor moves one seat each Deal", () => {
+    let s = toBetting(start(4));
+    expect(view(s, "ana").first).toBe("ana");
+    const order: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const g = view(s, "ana").turn!.guest;
+      order.push(g);
+      s = act(s, i === 0 ? { type: "bet", to: 1 } : { type: "fold" }, g);
+      if (i === 2) break;
+    }
+    expect(order).toEqual(["ana", "ben", "cleo"]);
+    // dev is last in; everyone else folded, so dev takes the pot and Deal 2 opens with ben first
+    expect(view(s, "ana").deal).toBe(1);
+    s = act(s, { type: "fold" }, "dev");
+    expect(view(s, "ana").deal).toBe(2);
+    expect(view(s, "ana").first).toBe("ben");
+  });
+
+  it("skips folded guests in the turn order", () => {
+    let s = toBetting(start(4));
+    s = act(s, { type: "bet", to: 2 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    expect(view(s, "ana").turn!.guest).toBe("cleo");
+    s = act(s, { type: "call" }, "cleo");
+    s = act(s, { type: "call" }, "dev");
+    // round over: ana, cleo and dev go on, ben stays folded
+    s = tick(s);
+    expect(view(s, "ana").folded).toEqual(["ben"]);
+    expect(view(s, "ana").turn!.guest).toBe("ana");
+    s = act(s, { type: "bet", to: 2 }, "ana");
+    expect(view(s, "ana").turn!.guest).toBe("cleo");
+  });
+
+  it("gives the whole pot to the last guest in when all the others fold, with no Accusations", () => {
+    let s = toBetting(start(3));
+    s = act(s, { type: "bet", to: 3 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    s = act(s, { type: "fold" }, "cleo");
+    expect(view(s, "ana").step).toBe("dealt");
+    expect(view(s, "ana").deal).toBe(2);
+    expect(s.chips).toEqual({ ana: 62, ben: 59, cleo: 59 });
+    expect(maskedHand.unmasking(s)).toBeNull();
+  });
+
+  it("sets the cap at the smallest stack dealt in after the ante, absent guests included", () => {
+    let s = start(3);
+    s = { ...s, chips: { ana: 60, ben: 20, cleo: 40 } };
+    s = maskedHand.presence(s, "ben", false, T0);
+    s = toBetting(s);
+    expect(view(s, "ana").cap).toBe(19);
+  });
+
+  it("skips the remaining betting once every guest still in has put the cap in", () => {
+    let s = start(3);
+    s = { ...s, chips: { ana: 60, ben: 6, cleo: 60 } };
+    s = toBetting(s);
+    expect(view(s, "ana").cap).toBe(5);
+    s = act(s, { type: "bet", to: 5 }, "ana");
+    s = act(s, { type: "call" }, "ben");
+    s = act(s, { type: "call" }, "cleo");
+    expect(view(s, "ana").step).toBe("turned");
+    s = tick(s); // the second round never opens
+    expect(view(s, "ana").step).toBe("accusing");
+    expect(view(s, "ana").turn).toBeNull();
+  });
+
+  it("asks every guest still in for a sealed Accusation, and none from a folded guest", () => {
+    let s = toBetting(start(4));
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    s = act(s, { type: "call" }, "cleo");
+    s = act(s, { type: "call" }, "dev");
+    s = tick(s);
+    s = act(s, { type: "bet", to: 2 }, "ana");
+    s = act(s, { type: "call" }, "cleo");
+    s = act(s, { type: "call" }, "dev");
+    expect(view(s, "ana").step).toBe("accusing");
+    expect(view(s, "ana").ready).toEqual({ ready: 0, of: 3 });
+    expect(maskedHand.apply(s, { type: "accuse", accusation: null }, "ben", T0).ok).toBe(false);
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 4 } }, "ana");
+    expect(view(s, "cleo").accusations).toBeNull();
+    expect(view(s, "ana").ready).toEqual({ ready: 1, of: 3 });
+  });
+
+  it("lets two guests name the same hand, which falls once, and ranks every accused hand below every unaccused one", () => {
+    let s = toBetting(start(3));
+    // ana: a pair of 10s, ben: a pair of 10s (both accused), cleo: high card
+    s = rig(s, { ana: [10, 10], ben: [10, 10], cleo: [1, 2] }, [3, 4, 6, 8]);
+    s = toAccusing(s);
+    expect(view(s, "ana").pot).toBe(12);
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 10 } }, "ana");
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 10 } }, "ben");
+    s = act(s, { type: "accuse", accusation: null }, "cleo");
+    const v = view(s, "cleo");
+    expect(v.step).toBe("showdown");
+    expect(v.accused!.ana).toBe(true);
+    expect(v.accused!.ben).toBe(true);
+    expect(v.accused!.cleo).toBe(false);
+    s = tick(s);
+    // cleo's unaccused high card beats both accused pairs and takes the pot
+    expect(s.chips).toEqual({ ana: 56, ben: 56, cleo: 68 });
+  });
+
+  it("splits the pot when every hand in the showdown was accused", () => {
+    let s = toBetting(start(3));
+    s = rig(s, { ana: [10, 10], ben: [9, 9], cleo: [8, 8] }, [1, 2, 3, 4]);
+    s = toAccusing(s);
+    expect(view(s, "ana").pot).toBe(12);
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 10 } }, "ana");
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 9 } }, "ben");
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 8 } }, "cleo");
+    s = tick(s);
+    expect(s.chips).toEqual({ ana: 60, ben: 60, cleo: 60 });
+  });
+
+  it("gives an odd chip to the first of the guests still level in seat order from the Deal's first actor", () => {
+    // Deal 2's first actor is ben, so from ben the order is ben, cleo, ana.
+    let s = toBetting(start(3));
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    s = act(s, { type: "fold" }, "cleo");
+    s = toBetting(s);
+    expect(view(s, "ana").first).toBe("ben");
+    s = rig(s, { ana: [1, 2], ben: [5, 5], cleo: [5, 5] }, [3, 4, 6, 8]);
+    // pot is 3 (the antes); ana folds, ben and cleo level: ben and cleo are unaccused pairs of 5
+    s = act(s, { type: "bet", to: 1 }, "ben");
+    s = act(s, { type: "call" }, "cleo");
+    s = act(s, { type: "fold" }, "ana");
+    s = tick(s);
+    s = act(s, { type: "bet", to: 2 }, "ben");
+    s = act(s, { type: "call" }, "cleo");
+    s = act(s, { type: "accuse", accusation: null }, "ben");
+    s = act(s, { type: "accuse", accusation: null }, "cleo");
+    s = tick(s);
+    // the pot is 3 antes + 3 + 3 = 9, level between ben and cleo: ben, first from the Deal's first actor, takes the odd chip
+    expect(s.chips).toEqual({ ana: 61, ben: 60, cleo: 59 });
+  });
+});
+
+describe("the Masked Table's seats", () => {
+  it("deals in only guests at the table: a guest who can't pay the ante leaves it and holds no cards", () => {
+    let s = start(4);
+    s = { ...s, chips: { ana: 60, ben: 2, cleo: 60, dev: 60 } };
+    s = rig(toBetting(s), { ana: [10, 10], ben: [1, 2] }, [3, 4, 6, 8]);
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = act(s, { type: "call" }, "ben");
+    s = act(s, { type: "fold" }, "cleo");
+    s = act(s, { type: "fold" }, "dev");
+    s = tick(s); // the cap is in: no second round
+    s = act(s, { type: "accuse", accusation: null }, "ana");
+    s = act(s, { type: "accuse", accusation: null }, "ben");
+    s = tick(s);
+    expect(s.chips.ben).toBe(0);
+    expect(view(s, "ben").mine).toEqual([]);
+    expect(view(s, "ana").first).toBe("cleo");
+    expect(view(s, "ana").pot).toBe(3);
+    expect(s.atTable).toEqual(["ana", "cleo", "dev"]);
+  });
+
+  it("ends after the last Deal with a Ranking by chips", () => {
+    let s = start(3);
+    for (let i = 0; i < 40 && !maskedHand.result(s); i++) {
+      const v = view(s, "ana");
+      if (v.turn) {
+        const g = v.turn.guest;
+        s = act(s, g === v.first ? { type: "bet", to: 1 } : { type: "fold" }, g);
+      } else s = tick(s);
+    }
+    expect(view(s, "ana").deal).toBe(10);
+    const ranking = maskedHand.result(s)!;
+    expect(ranking.flat().sort()).toEqual(["ana", "ben", "cleo"]);
+  });
+});

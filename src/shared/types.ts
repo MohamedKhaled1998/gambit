@@ -332,6 +332,10 @@ export interface MaskedHandSettings {
   turnSeconds: number;
   accusationSeconds: number;
   showdownSeconds: number;
+  /** A Masked Table: reaching the target (starting chips × guests ÷ (guests − 1), rounded down) makes a guest safe. */
+  raceToSafe?: boolean;
+  /** How long a safe or out announcement shows, in seconds. */
+  safeShownSeconds?: number;
 }
 
 /** The Masked Hand's match definition: the common fields plus its own settings. */

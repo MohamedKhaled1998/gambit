@@ -21,6 +21,19 @@ export const MASKED_HAND_SETTINGS: MaskedHandSettings = {
   showdownSeconds: 5,
 };
 
+/** The Masked Table's settings: the Masked Hand's, with 10 Deals at most and a race to be safe. */
+export const MASKED_TABLE_SETTINGS: MaskedHandSettings = {
+  ...MASKED_HAND_SETTINGS,
+  deals: 10,
+  raceToSafe: true,
+  safeShownSeconds: 3,
+};
+
+/** The chips that make a guest safe at a table of `guests`: starting chips × guests ÷ (guests − 1), rounded down. */
+export function targetFor(settings: MaskedHandSettings, guests: number): number {
+  return Math.floor((settings.startingChips * guests) / (guests - 1));
+}
+
 export interface DealtCards {
   /** Each guest's hidden cards, in seat order. */
   hidden: number[][];
