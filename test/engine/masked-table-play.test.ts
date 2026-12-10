@@ -1,7 +1,8 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { MASKED_HAND_SETTINGS, MASKED_TABLE_SETTINGS, targetFor } from "../../src/engine/masked-hand/deal";
 import { maskedHand, type MaskedHandAct, type MaskedHandState } from "../../src/engine/masked-hand/masked-hand";
-import type { MaskedHandDef, MaskedHandView } from "../../src/shared/types";
+import type { MaskedHandDef, MaskedHandUnmasking, MaskedHandView } from "../../src/shared/types";
 
 const T0 = 1_000;
 const SEATS = ["ana", "ben", "cleo", "dev", "eli", "fay"];
@@ -365,5 +366,117 @@ describe("the Masked Table's leavers", () => {
     expect(s.atTable).toEqual(["ana", "ben"]);
     expect(s.chips.ana! + s.chips.ben!).toBe(180);
     expect(s.out).toEqual([]);
+  });
+});
+
+describe("the Masked Table's absent guests", () => {
+  it("deals an absent guest in after the ante, and waits only the Grace on their turn before folding them", () => {
+    let s = start(4);
+    s = maskedHand.presence(s, "ben", false, T0);
+    expect(view(s, "ben").mine).toHaveLength(2);
+    s = toBetting(s);
+    const dealtAt = maskedHand.nextDeadline(s)! - 20_000;
+    s = act(s, { type: "bet", to: 1 }, "ana", dealtAt);
+    expect(view(s, "ana").turn!.guest).toBe("ben");
+    expect(view(s, "ana").turn!.deadline).toBe(dealtAt + 5_000);
+    s = maskedHand.tick(s, dealtAt + 5_000);
+    expect(view(s, "ana").folded).toEqual(["ben"]);
+    expect(view(s, "ana").turn!.guest).toBe("cleo");
+    expect(s.chips.ben).toBe(60);
+  });
+
+  it("gives a guest who returns before their turn the turn's full time", () => {
+    let s = maskedHand.presence(start(3), "ben", false, T0);
+    s = toBetting(s);
+    const at = maskedHand.nextDeadline(s)! - 20_000;
+    s = maskedHand.presence(s, "ben", true, at + 1_000);
+    s = act(s, { type: "bet", to: 1 }, "ana", at + 2_000);
+    expect(view(s, "ana").turn).toEqual({ guest: "ben", deadline: at + 22_000 });
+  });
+
+  it("gives a guest who was folded for absence their full time in the next Deal", () => {
+    let s = maskedHand.presence(start(3), "ben", false, T0);
+    s = toBetting(s);
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = maskedHand.tick(s, maskedHand.nextDeadline(s)!); // ben folds after the Grace
+    s = maskedHand.presence(s, "ben", true, maskedHand.nextDeadline(s)! - 10_000);
+    s = act(s, { type: "fold" }, "cleo");
+    expect(view(s, "ana").deal).toBe(2);
+    s = toBetting(s);
+    const at = maskedHand.nextDeadline(s)! - 20_000;
+    expect(view(s, "ana").turn!.guest).toBe("ben");
+    expect(view(s, "ana").turn!.deadline).toBe(at + 20_000);
+  });
+
+  it("makes no Accusation for an absent guest, and ends the step once every present guest has accused", () => {
+    let s = toAccusing(toBetting(start(3)));
+    s = maskedHand.presence(s, "cleo", false, T0);
+    s = act(s, { type: "accuse", accusation: null }, "ana");
+    expect(view(s, "ana").step).toBe("accusing");
+    s = act(s, { type: "accuse", accusation: null }, "ben");
+    expect(view(s, "ana").step).toBe("showdown");
+    expect(view(s, "ana").accusations!.cleo).toBeNull();
+  });
+});
+
+describe("the Masked Table's views", () => {
+  it("shows every seat's chips, bets and safe or out state in seat order, and an onlooker the neutral table", () => {
+    let s = toBetting(start(4));
+    s = act(s, { type: "bet", to: 3 }, "ana");
+    const v = view(s, "dev");
+    expect(Object.keys(v.stacks)).toEqual(["ana", "ben", "cleo", "dev"]);
+    expect(Object.keys(v.bets)).toEqual(["ana", "ben", "cleo", "dev"]);
+    expect(v.bets.ana).toBe(3);
+    const o = view(s, "watcher");
+    expect(o.mine).toEqual([]);
+    expect({ ...o, mine: v.mine }).toEqual(v);
+  });
+});
+
+describe("the Masked Table's unmasking", () => {
+  it("shows every Deal's cards and Accusations, folded hands included", () => {
+    let s = toAccusing(toBetting(start(3)));
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 4 } }, "ana");
+    s = act(s, { type: "accuse", accusation: null }, "ben");
+    s = act(s, { type: "accuse", accusation: null }, "cleo");
+    s = tick(s);
+    s = { ...s, step: "ended", ranking: [["ana"], ["ben"], ["cleo"]], why: "chips" } as MaskedHandState;
+    const u = maskedHand.unmasking(s) as MaskedHandUnmasking;
+    expect(u.deals[0]!.hidden.ben).toHaveLength(2);
+    expect(u.deals[0]!.accusations.ana).toMatchObject({ rank: "pair", number: 4 });
+    expect(u.deals[0]!.accusations.ben).toBeNull();
+    expect(maskedHand.result(s)).toEqual([["ana"], ["ben"], ["cleo"]]);
+  });
+});
+
+describe("the Masked Table's leak property", () => {
+  const seatsOf = fc.integer({ min: 3, max: 6 });
+  it("never changes a guest's or an onlooker's view when another guest's hidden cards or sealed Accusation change", () => {
+    fc.assert(
+      fc.property(seatsOf, fc.integer(), fc.integer({ min: 0, max: 40 }), fc.integer({ min: 1, max: 10 }), (n, seed, steps, num) => {
+        let s = start(n, seed);
+        for (let i = 0; i < steps; i++) {
+          const v = view(s, "ana");
+          if (v.step === "accusing" && !v.sealed && v.ready!.ready < v.ready!.of - 1) {
+            const g = s.accusation!.step.guests.find((x) => !s.accusation!.step.acts[x]);
+            if (g) { s = act(s, { type: "accuse", accusation: { rank: "pair", number: num } }, g); continue; }
+          }
+          if (v.turn) s = act(s, Math.max(...Object.values(v.bets)) === 0 ? { type: "bet", to: v.table.length === 2 ? 1 : 2 } : { type: "call" }, v.turn.guest);
+          else if (maskedHand.nextDeadline(s) !== null) s = tick(s);
+        }
+        const seats = SEATS.slice(0, n);
+        for (const other of view(s, "ana").step === "showdown" ? [] : seats) {
+          const changed = structuredClone(s);
+          if (changed.hidden[other]) changed.hidden[other] = changed.hidden[other]!.map((c) => (c % 10) + 1);
+          const a = changed.accusation;
+          if (a && a.status === "accusing" && a.step.acts[other]) a.step.acts[other] = { rank: "triple", number: 9 } as never;
+          for (const watcher of [...seats.filter((g) => g !== other), "watcher"]) {
+            const same = JSON.stringify(view(changed, watcher)) === JSON.stringify(view(s, watcher));
+            expect(same, `${watcher} sees ${other}'s cards`).toBe(true);
+          }
+        }
+      }),
+      { numRuns: 60 },
+    );
   });
 });
