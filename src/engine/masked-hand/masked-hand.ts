@@ -47,7 +47,15 @@ export interface MaskedHandState {
   /** Who acts first in this Deal. */
   first: GuestId;
   here: Record<GuestId, boolean>;
-  step: "dealt" | "betting" | "turned" | "accusing" | "ended";
+  step: "dealt" | "betting" | "turned" | "accusing" | "announced" | "ended";
+  /** Guests made safe, in order: the Deal and their chips after the pot, before the Gift. */
+  safe: { guest: GuestId; deal: number; chips: number }[];
+  /** Guests who went out, in order: the Deal and their chips at its start. */
+  out: { guest: GuestId; deal: number; chips: number }[];
+  /** Guests who left, in order. Their chips become a Gift once the pot in play is paid. */
+  left: GuestId[];
+  /** The safe or out announcement showing now. */
+  announced: { safe: GuestId[]; out: GuestId[] } | null;
   hidden: Record<GuestId, number[]>;
   table: number[];
   /** When a timed step (the cards just dealt or turned) ends. */
@@ -84,6 +92,10 @@ export const maskedHand: MaskedHandType = {
       first: guests[drawn]!,
       here: Object.fromEntries(guests.map((g) => [g, true])),
       step: "dealt",
+      safe: [],
+      out: [],
+      left: [],
+      announced: null,
       hidden: {},
       table: [],
       stepEndsAt: null,
@@ -128,17 +140,17 @@ export const maskedHand: MaskedHandType = {
     const { betting: b, accusation: a } = state;
     const showdown = a?.status === "showdown" ? a.showdown : null;
     const stacks = Object.fromEntries(
-      state.guests.map((g) => [g, state.chips[g]! - (state.step === "ended" || !state.atTable.includes(g) ? 0 : state.def.ante + (b ? putIn(b, g) : 0))]),
+      state.guests.map((g) => [g, state.chips[g]! - (state.step === "ended" || state.step === "announced" || !state.atTable.includes(g) ? 0 : state.def.ante + (b ? putIn(b, g) : 0))]),
     );
     // Once a Deal's chips are settled the stacks are the chips themselves.
-    const open = state.step !== "ended";
+    const open = state.step !== "ended" && state.step !== "announced";
     return {
       type: "maskedHand",
       /** The Deal now up, or for an ended match the Deals played. */
       deal: state.step === "ended" ? state.past.length : state.dealIndex + 1,
       deals: state.def.deals,
       step: state.step === "accusing" ? (a?.status === "showdown" ? "showdown" : "accusing") : state.step,
-      mine: state.step === "ended" ? [] : [...(state.hidden[guest] ?? [])],
+      mine: state.step === "ended" || state.step === "announced" ? [] : [...(state.hidden[guest] ?? [])],
       table: state.table.slice(0, tableUp(state)),
       stacks: open ? stacks : { ...state.chips },
       pot: open ? pot(state) : 0,
@@ -156,6 +168,10 @@ export const maskedHand: MaskedHandType = {
       shown: showdown ? Object.fromEntries(a!.step.guests.map((g) => [g, [...a!.hidden[g]!]])) : null,
       past: state.past.map(publicDeal),
       deadline: deadlineOf(state),
+      target: state.def.raceToSafe ? targetFor(state.def, state.guests.length) : null,
+      safe: state.safe.map((e) => e.guest),
+      out: state.out.map((e) => e.guest),
+      announced: state.announced ? { safe: [...state.announced.safe], out: [...state.announced.out] } : null,
     };
   },
 
@@ -190,7 +206,13 @@ export const maskedHand: MaskedHandType = {
     return next;
   },
 
-  leave: (state) => state,
+  leave(state, guest, now) {
+    if (state.def.kind !== "salon" || state.step === "ended" || !state.atTable.includes(guest) || state.left.includes(guest)) return state;
+    const next = advance(state, now);
+    if (next.step === "ended" || !next.atTable.includes(guest)) return next;
+    next.left = [...next.left, guest];
+    return next;
+  },
   result: (state): Ranking | null => state.ranking ?? duelRanking(state.guests, state.outcome),
 };
 
@@ -204,7 +226,7 @@ function tableUp(s: MaskedHandState): number {
 }
 
 function deadlineOf(s: MaskedHandState): number | null {
-  if (s.step === "dealt" || s.step === "turned") return s.stepEndsAt;
+  if (s.step === "dealt" || s.step === "turned" || s.step === "announced") return s.stepEndsAt;
   if (s.step === "betting") return s.betting ? bettingDeadline(s.betting) : null;
   if (s.step === "accusing") return s.accusation ? accusationDeadline(s.accusation) : null;
   return null;
@@ -218,7 +240,10 @@ function advance(state: MaskedHandState, now: number): MaskedHandState {
 }
 
 function step(s: MaskedHandState, at: number): void {
-  if (s.step === "dealt") {
+  if (s.step === "announced") {
+    s.announced = null;
+    openDeal(s, at);
+  } else if (s.step === "dealt") {
     s.betting = openBetting(s.def, s.atTable, stacksAfterAnte(s), s.first, (g) => s.here[g]!, at);
     afterBetting(s, at);
   } else if (s.step === "turned") {
@@ -299,10 +324,84 @@ function closeDeal(
     pot: total,
     showdown,
   });
-  for (const g of s.atTable) s.chips[g] = s.chips[g]! - s.def.ante - putIn(b, g) + (payouts[g] ?? 0);
+  const dealStart = { ...s.chips };
   s.betting = null;
   s.accusation = null;
+  for (const g of s.atTable) s.chips[g] = s.chips[g]! - s.def.ante - putIn(b, g) + (payouts[g] ?? 0);
+  if (s.def.raceToSafe) settleTable(s, dealStart);
+  const seconds = s.def.safeShownSeconds ?? 0;
+  if (s.announced && seconds > 0) {
+    s.step = "announced";
+    s.stepEndsAt = at + ms(seconds);
+    return;
+  }
+  s.announced = null;
   openDeal(s, at);
+}
+
+/** Hands `chips` to the guests at the table: evenly, the odd chips one each in seat order from the guest after `from`. */
+function gift(s: MaskedHandState, chips: number, from: GuestId): void {
+  if (chips <= 0 || s.atTable.length === 0) return;
+  const each = Math.floor(chips / s.atTable.length);
+  let odd = chips - each * s.atTable.length;
+  for (const g of s.atTable) s.chips[g]! += each;
+  const order = s.guests;
+  for (let i = 1; i <= order.length && odd > 0; i++) {
+    const g = order[(order.indexOf(from) + i) % order.length]!;
+    if (s.atTable.includes(g)) {
+      s.chips[g]! += 1;
+      odd -= 1;
+    }
+  }
+}
+
+/**
+ * After a pot is paid: guests at the target are safe (keeping exactly it), those with no chips are out, and leavers go.
+ * Surpluses and leavers' chips are Gifts to the guests still at the table; none reaches a guest who is out.
+ */
+function settleTable(s: MaskedHandState, dealStart: Record<GuestId, number>): void {
+  const deal = s.dealIndex + 1; // the Deal just played: openDeal settles leavers before it moves on
+  const race = !!s.def.raceToSafe;
+  const target = race ? targetFor(s.def, s.guests.length) : Infinity;
+  const newSafe = s.atTable.filter((g) => !s.left.includes(g) && s.chips[g]! >= target).sort((a, b) => s.chips[b]! - s.chips[a]!);
+  const newOut = !race ? [] : s.atTable.filter((g) => !s.left.includes(g) && !newSafe.includes(g) && s.chips[g]! < s.def.ante);
+  const leaving = s.atTable.filter((g) => s.left.includes(g));
+  for (const g of newSafe) s.safe.push({ guest: g, deal, chips: s.chips[g]! });
+  for (const g of newOut) s.out.push({ guest: g, deal, chips: dealStart[g]! });
+  const gone = [...newSafe, ...newOut, ...leaving];
+  const gifts = [
+    ...newSafe.map((g) => ({ from: g, chips: s.chips[g]! - target })),
+    ...leaving.map((g) => ({ from: g, chips: s.chips[g]! })),
+  ];
+  s.atTable = s.atTable.filter((g) => !gone.includes(g));
+  for (const g of newSafe) s.chips[g] = target;
+  for (const g of leaving) s.chips[g] = 0;
+  for (const { from, chips } of gifts) gift(s, chips, from);
+  s.announced = newSafe.length + newOut.length > 0 ? { safe: newSafe, out: newOut } : null;
+}
+
+/** A Masked Table's Ranking: safe guests in order, the table by chips, out guests (last out highest), then leavers (a later leaver above an earlier one). */
+function tableRanking(s: MaskedHandState): Ranking {
+  const places: Ranking = [];
+  const group = <T extends { guest: GuestId }>(entries: T[], key: (e: T) => number[]) => {
+    const sorted = [...entries].sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i]! - ka[i]!;
+      return 0;
+    });
+    sorted.forEach((e, i) => {
+      const prev = sorted[i - 1];
+      const same = prev && key(prev).every((v, j) => v === key(e)[j]);
+      if (same) places[places.length - 1]!.push(e.guest);
+      else places.push([e.guest]);
+    });
+  };
+  // Earlier safe ranks higher; the same pot is level on Deal and ordered by chips after the pot.
+  group(s.safe, (e) => [-e.deal, e.chips]);
+  group(s.atTable.map((guest) => ({ guest, chips: s.chips[guest]! })), (e) => [e.chips]);
+  group(s.out, (e) => [e.deal, e.chips]);
+  for (const g of [...s.left].reverse()) places.push([g]);
+  return places.map((p) => s.guests.filter((g) => p.includes(g)));
 }
 
 /**
@@ -310,8 +409,10 @@ function closeDeal(
  * A Masked Table drops a guest who can't pay the ante from the table, and ends when one guest or none is left, or after the last Deal.
  */
 function openDeal(s: MaskedHandState, at: number): void {
-  s.dealIndex += 1;
   const salon = s.def.kind === "salon";
+  if (salon && s.left.some((g) => s.atTable.includes(g))) settleTable(s, s.chips);
+  s.announced = null;
+  s.dealIndex += 1;
   const broke = s.atTable.filter((g) => s.chips[g]! < s.def.ante);
   if (salon) s.atTable = s.atTable.filter((g) => !broke.includes(g));
   if (salon ? s.atTable.length <= 1 || s.dealIndex >= s.def.deals : broke.length > 0 || s.dealIndex >= s.def.deals) {
@@ -322,9 +423,8 @@ function openDeal(s: MaskedHandState, at: number): void {
     s.hidden = {};
     s.table = [];
     if (salon) {
-      // Until safe and out guests are placed, the table ranks above those who dropped out, each by chips.
-      s.ranking = rankingOf(s.guests, Object.fromEntries(s.guests.map((g) => [g, (s.atTable.includes(g) ? 1_000_000 : 0) + s.chips[g]!])));
-      s.why = broke.length > 0 && s.atTable.length <= 1 ? "ante" : "chips";
+      s.ranking = tableRanking(s);
+      s.why = (broke.length > 0 || s.out.length > 0) && s.atTable.length <= 1 ? "ante" : "chips";
       return;
     }
     const a = s.guests[0]!;

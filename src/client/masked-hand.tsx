@@ -77,6 +77,11 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
             ))}
           </ul>
         )}
+        {view.announced && (
+          <p className="mh-ready" role="status">
+            {[...view.announced.safe.map((id) => `${guests.find((g) => g.id === id)?.name ?? id} is safe`), ...view.announced.out.map((id) => `${guests.find((g) => g.id === id)?.name ?? id} is out`)].join(" · ")}
+          </p>
+        )}
         {view.ready && view.step === "accusing" && <p className="mh-ready" role="status">{view.ready.ready} of {view.ready.of} ready</p>}
       </div>
       {seat(me, true)}

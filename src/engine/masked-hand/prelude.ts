@@ -32,5 +32,9 @@ export function preludeMaskedHandView(def: MaskedHandDef, picture: MaskedHandPic
     shown: showdown && picture.shown ? { ana: [...picture.shown.ana], ben: [...picture.shown.ben] } : null,
     past: [],
     deadline: null,
+    target: null,
+    safe: [],
+    out: [],
+    announced: null,
   };
 }

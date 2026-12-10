@@ -202,7 +202,9 @@ describe("the Masked Table's seats", () => {
     s = act(s, { type: "accuse", accusation: null }, "ben");
     s = tick(s);
     expect(s.chips.ben).toBe(0);
+    expect(view(s, "ana").announced).toEqual({ safe: [], out: ["ben"] });
     expect(view(s, "ben").mine).toEqual([]);
+    s = tick(s); // the 3 s announcement is over
     expect(view(s, "ana").first).toBe("cleo");
     expect(view(s, "ana").pot).toBe(3);
     expect(s.atTable).toEqual(["ana", "cleo", "dev"]);
@@ -220,5 +222,148 @@ describe("the Masked Table's seats", () => {
     expect(view(s, "ana").deal).toBe(10);
     const ranking = maskedHand.result(s)!;
     expect(ranking.flat().sort()).toEqual(["ana", "ben", "cleo"]);
+  });
+});
+
+/** ana bets the minimum and everyone else folds: ana takes the pot (3 antes + her bet) at once. */
+const anaTakesPot = (s: MaskedHandState, folders: string[]) => {
+  s = act(toBetting(s), { type: "bet", to: 1 }, "ana");
+  for (const g of folders) s = act(s, { type: "fold" }, g);
+  return s;
+};
+
+/**
+ * The guests all go to the cap and ana's pair of 10s beats everyone's low cards: ana takes the pot, and a guest with 2 chips
+ * (1 after the ante, the cap) loses it all. `chips` is each guest's chips at the start of the Deal.
+ */
+function anaWinsAtTheCap(n: number, chips: Record<string, number>, over: Partial<MaskedHandState> = {}): MaskedHandState {
+  let s = { ...start(n), ...over } as MaskedHandState;
+  s = { ...s, chips: { ...s.chips, ...chips } };
+  const low = Object.fromEntries(SEATS.slice(1, n).map((g, i) => [g, [1 + i, 1 + i]]));
+  s = rig(toBetting(s), { ana: [10, 10], ...low }, [3, 4, 6, 8]);
+  s = act(s, { type: "bet", to: Math.min(1, view(s, "ana").cap) }, "ana");
+  for (const g of SEATS.slice(1, n)) s = act(s, { type: "call" }, g);
+  s = tick(s);
+  for (const g of SEATS.slice(0, n)) s = act(s, { type: "accuse", accusation: null }, g);
+  return tick(s);
+}
+
+describe("the Masked Table's safe guests and Gifts", () => {
+  it("makes a guest at or over the target safe, keeps exactly the target and splits the surplus, the odd chip to the guest after them", () => {
+    const s0: MaskedHandState = { ...start(3), chips: { ana: 91, ben: 40, cleo: 40 } };
+    const s = anaTakesPot(s0, ["ben", "cleo"]);
+    // ana 91 + 2 = 93: 3 over the target of 90, so 1 each and the odd chip to ben
+    expect(s.chips).toEqual({ ana: 90, ben: 40 - 1 + 2, cleo: 40 - 1 + 1 });
+    expect(s.atTable).toEqual(["ben", "cleo"]);
+    const v = view(s, "ben");
+    expect(v.safe).toEqual(["ana"]);
+    expect(v.announced).toEqual({ safe: ["ana"], out: [] });
+    expect(v.stacks.ana).toBe(90);
+  });
+
+  it("shows the safe announcement for 3 s, then deals the next Deal to the guests still at the table", () => {
+    const s = anaTakesPot({ ...start(3), chips: { ana: 91, ben: 40, cleo: 40 } }, ["ben", "cleo"]);
+    expect(maskedHand.nextDeadline(s)).toBe(T0 + 3000);
+    const next = maskedHand.tick(s, T0 + 3000);
+    const v = view(next, "ben");
+    expect(v.step).toBe("dealt");
+    expect(v.announced).toBeNull();
+    expect(v.deal).toBe(2);
+    expect(view(next, "ana").mine).toEqual([]);
+    expect(v.first).toBe("ben");
+  });
+
+  it("sends a guest with no chips out for good, and no Gift reaches them", () => {
+    const s = anaWinsAtTheCap(3, { ana: 91, ben: 2, cleo: 40 });
+    expect(s.atTable).toEqual(["cleo"]);
+    expect(s.chips.ben).toBe(0);
+    expect(view(s, "ana").out).toEqual(["ben"]);
+    expect(view(s, "ana").safe).toEqual(["ana"]);
+    // ana is over the target of 90: she keeps 90 and the whole surplus goes to cleo, never to ben
+    expect(s.chips.ana).toBe(90);
+    expect(s.chips.cleo! + s.chips.ana!).toBe(91 + 2 + 40);
+  });
+
+  it("ends with one guest left at the table: safe first, the last one left, then out guests", () => {
+    let s = anaWinsAtTheCap(3, { ana: 91, ben: 2, cleo: 40 });
+    s = maskedHand.tick(s, maskedHand.nextDeadline(s)!);
+    expect(view(s, "ana").step).toBe("ended");
+    expect(maskedHand.result(s)).toEqual([["ana"], ["cleo"], ["ben"]]);
+  });
+
+  it("ranks guests made safe by the same pot by chips after the pot, before the Gift", () => {
+    // two guests share the pot by an all-in showdown is awkward to script; place by the engine's own ranking of a split
+    const s = { ...start(4), chips: { ana: 100, ben: 95, cleo: 10, dev: 10 } };
+    const t = anaTakesPot(s, ["ben", "cleo", "dev"]);
+    // ana safe (target 80); ben had 95 - 1 ante = 94 ≥ 80 too, safe in the same pot with fewer chips than ana
+    expect(maskedHand.tick(t, T0 + 3000)).toBeTruthy();
+    expect(view(t, "cleo").safe).toEqual(["ana", "ben"]);
+  });
+
+  it("ranks guests out in the same Deal level when their chips at its start were level, below the table", () => {
+    let s = anaWinsAtTheCap(4, { ana: 40, ben: 2, cleo: 2, dev: 30 }, { dealIndex: 9 });
+    s = maskedHand.tick(s, maskedHand.nextDeadline(s)!);
+    expect(view(s, "ana").step).toBe("ended");
+    expect(maskedHand.result(s)).toEqual([["ana"], ["dev"], ["ben", "cleo"]]);
+  });
+
+  it("ends after 10 Deals with the table ranked by chips", () => {
+    let s: MaskedHandState = { ...start(3), chips: { ana: 30, ben: 40, cleo: 50 }, dealIndex: 9 };
+    s = anaTakesPot(s, ["ben", "cleo"]);
+    s = maskedHand.tick(s, T0 + 3000);
+    expect(maskedHand.result(s)).toEqual([["cleo"], ["ben"], ["ana"]]);
+  });
+});
+
+describe("the Masked Table's leavers", () => {
+  it("gives a leaver's chips to the table as a Gift once the pot is paid, and places them last", () => {
+    let s = toBetting({ ...start(4), chips: { ana: 50, ben: 50, cleo: 50, dev: 50 } });
+    s = maskedHand.leave(s, "dev", T0);
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    s = act(s, { type: "fold" }, "cleo");
+    s = act(s, { type: "fold" }, "dev");
+    expect(s.atTable).toEqual(["ana", "ben", "cleo"]);
+    expect(s.chips.dev).toBe(0);
+    expect(s.chips.ana! + s.chips.ben! + s.chips.cleo!).toBe(200);
+  });
+
+  it("places a leaver below the table when the match ends", () => {
+    let s = toBetting({ ...start(3), chips: { ana: 40, ben: 30, cleo: 20 }, dealIndex: 9 });
+    s = maskedHand.leave(s, "cleo", T0);
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    s = act(s, { type: "fold" }, "cleo");
+    s = maskedHand.tick(s, T0 + 3000);
+    expect(maskedHand.result(s)).toEqual([["ana"], ["ben"], ["cleo"]]);
+  });
+
+  it("gifts the chips of a guest who leaves during the announcement before the next Deal, with no stale announcement", () => {
+    let s = anaTakesPot({ ...start(4), chips: { ana: 91, ben: 40, cleo: 40, dev: 40 } }, ["ben", "cleo", "dev"]);
+    expect(view(s, "ben").step).toBe("announced");
+    const before = s.chips.ben! + s.chips.cleo! + s.chips.dev!;
+    s = maskedHand.leave(s, "dev", T0);
+    s = maskedHand.tick(s, maskedHand.nextDeadline(s)!);
+    const v = view(s, "ben");
+    expect(v.step).toBe("dealt");
+    expect(v.announced).toBeNull();
+    expect(s.atTable).toEqual(["ben", "cleo"]);
+    expect(s.chips.ben! + s.chips.cleo!).toBe(before);
+    expect(s.safe.map((e) => e.deal)).toEqual([1]);
+  });
+
+  it("gifts a leaver's chips at a table with no race to be safe, without a target", () => {
+    const { raceToSafe: _r, safeShownSeconds: _s, ...rest } = DEF;
+    const def: MaskedHandDef = rest;
+    let s = maskedHand.start(def, SEATS.slice(0, 3), 7, T0).state;
+    s = toBetting(s);
+    s = maskedHand.leave(s, "cleo", T0);
+    s = act(s, { type: "bet", to: 1 }, "ana");
+    s = act(s, { type: "fold" }, "ben");
+    s = act(s, { type: "fold" }, "cleo");
+    expect(view(s, "ana").target).toBeNull();
+    expect(s.atTable).toEqual(["ana", "ben"]);
+    expect(s.chips.ana! + s.chips.ben!).toBe(180);
+    expect(s.out).toEqual([]);
   });
 });

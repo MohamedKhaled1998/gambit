@@ -379,7 +379,7 @@ export interface MaskedHandView {
   /** The Deal now up, from 1, of `deals`. */
   deal: number;
   deals: number;
-  step: "dealt" | "betting" | "turned" | "accusing" | "showdown" | "ended";
+  step: "dealt" | "betting" | "turned" | "accusing" | "showdown" | "announced" | "ended";
   /** Your own hidden cards; empty for an onlooker. */
   mine: number[];
   /** The table cards turned up so far. */
@@ -409,6 +409,14 @@ export interface MaskedHandView {
   shown: Record<GuestId, number[]> | null;
   past: MaskedHandPastDeal[];
   deadline: number | null;
+  /** A Masked Table: the chips that make a guest safe; null in a Duel. */
+  target: number | null;
+  /** Guests who are safe, in the order they became safe. */
+  safe: GuestId[];
+  /** Guests who are out, in the order they went out. */
+  out: GuestId[];
+  /** While the safe or out announcement shows: who has just become safe or gone out. */
+  announced: { safe: GuestId[]; out: GuestId[] } | null;
 }
 
 /** The Masked Hand's unmasking: every Deal's hidden cards and table cards, folded hands included, its Accusations and who took each pot. */
