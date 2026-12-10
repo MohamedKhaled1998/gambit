@@ -2,5 +2,7 @@
 import { execFileSync } from "node:child_process";
 const build = process.env.BUILD_ID ?? `${Date.now().toString(36)}`;
 const env = { ...process.env, BUILD_ID: build };
-execFileSync("npx", ["vite", "build"], { stdio: "inherit", env });
-execFileSync("npx", ["wrangler", "deploy", "--var", `BUILD_ID:${build}`], { stdio: "inherit", env });
+// On Windows npx is npx.cmd, which only a shell can start.
+const shell = process.platform === "win32";
+execFileSync("npx", ["vite", "build"], { stdio: "inherit", env, shell });
+execFileSync("npx", ["wrangler", "deploy", "--var", `BUILD_ID:${build}`], { stdio: "inherit", env, shell });
