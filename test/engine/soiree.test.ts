@@ -3,7 +3,7 @@ import { TEST_SALON_ANY, TEST_SALON_MID, type TestSalonState } from "./salon-tes
 
 vi.mock("../../src/content/library", async (original) => {
   const real = await original<typeof import("../../src/content/library")>();
-  return { ...real, LIBRARY: [...real.LIBRARY, TEST_SALON_ANY, TEST_SALON_MID] };
+  return { ...real, LIBRARY: [...real.LIBRARY.filter((m) => m.kind !== "salon"), TEST_SALON_ANY, TEST_SALON_MID] };
 });
 
 import { apply, newGame, normalizeState, viewFor } from "../../src/engine/game";

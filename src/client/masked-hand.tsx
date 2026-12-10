@@ -36,7 +36,9 @@ function Cards({ ns, label }: { ns: number[]; label: string }) {
 /** The Masked Hand as you see it: the rival above, the table and pot on the stage, your cards below, and (docked) your bet or Accusation. */
 export function MaskedHandScreen({ view, guests, you, act, demo = false }: { view: MaskedHandView; guests: PublicGuest[]; you: string; act: Act; /** The Prelude's example, or an onlooker's: names instead of "You", no controls. */ demo?: boolean }) {
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
-  const them = guests.find((g) => g.id !== me.id)!;
+  // The other seats, above the stage in seat order: one rival in a Duel, up to five at a Masked Table.
+  const others = guests.filter((g) => g.id !== me.id);
+  const turnGuest = guests.find((g) => g.id === view.turn?.guest);
   const nm = (g: PublicGuest) => (demo || g.id !== me.id ? g.name : "You");
   const myTurn = !demo && view.step === "betting" && view.turn?.guest === me.id;
   const top = Math.max(0, ...Object.values(view.bets));
@@ -53,19 +55,22 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
     <div className={`mh-seat${view.turn?.guest === g.id ? " turn" : ""}`} aria-label={`${g.name}'s seat`}>
       <MaskIcon mask={g.mask} size={28} /> <b>{nm(g)}</b>
       <span> · {view.stacks[g.id] ?? 0} chips</span>
+      {view.safe.includes(g.id) && <span className="mh-tag"> · safe</span>}
+      {view.out.includes(g.id) && <span className="mh-tag"> · out</span>}
+      {g.disconnected && <span className="mh-tag"> · absent</span>}
       {view.folded.includes(g.id) && <span className="mh-tag"> · folded</span>}
       {view.turn?.guest === g.id && <span className="mh-tag"> · to act</span>}
       {(view.bets[g.id] ?? 0) > 0 && <span> · bet {view.bets[g.id]}</span>}
-      {!below && (view.shown ? <Cards ns={view.shown[g.id] ?? []} label={`${g.name}'s hidden cards`} /> : view.step !== "ended" ? <span className="mh-cards" aria-label={`${g.name}'s hidden cards`}><Card hidden /><Card hidden /></span> : null)}
+      {!below && !view.safe.includes(g.id) && !view.out.includes(g.id) && (view.shown ? <Cards ns={view.shown[g.id] ?? []} label={`${g.name}'s hidden cards`} /> : view.step !== "ended" ? <span className="mh-cards" aria-label={`${g.name}'s hidden cards`}><Card hidden /><Card hidden /></span> : null)}
     </div>
   );
 
   return (
     <div className="fit mh-fit" aria-label={`Deal ${view.deal} of ${view.deals}`}>
       <div className="mh-head serif">Deal {view.deal} of {view.deals}</div>
-      {seat(them, false)}
+      <div className="mh-others" role="group" aria-label="The other guests, in seat order">{others.map((g) => <div key={g.id}>{seat(g, false)}</div>)}</div>
       <div className="mh-stage" aria-label="The table">
-        <p className="mh-pot">Pot <b>{view.pot}</b>{view.room > 0 && <span> · cap {view.room}</span>}{top > 0 && view.step === "betting" && <span> · {view.raisesLeft} raises left</span>}</p>
+        <p className="mh-pot">Pot <b>{view.pot}</b>{view.target !== null && <span> · target {view.target}</span>}{view.room > 0 && <span> · cap {view.room}</span>}{top > 0 && view.step === "betting" && <span> · {view.raisesLeft} raises left</span>}</p>
         <span className="mh-cards" role="group" aria-label="Table cards">
           {view.table.map((n, i) => <Card key={i} n={n} />)}
           {Array.from({ length: Math.max(0, 4 - view.table.length) }, (_, i) => <Card key={`b${i}`} hidden label="table card not yet turned" />)}
@@ -85,7 +90,7 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
         {view.ready && view.step === "accusing" && <p className="mh-ready" role="status">{view.ready.ready} of {view.ready.of} ready</p>}
       </div>
       {seat(me, true)}
-      {view.step !== "ended" && <Cards ns={view.mine} label="Your hidden cards" />}
+      {view.step !== "ended" && view.mine.length > 0 && <Cards ns={view.mine} label="Your hidden cards" />}
       {!demo && myTurn && (
         <DockSlot>
           <div className="mh-bet">
@@ -102,7 +107,7 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
           </div>
         </DockSlot>
       )}
-      {!demo && view.step === "betting" && !myTurn && <p className="mh-wait" role="status">Waiting for {them.name}…</p>}
+      {!demo && view.step === "betting" && !myTurn && !view.safe.includes(me.id) && !view.out.includes(me.id) && <p className="mh-wait" role="status">Waiting for {turnGuest?.name ?? "the table"}…</p>}
       {!demo && view.step === "accusing" && <DockSlot><AccusationPicker sealed={view.sealed} act={act} /></DockSlot>}
     </div>
   );
@@ -130,12 +135,12 @@ function AccusationPicker({ sealed, act }: { sealed: boolean; act: Act }) {
 }
 
 /** The unmasking: every Deal's cards, folded hands included, its Accusations and who took each pot. */
-export function MaskedHandUnmasked({ unmasking, guests, you, demo }: { unmasking: MaskedHandUnmasking; guests: PublicGuest[]; you: string; demo: boolean }) {
+export function MaskedHandUnmasked({ unmasking, guests, you, demo, table = false }: { unmasking: MaskedHandUnmasking; guests: PublicGuest[]; you: string; demo: boolean; /** A Masked Table: the Ranking above says how it ended, so no Duel verdict. */ table?: boolean }) {
   const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : "You");
   const why = unmasking.why === "ante" ? "Decided: a guest couldn't pay the ante" : unmasking.why === "chips" ? "Decided by chips after the last Deal" : "Chips level: a tie, played again";
   return (
     <div className="mh-unmask">
-      <p className="mh-why" role="status">{why} · {guests.map((g) => `${nm(g)} ${unmasking.chips[g.id] ?? 0}`).join(" · ")}</p>
+      <p className="mh-why" role="status">{table ? "Chips at the end" : why} · {guests.map((g) => `${nm(g)} ${unmasking.chips[g.id] ?? 0}`).join(" · ")}</p>
       <ol>
         {unmasking.deals.map((d) => (
           <li key={d.deal}>

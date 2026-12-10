@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLUE_MARKS, PRELUDE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView } from "../shared/types";
+import { CLUE_MARKS, PRELUDE_GUESTS, PRELUDE_TABLE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { MaskIcon } from "./mask";
 import { forgetSeat, rejoinLink } from "./connection";
@@ -256,7 +256,7 @@ function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: 
   const quad = prelude.quadrilles[beat];
   const vigil = prelude.vigils[beat];
   const hand = prelude.maskedHands[beat];
-  if (hand) return <div className="prelude-masked-hand" style={{ pointerEvents: "none" }} aria-live="off"><MaskedHandScreen view={hand} guests={PRELUDE_GUESTS} you="ana" act={() => {}} demo /></div>;
+  if (hand) return <div className="prelude-masked-hand" style={{ pointerEvents: "none" }} aria-live="off"><MaskedHandScreen view={hand} guests={PRELUDE_TABLE_GUESTS.filter((g) => g.id in hand.stacks)} you="ana" act={() => {}} demo /></div>;
   if (vigil) return <div className="prelude-vigil" style={{ pointerEvents: "none" }} aria-live="off"><VigilScreen view={vigil} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} demo /></div>;
   if (quad) return <div className="prelude-quadrille" style={{ pointerEvents: "none" }} aria-live="off"><QuadrilleScreen view={quad.view} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} lit={quad.light} demo /></div>;
   // The Weave's Prelude draws the match's real screen from the picture the engine built, for Ana to watch Ben.
@@ -392,7 +392,7 @@ function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMat
       {!v ? null : v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "vigil" ? (match.vigil ? <VigilUnmasked unmasking={match.vigil} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
-        : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
+        : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -565,7 +565,7 @@ const matchNoOf = (view: Exclude<GuestView, { phase: "foyer" }>) => (view.kind =
 function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "match" }>; now: number; act: Act }) {
   const v = view.match.view;
   const demo = isOnlooker(view);
-  if (view.kind === "salon") {
+  if (view.kind === "salon" && v?.type !== "maskedHand") {
     // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
     return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{view.match.name}</p> : <p className="muted center">{view.match.name} is under way.</p>}</SalonTable>;
   }

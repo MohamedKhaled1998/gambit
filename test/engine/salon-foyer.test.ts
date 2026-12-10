@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { TEST_SALON_ANY, TEST_SALON_MID, type TestSalonState } from "./salon-test-match";
 
-// The test Salon matches are added to the library for this file alone; the real library has no Salon match.
+// The test Salon matches are added to the library for this file alone; the real Salon match is left out, so these tests control which fit.
 vi.mock("../../src/content/library", async (original) => {
   const real = await original<typeof import("../../src/content/library")>();
-  return { ...real, LIBRARY: [...real.LIBRARY, TEST_SALON_ANY, TEST_SALON_MID] };
+  return { ...real, LIBRARY: [...real.LIBRARY.filter((m) => m.kind !== "salon"), TEST_SALON_ANY, TEST_SALON_MID] };
 });
 
 import { apply, newGame, viewFor } from "../../src/engine/game";

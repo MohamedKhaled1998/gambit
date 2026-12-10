@@ -1,5 +1,5 @@
 import type { CipherDef, MatchDef } from "../shared/types";
-import { THE_MASKED_HAND } from "./masked-hand";
+import { THE_MASKED_HAND, THE_MASKED_TABLE } from "./masked-hand";
 import { THE_QUADRILLE } from "./quadrille";
 import { THE_VIGIL } from "./vigil";
 import { THE_WEAVE } from "./weave";
@@ -44,4 +44,4 @@ export const THE_CIPHER: CipherDef = {
 };
 
 /** Every match the game can draw. */
-export const LIBRARY: readonly MatchDef[] = [THE_CIPHER, THE_WEAVE, THE_QUADRILLE, THE_VIGIL, THE_MASKED_HAND];
+export const LIBRARY: readonly MatchDef[] = [THE_CIPHER, THE_WEAVE, THE_QUADRILLE, THE_VIGIL, THE_MASKED_HAND, THE_MASKED_TABLE];

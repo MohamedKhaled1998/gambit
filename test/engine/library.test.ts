@@ -65,7 +65,7 @@ describe("library entry checks", () => {
       });
 
       it("ends a simulated run with an unmasking view of its type", () => {
-        const { unmasking } = runToResult(m, 700);
+        const { unmasking } = runToResult(m, 700, m.guestCounts[0]);
         expect(unmasking).toMatchObject({ type: m.type });
       });
 

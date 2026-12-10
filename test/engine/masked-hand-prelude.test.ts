@@ -79,7 +79,7 @@ describe("The Masked Hand's worked example", () => {
     expect(handOf([6, 7, 8, 9, 10])).toMatchObject({ rank: "straight", numbers: [10] });
     expect(showdown.accused).toEqual({ ana: false, ben: true });
     // The pot goes to Ana: 43 + 34 = 77 chips against Ben's 43.
-    expect({ ana: showdown.stacks.ana + showdown.pot, ben: showdown.stacks.ben }).toEqual({ ana: 77, ben: 43 });
+    expect({ ana: showdown.stacks.ana! + showdown.pot, ben: showdown.stacks.ben! }).toEqual({ ana: 77, ben: 43 });
   });
 });
 

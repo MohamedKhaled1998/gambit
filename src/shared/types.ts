@@ -58,6 +58,13 @@ export const PRELUDE_GUESTS: PublicGuest[] = [
   { id: "ben", name: "Ben", mask: { colour: "sapphire", shape: "owl", trim: null, feathers: 1 }, disconnected: false },
 ];
 
+/** Ana, Ben, Cleo and Dev: the made-up guests a Salon match's Prelude is played by. */
+export const PRELUDE_TABLE_GUESTS: PublicGuest[] = [
+  ...PRELUDE_GUESTS,
+  { id: "cleo", name: "Cleo", mask: { colour: "emerald", shape: "cat", trim: "lace", feathers: 3 }, disconnected: false },
+  { id: "dev", name: "Dev", mask: { colour: "red", shape: "plain", trim: "ribbons", feathers: 0 }, disconnected: false },
+];
+
 /** One beat of a Prelude: a caption for some seconds. Captions are always on. */
 export interface PreludeBeat {
   seconds: number;
@@ -74,7 +81,7 @@ export interface PreludeBeat {
   maskedHand?: MaskedHandPicture;
 }
 
-/** A Masked Hand Prelude beat's picture: Ana's own screen, drawn by the real Masked Hand screen. Ben's hidden cards show only at the showdown, as in play. */
+/** A Masked Hand or Masked Table Prelude beat's picture: Ana's own screen, drawn by the real screen. Other guests' hidden cards show only at the showdown, as in play. Guests are keyed by the Prelude's ids (ana, ben, and for a table cleo, dev), in seat order. */
 export interface MaskedHandPicture {
   step: "dealt" | "betting" | "turned" | "accusing" | "showdown";
   deal: number;
@@ -83,18 +90,22 @@ export interface MaskedHandPicture {
   /** The table cards turned up. */
   table: number[];
   /** Each guest's chips after the ante and their bets. */
-  stacks: { ana: number; ben: number };
+  stacks: Record<string, number>;
   pot: number;
   cap: number;
   /** Each guest's total bet in the open betting round. */
-  bets?: { ana: number; ben: number };
+  bets?: Record<string, number>;
   /** Whose turn it is. */
-  turn?: "ana" | "ben";
+  turn?: string;
+  /** Guests who have folded. */
+  folded?: string[];
+  /** A table: the chips that make a guest safe. */
+  target?: number;
   /** Revealed Accusations, and whether each hit; showdown only. */
-  accusations?: { ana: MaskedHandAccusation | null; ben: MaskedHandAccusation | null };
-  accused?: { ana: boolean; ben: boolean };
-  /** Both hidden hands, in the showdown. */
-  shown?: { ana: number[]; ben: number[] };
+  accusations?: Record<string, MaskedHandAccusation | null>;
+  accused?: Record<string, boolean>;
+  /** The hidden hands in the showdown (folded guests' stay hidden). */
+  shown?: Record<string, number[]>;
   /** Ana has sealed hers. */
   sealed?: boolean;
 }

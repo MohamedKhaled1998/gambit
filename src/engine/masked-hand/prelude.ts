@@ -7,7 +7,9 @@ import type { MaskedHandDef, MaskedHandPicture, MaskedHandView } from "../../sha
 export function preludeMaskedHandView(def: MaskedHandDef, picture: MaskedHandPicture | undefined): MaskedHandView {
   if (!picture) throw new Error("every beat of the Masked Hand's Prelude needs a picture");
   const showdown = picture.step === "showdown";
-  const bets = picture.bets ?? { ana: 0, ben: 0 };
+  const ids = Object.keys(picture.stacks);
+  const folded = picture.folded ?? [];
+  const bets = picture.bets ?? Object.fromEntries(ids.map((id) => [id, 0]));
   const turn = picture.step === "betting" && picture.turn ? { guest: picture.turn, deadline: def.turnSeconds * 1000 } : null;
   return {
     type: "maskedHand",
@@ -21,7 +23,7 @@ export function preludeMaskedHandView(def: MaskedHandDef, picture: MaskedHandPic
     cap: picture.cap,
     room: picture.cap,
     bets: { ...bets },
-    folded: [],
+    folded: [...folded],
     raisesLeft: def.raises,
     turn,
     first: "ana",
@@ -29,10 +31,10 @@ export function preludeMaskedHandView(def: MaskedHandDef, picture: MaskedHandPic
     sealed: picture.sealed === true,
     accusations: showdown && picture.accusations ? { ...picture.accusations } : null,
     accused: showdown && picture.accused ? { ...picture.accused } : null,
-    shown: showdown && picture.shown ? { ana: [...picture.shown.ana], ben: [...picture.shown.ben] } : null,
+    shown: showdown && picture.shown ? Object.fromEntries(Object.entries(picture.shown).map(([id, cards]) => [id, [...cards]])) : null,
     past: [],
     deadline: null,
-    target: null,
+    target: picture.target ?? null,
     safe: [],
     out: [],
     announced: null,
