@@ -187,6 +187,27 @@ describe("what a Masked Hand guest sees", () => {
     expect(d.accusations.ana).toMatchObject({ rank: "four-of-a-kind", number: 10, hit: false });
     expect(d.accusations.ben).toBeNull();
   });
+
+  it("attributes Accusation hits to the accuser and exposes showdown hands and winners during showdown", () => {
+    let s = start(7, { ...DEF, startingChips: 1, deals: 1 });
+    while (view(s, "ana").step !== "accusing") s = tick(s);
+    // Force known hands: table [9, 6, 10, 4], ana [9, 9] (three 9s), ben [7, 8] (10 straight).
+    s.table = [9, 6, 10, 4];
+    s.hidden = { ana: [9, 9], ben: [7, 8] };
+    s.accusation!.table = [9, 6, 10, 4];
+    s.accusation!.hidden = { ana: [9, 9], ben: [7, 8] };
+    s = act(s, { type: "accuse", accusation: { rank: "straight", number: 10 } }, "ana", T0 + 9000);
+    s = act(s, { type: "accuse", accusation: { rank: "pair", number: 10 } }, "ben", T0 + 9000);
+    const v = view(s, "ana");
+    expect(v.step).toBe("showdown");
+    expect(v.accusationHits).toEqual({ ana: true, ben: false });
+    expect(v.accused).toEqual({ ana: false, ben: true });
+    expect(v.showdown).toEqual({
+      winners: ["ana"],
+      pot: 2,
+      hands: { ana: { rank: "three-of-a-kind", numbers: [9] }, ben: { rank: "straight", numbers: [10] } },
+    });
+  });
 });
 
 describe("the Masked Hand's leak property", () => {

@@ -91,8 +91,12 @@ describe("The countdown", () => {
   it("sits out a guest not holding when it ends, for free", () => {
     let st = act(start(), "press", "g0", T0 + s(1));
     st = vigil.tick(st, BURN);
-    expect(view(st, "g1")).toMatchObject({ burning: false, candleMs: s(180) });
+    expect(view(st, "g1")).toMatchObject({ burning: false, satOut: true, candleMs: s(180), candleMaxMs: s(180), resolutionMs: 500 });
+    expect(view(st, "g0")).toMatchObject({ burning: true, satOut: false, candleMaxMs: s(180), resolutionMs: 500 });
     expect(refused(st, "press", "g1", BURN + s(1))).toBe("no such step is running");
+    st = act(st, "release", "g0", BURN + s(1));
+    expect(view(st, "g0")).toMatchObject({ step: "pause", satOut: false });
+    expect(view(st, "g1")).toMatchObject({ step: "pause", satOut: true });
   });
 
   it("sits out a guest whose Candle is spent, who can't even press", () => {

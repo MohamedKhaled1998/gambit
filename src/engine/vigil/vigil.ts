@@ -103,6 +103,8 @@ export const vigil: VigilType = {
     // must not show in a step, a deadline or a Favour. Their own Candle is the one thing that can end their burn.
     const hidden = state.step === "burning" || state.step === "pause";
     const mine = state.step === "burning" && state.entered[guest] === true;
+    const seated = state.guests.includes(guest);
+    const satOut = seated && hidden && !mine && !(guest in state.bids);
     const shown = state.lots.slice(0, state.shown);
     const favours: Record<GuestId, number> = Object.fromEntries(state.guests.map((g) => [g, shown.filter((l) => l.winner === g).length]));
     return {
@@ -112,8 +114,11 @@ export const vigil: VigilType = {
       lots: state.def.lots,
       favours,
       candleMs: state.candle[guest] ?? 0,
+      candleMaxMs: ms(state.def.candleSeconds),
+      resolutionMs: ms(state.def.resolutionSeconds),
       holding: state.holding[guest] === true,
       burning: mine,
+      satOut,
       burnFrom: state.burnFrom,
       results: shown.map((l) => ({ lot: l.lot, winner: l.winner })),
       deadline: mine ? state.burnFrom + state.candle[guest]! : hidden ? null : state.deadline,

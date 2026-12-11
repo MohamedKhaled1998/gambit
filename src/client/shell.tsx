@@ -12,8 +12,8 @@ export function clockText(deadline: number, now: number): string {
 }
 
 /** The fixed header: the menu button, the phase with the running clock, and the series score. It stays put while the phases change under it. */
-export function ShellHeader({ phase, deadline, now, score, onMenu }: { phase: string; deadline: number | null; now: number; score: string | null; onMenu?: (() => void) | undefined }) {
-  const low = deadline !== null && deadline - now < 30_000;
+export function ShellHeader({ phase, deadline, now, score, lowMs = 30_000, onMenu }: { phase: string; deadline: number | null; now: number; score: string | null; lowMs?: number | undefined; onMenu?: (() => void) | undefined }) {
+  const low = deadline !== null && lowMs > 0 && deadline - now < lowMs;
   return (
     <header className="shell-header">
       {onMenu ? <button className="quiet menu-button" aria-label="Menu" aria-haspopup="dialog" onClick={onMenu}>☰</button> : <span />}

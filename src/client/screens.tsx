@@ -581,16 +581,19 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
 }
 
 /** The header's phase label and the clock it runs, for the screen being shown. */
-function headerFor(view: InGame): { phase: string; deadline: number | null } {
-  if (view.phase === "break") return { phase: "Break", deadline: view.deadline };
+function headerFor(view: InGame): { phase: string; deadline: number | null; lowMs?: number } {
+  if (view.phase === "break") return { phase: "Break", deadline: view.deadline, lowMs: 10_000 };
   if (view.phase === "ended") return { phase: view.kind === "salon" ? "The Soirée" : "The series", deadline: null };
   const m = view.match;
-  if (m.intro) return { phase: m.intro.step === "prelude" ? "Prelude" : "Think time", deadline: m.intro.deadline };
+  if (m.intro) return { phase: m.intro.step === "prelude" ? "Prelude" : "Think time", deadline: m.intro.deadline, lowMs: m.intro.step === "prelude" ? 0 : 10_000 };
   const v = m.view;
   if (!v) return { phase: `Match ${matchNoOf(view)} · ${m.name}`, deadline: null };
-  if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline };
-  if (v.type === "vigil") return { phase: `Lot ${v.lot} of ${v.lots}`, deadline: v.deadline };
-  if (v.type === "maskedHand") return { phase: `Deal ${v.deal} of ${v.deals}`, deadline: v.turn?.deadline ?? v.deadline };
+  if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline, lowMs: v.penalty ? 10_000 : 30_000 };
+  if (v.type === "vigil") return { phase: `Lot ${v.lot} of ${v.lots}`, deadline: v.step === "burning" ? null : v.deadline, lowMs: 0 };
+  if (v.type === "maskedHand") {
+    const active = v.step === "betting" || v.step === "accusing";
+    return { phase: `Deal ${v.deal} of ${v.deals}`, deadline: v.turn?.deadline ?? v.deadline, lowMs: active ? 5_000 : 0 };
+  }
   if (v.type === "weave") return { phase: m.name, deadline: v.deadline };
   return { phase: v.step === "secret" ? "Build your secret" : `Match ${matchNoOf(view)} · Turn ${v.turns.length + 1}`, deadline: v.deadline };
 }
@@ -610,7 +613,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
   return (
     <>
       <Shell phaseKey={phaseKeyOf(view)} watching={isOnlooker(view)}
-        header={<ShellHeader phase={head.phase} deadline={head.deadline} now={now} score={view.series ? seriesScore(view) : null} onMenu={() => setMenu(true)} />}>
+        header={<ShellHeader phase={head.phase} deadline={head.deadline} now={now} score={view.series ? seriesScore(view) : null} lowMs={head.lowMs} onMenu={() => setMenu(true)} />}>
         {isOnlooker(view) && <WatchBand />}
         <Caption narrator={view.narrator} now={now} />
         {notice && <p className="notice" role="status">{notice}</p>}

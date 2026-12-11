@@ -17,8 +17,12 @@ export function isAccusable(a: Accusation): boolean {
 
 export interface ShowdownResult {
   accusations: Record<GuestId, Accusation | null>;
+  /** Whether each showdown guest's Accusation matched any showdown hand. */
+  hits: Record<GuestId, boolean>;
   /** Whose hand an Accusation matched exactly, the accuser's own included. */
   accused: Record<GuestId, boolean>;
+  /** Each showdown guest's best five-card hand. */
+  hands: Record<GuestId, { rank: HandRank; numbers: number[] }>;
   winners: GuestId[];
   /** What each guest takes from the pot. */
   payouts: Record<GuestId, number>;
@@ -94,10 +98,17 @@ export function tickAccusations(p: AccusationPhase, now: number): AccusationPhas
 function settle(p: AccusationPhase, accusations: Record<GuestId, Accusation | null>): ShowdownResult {
   const guests = p.step.guests;
   const named = Object.values(accusations).filter((a): a is Accusation => a !== null);
+  const hands = Object.fromEntries(guests.map((g) => [g, bestHand(p.hidden[g]!, p.table)]));
   const accused = Object.fromEntries(
     guests.map((g) => {
-      const hand = bestHand(p.hidden[g]!, p.table);
+      const hand = hands[g]!;
       return [g, named.some((a) => a.rank === hand.rank && a.number === hand.numbers[0])];
+    }),
+  );
+  const hits = Object.fromEntries(
+    guests.map((g) => {
+      const mine = accusations[g];
+      return [g, !!mine && guests.some((h) => hands[h]!.rank === mine.rank && hands[h]!.numbers[0] === mine.number)];
     }),
   );
   // Accused hands fall below every unaccused hand; accused hands among themselves are level.
@@ -116,5 +127,5 @@ function settle(p: AccusationPhase, accusations: Record<GuestId, Accusation | nu
   const payouts = Object.fromEntries(guests.map((g) => [g, winners.includes(g) ? share : 0]));
   const odd = p.oddChipOrder.filter((g) => winners.includes(g));
   for (let i = 0; i < p.pot - share * winners.length; i++) payouts[odd[i % odd.length]!]! += 1;
-  return { accusations, accused, winners, payouts };
+  return { accusations, hits, accused, hands, winners, payouts };
 }

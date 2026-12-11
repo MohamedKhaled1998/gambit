@@ -11,6 +11,8 @@ export function preludeVigilView(def: VigilDef, picture: VigilPicture | undefine
   const won = (who: "ana" | "ben") => results.filter((r) => r === who).length;
   const burning = picture.step === "burning" && picture.holding === true;
   const candleMs = Math.round((picture.candleSeconds ?? def.candleSeconds) * 1000);
+  const candleMaxMs = Math.round(def.candleSeconds * 1000);
+  const resolutionMs = Math.round(def.resolutionSeconds * 1000);
   return {
     type: "vigil",
     step: picture.step,
@@ -18,8 +20,11 @@ export function preludeVigilView(def: VigilDef, picture: VigilPicture | undefine
     lots: def.lots,
     favours: { ana: won("ana"), ben: won("ben") },
     candleMs,
+    candleMaxMs,
+    resolutionMs,
     holding: picture.holding === true,
     burning,
+    satOut: false,
     // A still picture: nothing is burning from a clock, so the Candle shows exactly `candleMs`.
     burnFrom: 0,
     results: results.map((winner, i) => ({ lot: i + 1, winner })),

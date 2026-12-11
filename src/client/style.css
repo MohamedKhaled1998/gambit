@@ -8,10 +8,11 @@ body::after { content: ""; position: fixed; inset: 6px; border: 1px solid var(--
 main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
 h1, h2, h3 { font-family: "Bodoni Moda", serif; font-weight: 500; }
 h1 em, h2 em, .kicker { font-style: italic; }
-button { transition: background-color .6s var(--ease); }
+button { transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease); }
 input, button { font: inherit; padding: .6rem .8rem; margin: .25rem 0; border: 1px solid var(--leaf); background: transparent; color: var(--paper); }
 button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
-ul { list-style: none; padding: 0; } li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
+ul { list-style: none; padding: 0; }
+.party li, .match-checklist li, .colour-strip li, .salon-ranking li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
 .error { color: var(--paper); font-style: italic; }
 .caption { font: italic 500 1.05rem/1.45 "Bodoni Moda", serif; text-align: center; color: var(--leaf); padding: .25rem .75rem; margin: .5rem auto; }
 .notice { font-weight: bold; text-align: center; margin: 0.5rem 0; }
@@ -340,8 +341,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.quad-fit > .quad-boardwrap { grid-column: 1; grid-row: 1 / -1; }
 }
 
+.segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-2) 0; }
+.segmented button { width: auto; min-height: var(--tap); margin: 0; font-size: var(--text-sm); padding: .5rem .6rem; }
 .series-choice { display: grid; gap: 0.5rem; }
-.series-choice .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; }
+.series-choice .segmented { margin: 0; gap: 0.25rem; }
 .series-choice .match-checklist { list-style: none; margin: 0; padding: 0; max-height: 9rem; overflow-y: auto; }
 .series-choice .match-checklist li { padding: 0.25rem 0; }
 
@@ -359,7 +362,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vigil-lot { font-size: var(--text-lg); }
 .vigil-favours { display: flex; justify-content: space-around; font-size: var(--text-sm); }
 .vigil-favours span { display: inline-flex; align-items: center; gap: var(--space-1); }
-.vigil-candle { width: 100%; border: 1px solid #c9a24a66; padding: var(--space-4); }
+.vigil-candle { width: 100%; box-sizing: border-box; border: 1px solid #c9a24a66; padding: var(--space-4); }
 .vigil-time { font-size: var(--text-2xl); font-variant-numeric: tabular-nums; }
 .vigil-flame { font-size: var(--text-xl); min-height: 2rem; }
 .vigil-bar { height: 8px; border: 1px solid var(--leaf); }
@@ -377,18 +380,30 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .prelude-masked-hand { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mh-fit { display: flex; flex-direction: column; gap: var(--space-3); align-items: center; text-align: center; }
 .mh-head { font-size: var(--text-lg); }
-.mh-seat { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
+.mh-seat { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1); font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
 .mh-seat.turn { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.mh-seat.accused { outline: 1px solid #e46a5e; background: #e46a5e18; }
 .mh-tag { font-weight: 600; }
-.mh-stage { width: 100%; border: 1px solid #c9a24a66; padding: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.mh-hit { color: #ff8a7d; font-weight: 600; }
+.mh-winner { margin: 0; font: 600 var(--text-md) "Bodoni Moda", serif; color: var(--leaf); }
+.mh-stage { width: 100%; box-sizing: border-box; border: 1px solid #c9a24a66; padding: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .mh-pot { margin: 0; font-size: var(--text-lg); }
 .mh-cards { display: inline-flex; gap: var(--space-1); }
 .mh-card { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2rem; height: 3rem; border: 2px solid currentColor; border-radius: 6px; font-size: var(--text-lg); font-variant-numeric: tabular-nums; font-weight: 700; }
 .mh-card.back { border-style: dashed; opacity: .7; }
-.mh-accusations { list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); }
+.mh-accusations { list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); display: flex; flex-direction: column; gap: var(--space-1); }
 .mh-bet, .mh-accuse { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; align-items: center; }
 .mh-stepper { display: inline-flex; align-items: center; gap: var(--space-1); }
-.mh-unmask ol { padding-left: var(--space-4); font-size: var(--text-sm); }
+.mh-wait, .mh-sealed, .mh-ready { margin: 0; font-size: var(--text-sm); }
+.mh-unmask-list { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }
+.mh-unmask-deal { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid #c9a24a44; border-radius: var(--radius-md); background: #ffffff06; text-align: left; }
+.mh-unmask-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-1); border-bottom: 1px solid #ffffff1a; padding-bottom: var(--space-1); }
+.mh-unmask-table { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.mh-unmask-guests { display: flex; flex-direction: column; gap: var(--space-1); }
+.mh-unmask-guest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.mh-unmask-name { font-weight: 600; min-width: 3.5rem; }
+.mh-unmask .mh-card { min-width: 1.7rem; height: 2.2rem; font-size: var(--text-sm); border-width: 1.5px; }
+.mh-unmask-events { border-top: 1px solid #ffffff1a; padding-top: var(--space-1); }
 .mh-why { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }
 
 /* The Salon: the other guests above the stage in seat order, you below it. */

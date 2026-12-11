@@ -58,7 +58,17 @@ export function connect(code: string, token: string | null, handlers: Handlers, 
   ws.onclose = (event) => handlers.onClosed(event.code);
   const send = (m: ClientMessage) => ws.send(JSON.stringify(m));
   return {
-    act: (action: ClientAction) => send({ type: "action", id: crypto.randomUUID(), action }),
+    act: (action: ClientAction) => send({ type: "action", id: actionId(), action }),
     close: () => ws.close(),
   };
+}
+
+/** Generates a unique action id; falls back to `getRandomValues` on non-HTTPS LAN origins where `randomUUID` is unavailable. */
+function actionId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

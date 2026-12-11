@@ -63,18 +63,21 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   const label =
     view.step === "countdown" ? (view.candleMs <= 0 ? "Your Candle is spent" : view.holding ? "Holding · keep holding to enter" : "Hold the Candle")
     : view.step === "burning" && view.burning ? "Burning · let go to bid"
-    : view.step === "burning" ? "You sit this Lot out"
+    : view.satOut ? "You sit this Lot out"
     : view.step === "pause" ? "The Lot is closing…"
     : view.step === "result" ? "Result"
     : "Match over";
-  const full = Math.max(1, ...[view.candleMs, candle]);
-  const bar = view.burning ? candle / Math.max(full, view.candleMs) : 1;
+  const max = Math.max(1, view.candleMaxMs || view.candleMs || 180_000);
+  const bar = Math.max(0, Math.min(1, candle / max));
+  const heldMs = view.burning ? Math.max(0, view.candleMs - candle) : 0;
+  const resolution = Math.max(1, view.resolutionMs || 500);
+  const bidMs = Math.floor(heldMs / resolution) * resolution;
   const countdownLeft = view.step === "countdown" && view.deadline !== null ? Math.max(0, Math.ceil((view.deadline - now) / 1000)) : null;
 
   return (
     <div className="fit vigil-fit" aria-label={`Lot ${view.lot} of ${view.lots}`}>
       <div className="vigil-head">
-        <div className="vigil-lot serif">Lot {view.lot} of {view.lots}</div>
+        {demo && <div className="vigil-lot serif">Lot {view.lot} of {view.lots}</div>}
         <div className="vigil-favours" aria-label="Favours">
           <span>{me && <MaskIcon mask={me.mask} size={24} />} {name(me, "You")} <b>{view.favours[you] ?? 0}</b></span>
           <span>{them && <MaskIcon mask={them.mask} size={24} />} {name(them, them?.name ?? "")} <b>{them ? view.favours[them.id] ?? 0 : 0}</b></span>
@@ -84,7 +87,11 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
         <div className="vigil-flame" aria-hidden="true">{view.burning ? "🕯" : "◦"}</div>
         <div className="vigil-time serif">{candleText(candle)}</div>
         <div className="vigil-bar" aria-hidden="true"><i style={{ width: `${Math.round(bar * 100)}%` }} /></div>
-        <p className="vigil-note">{name(me, "Your")} Candle{countdownLeft !== null ? ` · countdown ${countdownLeft}` : ""}</p>
+        <p className="vigil-note">
+          {view.burning && !demo
+            ? <>Bid so far: <b>{(bidMs / 1000).toFixed(1)} s</b></>
+            : <>{name(me, "Your")} Candle{countdownLeft !== null ? ` · countdown ${countdownLeft}` : view.satOut ? " · sitting this Lot out" : ""}</>}
+        </p>
       </div>
       {view.step === "result" && (
         <p className="vigil-result fade-in" role="status">

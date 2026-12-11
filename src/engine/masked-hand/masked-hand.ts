@@ -12,7 +12,6 @@ import {
   actBetting, bettingDeadline, bettingPresence, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
 } from "./betting";
 import { dealCards, targetFor } from "./deal";
-import { bestHand } from "./hands";
 
 export type MaskedHandAct = BettingAction | { type: "accuse"; accusation: Accusation | null };
 
@@ -28,6 +27,9 @@ interface DealRecord {
   pot: number;
   /** Whether a showdown turned the hidden cards up. */
   showdown: boolean;
+  safe: GuestId[];
+  out: GuestId[];
+  gifts: { from: GuestId; chips: number }[];
 }
 
 /** What a Masked Hand match holds. Times are server milliseconds. */
@@ -164,8 +166,10 @@ export const maskedHand: MaskedHandType = {
       ready: a?.status === "accusing" ? accusationReady(a) : null,
       sealed: a?.status === "accusing" && guest in a.step.acts,
       accusations: showdown ? { ...showdown.accusations } : null,
+      accusationHits: showdown ? { ...showdown.hits } : null,
       accused: showdown ? { ...showdown.accused } : null,
       shown: showdown ? Object.fromEntries(a!.step.guests.map((g) => [g, [...a!.hidden[g]!]])) : null,
+      showdown: showdown ? { winners: [...showdown.winners], pot: a!.pot, hands: structuredClone(showdown.hands) } : null,
       past: state.past.map(publicDeal),
       deadline: deadlineOf(state),
       target: state.def.raceToSafe ? targetFor(state.def, state.guests.length) : null,
@@ -187,6 +191,9 @@ export const maskedHand: MaskedHandType = {
         accusations: Object.fromEntries(state.guests.map((g) => [g, d.accusations[g] ? { ...d.accusations[g]!, hit: d.hits[g]! } : null])),
         winners: [...d.winners],
         pot: d.pot,
+        safe: [...(d.safe ?? [])],
+        out: [...(d.out ?? [])],
+        gifts: (d.gifts ?? []).map((g) => ({ ...g })),
       })),
       chips: { ...state.chips },
       winner: state.outcome && "winner" in state.outcome ? state.outcome.winner : null,
@@ -307,28 +314,31 @@ function closeDeal(
 ): void {
   const b = s.betting!;
   const total = pot(s);
-  const hands = showdown ? Object.fromEntries(s.atTable.map((g) => [g, bestHand(s.hidden[g]!, s.table)])) : null;
-  s.past.push({
+  const record: DealRecord = {
     deal: s.dealIndex + 1,
     hidden: structuredClone(s.hidden),
     table: [...s.table],
     folded: s.atTable.filter((g) => !b.inDeal.includes(g)),
     accusations: result ? { ...result.accusations } : Object.fromEntries(s.atTable.map((g) => [g, null])),
-    hits: Object.fromEntries(
-      s.atTable.map((g) => {
-        const mine = result?.accusations[g];
-        return [g, !!mine && !!hands && s.atTable.some((h) => hands[h]!.rank === mine.rank && hands[h]!.numbers[0] === mine.number)];
-      }),
-    ),
+    hits: Object.fromEntries(s.atTable.map((g) => [g, result?.hits[g] ?? false])),
     winners: [...winners],
     pot: total,
     showdown,
-  });
+    safe: [],
+    out: [],
+    gifts: [],
+  };
+  s.past.push(record);
   const dealStart = { ...s.chips };
   s.betting = null;
   s.accusation = null;
   for (const g of s.atTable) s.chips[g] = s.chips[g]! - s.def.ante - putIn(b, g) + (payouts[g] ?? 0);
-  if (s.def.raceToSafe) settleTable(s, dealStart);
+  if (s.def.raceToSafe) {
+    const settled = settleTable(s, dealStart);
+    record.safe = settled.safe;
+    record.out = settled.out;
+    record.gifts = settled.gifts;
+  }
   const seconds = s.def.safeShownSeconds ?? 0;
   if (s.announced && seconds > 0) {
     s.step = "announced";
@@ -359,7 +369,7 @@ function gift(s: MaskedHandState, chips: number, from: GuestId): void {
  * After a pot is paid: guests at the target are safe (keeping exactly it), those with no chips are out, and leavers go.
  * Surpluses and leavers' chips are Gifts to the guests still at the table; none reaches a guest who is out.
  */
-function settleTable(s: MaskedHandState, dealStart: Record<GuestId, number>): void {
+function settleTable(s: MaskedHandState, dealStart: Record<GuestId, number>): { safe: GuestId[]; out: GuestId[]; gifts: { from: GuestId; chips: number }[] } {
   const deal = s.dealIndex + 1; // the Deal just played: openDeal settles leavers before it moves on
   const race = !!s.def.raceToSafe;
   const target = race ? targetFor(s.def, s.guests.length) : Infinity;
@@ -372,12 +382,13 @@ function settleTable(s: MaskedHandState, dealStart: Record<GuestId, number>): vo
   const gifts = [
     ...newSafe.map((g) => ({ from: g, chips: s.chips[g]! - target })),
     ...leaving.map((g) => ({ from: g, chips: s.chips[g]! })),
-  ];
+  ].filter((g) => g.chips > 0);
   s.atTable = s.atTable.filter((g) => !gone.includes(g));
   for (const g of newSafe) s.chips[g] = target;
   for (const g of leaving) s.chips[g] = 0;
   for (const { from, chips } of gifts) gift(s, chips, from);
   s.announced = newSafe.length + newOut.length > 0 ? { safe: newSafe, out: newOut } : null;
+  return { safe: newSafe, out: newOut, gifts };
 }
 
 /** A Masked Table's Ranking: safe guests in order, the table by chips, out guests (last out highest), then leavers (a later leaver above an earlier one). */

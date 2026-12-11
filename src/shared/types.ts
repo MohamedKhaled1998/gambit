@@ -413,11 +413,16 @@ export interface MaskedHandView {
   /** While accusing: how many present guests have made theirs, and whether you have. */
   ready: { ready: number; of: number } | null;
   sealed: boolean;
-  /** Once the Accusations are revealed: each guest's, and whether it matched a hand. */
+  /** Once the Accusations are revealed: each showdown guest's Accusation. */
   accusations: Record<GuestId, MaskedHandAccusation | null> | null;
+  /** Once the Accusations are revealed: whether each showdown guest's Accusation matched any hand in the showdown. */
+  accusationHits: Record<GuestId, boolean> | null;
+  /** Once the Accusations are revealed: whether each showdown guest's own hand was matched by an Accusation and falls to last. */
   accused: Record<GuestId, boolean> | null;
   /** In the showdown: every hidden card in it. */
   shown: Record<GuestId, number[]> | null;
+  /** In the showdown: who takes the pot, how many chips it holds, and each showdown guest's best five-card hand. */
+  showdown: { winners: GuestId[]; pot: number; hands: Record<GuestId, { rank: MaskedHandAccusation["rank"]; numbers: number[] }> } | null;
   past: MaskedHandPastDeal[];
   deadline: number | null;
   /** A Masked Table: the chips that make a guest safe; null in a Duel. */
@@ -442,6 +447,10 @@ export interface MaskedHandUnmasking {
     accusations: Record<GuestId, (MaskedHandAccusation & { hit: boolean }) | null>;
     winners: GuestId[];
     pot: number;
+    /** A Masked Table: guests who became safe, went out, or gave a Gift after this Deal. */
+    safe: GuestId[];
+    out: GuestId[];
+    gifts: { from: GuestId; chips: number }[];
   }[];
   chips: Record<GuestId, number>;
   /** The match's winner; null for a tie. */
@@ -860,10 +869,16 @@ export interface VigilView {
   favours: Record<GuestId, number>;
   /** Your Candle left, in milliseconds, as of the last time it was settled (a Candle burning now is shown by the client from `burnFrom`). */
   candleMs: number;
+  /** The full Candle each guest begins the match with, in milliseconds. */
+  candleMaxMs: number;
+  /** How finely bids are rounded down, in milliseconds (500 ms for The Vigil). */
+  resolutionMs: number;
   /** You are holding the Candle button. */
   holding: boolean;
   /** The Lot's burn has begun for you: you entered and haven't let go. */
   burning: boolean;
+  /** You did not hold through the countdown, so you sit this Lot out. */
+  satOut: boolean;
   /** When the countdown ends and burning begins. */
   burnFrom: number;
   /** Past Lots' results: the winner, or null for No Favour. */
