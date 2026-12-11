@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDef } from "../../src/shared/types";
 import type { NarratorLineDef } from "../../src/content/narrator";
-import { NARRATION_SETTINGS, manifestFor, narrationScript as script, pickLines, planBuild, type Existing } from "../../src/content/narration-script";
+import { LIBRARY as REAL_LIBRARY } from "../../src/content/library";
+import { NARRATION_SETTINGS, NARRATION_LOCALES, manifestFor, narrationScript as script, pickLines, planBuild, type Existing } from "../../src/content/narration-script";
 
 const NARRATOR: Record<string, NarratorLineDef> = {
   hello: { first: "Welcome to the house.", seconds: 5, short: "Welcome." },
@@ -27,7 +28,7 @@ const LIBRARY = [
     },
   },
 ] as unknown as MatchDef[];
-const narrationScript = (locales?: readonly ("en" | "ar")[]) => script(LIBRARY, NARRATOR, locales);
+const narrationScript = (locales: readonly ("en" | "ar")[] = ["en"]) => script(LIBRARY, NARRATOR, locales);
 
 const done = (lines = narrationScript()): Map<string, Existing> =>
   new Map(lines.map((l) => [l.id, { manifest: manifestFor(l, "voice-1"), wav: true, opus: true, aac: true }]));
@@ -120,5 +121,49 @@ describe("the narration content build", () => {
     const en = manifestFor(lines.find((l) => l.id === "en/cipher")!, "voice-1");
     const ar = manifestFor(lines.find((l) => l.id === "ar/cipher")!, "voice-1");
     expect(en.scriptHash).not.toBe(ar.scriptHash);
+  });
+
+  it("builds English and Arabic voiceover tracks by default", () => {
+    expect([...NARRATION_LOCALES]).toEqual(["en", "ar"]);
+    expect(script(LIBRARY, NARRATOR).map((l) => l.id)).toEqual(expect.arrayContaining(["en/cipher", "ar/cipher"]));
+  });
+
+  it("speaks Arabic with the multilingual model, the same Narrator voice and settings, noting the locale in the manifest", () => {
+    const line = narrationScript(["ar"]).find((l) => l.id === "ar/cipher")!;
+    expect(manifestFor(line, "voice-1")).toMatchObject({ model: "eleven_multilingual_v2", locale: "ar", voiceId: "voice-1", script: "ابنِ معادلة سرية." });
+  });
+});
+
+describe("the real library's explainer voiceover", () => {
+  const real = script(REAL_LIBRARY, {}, ["en", "ar"]);
+  const videos = REAL_LIBRARY.map((m) => m.explainer.video);
+
+  it("has six explainer videos, each with an English and an Arabic script", () => {
+    expect(videos).toHaveLength(6);
+    for (const m of REAL_LIBRARY) {
+      expect(m.explainer.script.en.trim(), m.name).not.toBe("");
+      expect(m.explainer.script.ar?.trim(), m.name).toBeTruthy();
+    }
+  });
+
+  it("plans one en and one ar track per video, each in the media folder of its locale, with no API needed beyond speaking them", () => {
+    const ids = real.map((l) => l.id);
+    for (const v of videos) expect(ids).toEqual(expect.arrayContaining([`en/${v}`, `ar/${v}`]));
+    expect(real).toHaveLength(12);
+    const plan = planBuild(real, "voice-1", lookup(new Map()));
+    expect(plan.generate).toHaveLength(12);
+    expect(planBuild(real, "voice-1", lookup(done(real))).generate).toEqual([]);
+  });
+
+  it("speaks each Arabic script as its Arabic captions read, so the voiceover and the captions never drift", () => {
+    for (const m of REAL_LIBRARY) expect(m.explainer.script.ar, m.name).toBe(m.explainer.captions.ar!.map((c) => c.text).join(" "));
+  });
+
+  it("gives every video's Arabic captions the same cues, in step, as its English ones", () => {
+    for (const m of REAL_LIBRARY) {
+      const { en, ar } = m.explainer.captions;
+      expect(ar?.length, m.name).toBe(en.length);
+      ar?.forEach((c, i) => expect([c.startSeconds, c.endSeconds, c.text.trim() !== ""], m.name).toEqual([en[i]!.startSeconds, en[i]!.endSeconds, true]));
+    }
   });
 });

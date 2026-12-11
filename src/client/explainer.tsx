@@ -58,6 +58,13 @@ export function ExplainerPlayer({
 
   const [videoError, setVideoError] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  // A voiceover track that isn't built yet (Arabic, until its files are generated) falls back to the English track, not silence.
+  const [fellBack, setFellBack] = useState(false);
+  const trackLocale = fellBack ? "en" : locale;
+  const trackFailed = () => {
+    if (trackLocale !== "en") setFellBack(true);
+    else setAudioError(true);
+  };
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
   // Replay-mode local transport state.
@@ -82,6 +89,7 @@ export function ExplainerPlayer({
   useEffect(() => {
     setVideoError(false);
     setAudioError(false);
+    setFellBack(false);
     setAutoplayBlocked(false);
     setLocalTime(0);
     setPlaying(true);
@@ -110,7 +118,7 @@ export function ExplainerPlayer({
         a.load();
       }
     };
-  }, [explainer.video, locale]);
+  }, [explainer.video, trackLocale]);
 
   // Fallback timer in replay mode when the MP4 asset is not rendered yet.
   useEffect(() => {
@@ -236,14 +244,14 @@ export function ExplainerPlayer({
         )}
 
         <audio
-          key={`${explainer.video}-${locale}`}
+          key={`${explainer.video}-${trackLocale}`}
           ref={audioRef}
           preload="auto"
           muted={isMuted}
-          onError={() => setAudioError(true)}
+          onError={trackFailed}
         >
-          <source src={explainerAudioUrl(explainer.video, locale, "opus")} type='audio/ogg; codecs="opus"' />
-          <source src={explainerAudioUrl(explainer.video, locale, "m4a")} type="audio/mp4" onError={() => setAudioError(true)} />
+          <source src={explainerAudioUrl(explainer.video, trackLocale, "opus")} type='audio/ogg; codecs="opus"' />
+          <source src={explainerAudioUrl(explainer.video, trackLocale, "m4a")} type="audio/mp4" onError={trackFailed} />
         </audio>
       </div>
 

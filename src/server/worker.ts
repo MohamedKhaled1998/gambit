@@ -1,5 +1,5 @@
 import { routePartykitRequest } from "partyserver";
-import { GAME_KINDS, type GameKind } from "../shared/types";
+import { GAME_KINDS, LOCALES, type GameKind, type Locale } from "../shared/types";
 import { createGame } from "./create";
 
 export { Game } from "./game-server";
@@ -8,9 +8,11 @@ export default {
   async fetch(request: Request, env: Cloudflare.Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/games" && request.method === "POST") {
-      const { name, kind } = (await request.json().catch(() => ({}))) as { name?: string; kind?: string };
+      const { name, kind, roomLanguage } = (await request.json().catch(() => ({}))) as { name?: string; kind?: string; roomLanguage?: string };
       if (kind !== undefined && !(GAME_KINDS as readonly string[]).includes(kind)) return Response.json({ error: "no such kind of game" }, { status: 400 });
-      const result = await createGame(env, String(name ?? ""), Math.random, (kind ?? "duel") as GameKind);
+      // The Host's device language becomes the room speaker language; absent or unknown means English.
+      const language: Locale = (LOCALES as readonly string[]).includes(roomLanguage ?? "") ? (roomLanguage as Locale) : "en";
+      const result = await createGame(env, String(name ?? ""), Math.random, (kind ?? "duel") as GameKind, language);
       return Response.json(result, { status: "error" in result ? 400 : 200 });
     }
     const routed = await routePartykitRequest(request, env);

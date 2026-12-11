@@ -189,7 +189,7 @@ export function Foyer({ view, code, act, error, onLeave }: { view: Extract<Guest
           <p className="muted small center">{t("foyer.seatsTaken", { seats, total })}{isHost && salon && seats < SALON_MIN_GUESTS ? ` ${t("foyer.salonNeeds", { min: SALON_MIN_GUESTS })}` : isHost && !salon && seats < total ? ` ${t("foyer.shareCode")}` : ""}</p>
           <GalleryStrip gallery={view.gallery} you={view.you} />
           <SeriesChoice view={view} act={act} />
-          <InPersonSwitch view={view} act={act} />
+          <InPersonSwitch view={view} act={act} compact />
           {!isHost && <p className="ready">{rich(salon ? "foyer.waitHostSoiree" : "foyer.waitHostSeries")}</p>}
           {isHost && view.startReason && <p className="hint" role="status">{view.startReason === "no allowed match fits these guests" ? t("start.noFit", { n: seats }) : errorText(view.startReason)}</p>}
           {error && <p className="error">{error}</p>}

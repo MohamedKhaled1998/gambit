@@ -592,3 +592,8 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 :lang(ar) :where(button, input, select, label, h1, h2, h3, h4, .small, .hint, .kicker, .muted, .ready, .error) { line-height: 1.21; }
 /* The compact language toggle: a small pill in the header, naming the other language. */
 .language-pill { min-height: 0; padding: .15rem .6rem; font-size: var(--text-xs); border: 1px solid var(--leaf); border-radius: 999px; background: transparent; color: var(--leaf); line-height: 1.21; white-space: nowrap; }
+
+/* The Host's room speaker language: one line, a label and two small pills. */
+.room-language { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: .4rem 0 0; }
+.room-language .language-pill.on { background: var(--leaf); color: var(--ink); }
+.sheet .room-language { justify-content: flex-start; margin: 0; }

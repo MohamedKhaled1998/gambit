@@ -1,6 +1,8 @@
 import {
   BREAK_MS,
   DELETE_AFTER_MS,
+  LOCALES,
+  type Locale,
   MATCHES_TO_WIN,
   SERIES_LENGTHS,
   SOIREE_LENGTHS,
@@ -42,14 +44,14 @@ import { narratorView } from "./narrate";
 
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
-export function newGame(seed: number, kind: GameKind = "duel"): GameState {
-  return { kind, soireeLength: "three", seriesLength: "best-of-three", allowed: libraryOf(kind).map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, paused: null, absent: [], match: null, series: null, told: [], narration: null };
+export function newGame(seed: number, kind: GameKind = "duel", roomLanguage: Locale = "en"): GameState {
+  return { kind, roomLanguage: LOCALES.includes(roomLanguage) ? roomLanguage : "en", soireeLength: "three", seriesLength: "best-of-three", allowed: libraryOf(kind).map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, paused: null, absent: [], match: null, series: null, told: [], narration: null };
 }
 
 /** A stored state with the fields later versions added filled in, so a game saved before them still plays. */
 export function normalizeState(state: GameState): GameState {
   const kind = state.kind ?? "duel";
-  const normal = { ...state, kind, soireeLength: state.soireeLength ?? "three", seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? libraryOf(kind).map((m) => m.id), onlookers: state.onlookers ?? [], paused: state.paused ?? null };
+  const normal = { ...state, kind, roomLanguage: state.roomLanguage ?? "en", soireeLength: state.soireeLength ?? "three", seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? libraryOf(kind).map((m) => m.id), onlookers: state.onlookers ?? [], paused: state.paused ?? null };
   // A Salon series saved before the Soirée score existed gets an empty one.
   if (kind === "salon" && normal.series && !normal.series.soiree) normal.series = { ...normal.series, soiree: emptySoiree(normal.guests.map((g) => g.id)) };
   return normal;
@@ -86,7 +88,7 @@ const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyRes
 /** The actions an onlooker may take; everything else touches play, and is rejected. */
 const ONLOOKER_ACTIONS: readonly Action["type"][] = ["join", "switchRole", "setInPerson", "presence", "tick"];
 /** Actions still allowed while the Host has paused the game. */
-const ALLOWED_WHILE_PAUSED: readonly Action["type"][] = ["resume", "endGame", "leave", "presence"];
+const ALLOWED_WHILE_PAUSED: readonly Action["type"][] = ["resume", "endGame", "leave", "presence", "setRoomLanguage"];
 
 function requireActiveHost(state: GameState, guest: GuestId): Extract<ApplyResult, { ok: false }>["reason"] | null {
   if (!state.guests.some((g) => g.id === guest)) return "no such guest";
@@ -209,6 +211,12 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       const accepted = [...one.accepted, action.guest];
       if (accepted.length < remaining(state)) return { ok: true, state: { ...state, series: { ...state.series, oneMore: { pick: one.pick, accepted } } } };
       return { ok: true, state: startOneMore(withoutLeavers(state), one.pick, now) };
+    }
+    case "setRoomLanguage": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (action.guest !== state.host) return reject("only the Host can do that");
+      if (!LOCALES.includes(action.language)) return reject("no such language");
+      return { ok: true, state: { ...state, roomLanguage: action.language } };
     }
     case "setInPerson": {
       const next = structuredClone(state);
@@ -679,7 +687,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     rematchOf: remaining(state),
   };
   const gallery = state.onlookers.map(({ id, name, mask }) => ({ id, name, mask: { ...mask } }));
-  const seated = { kind: state.kind, seats: seatsOf(state.kind), series, gallery, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest), paused: state.paused ? { at: state.paused.at } : null };
+  const seated = { kind: state.kind, seats: seatsOf(state.kind), series, gallery, you: guest, inPerson: me.inPerson === true, roomLanguage: state.roomLanguage, host: state.host, guests, narrator: narratorView(state, guest), paused: state.paused ? { at: state.paused.at } : null };
   switch (state.phase) {
     case "match": {
       if (!state.match) return null;

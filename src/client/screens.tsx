@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CLUE_MARKS, type ExplainerView, type IntroView, type MatchSeen, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
-import { introAudible, soundRole } from "../shared/sound";
+import { explainerAudioRoute, introAudible, soundRole } from "../shared/sound";
 import { checkSecret } from "../engine/cipher/secret";
 import { canDelete, clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "../shared/cipher-tiles";
 import { MaskIcon } from "./mask";
@@ -14,6 +14,7 @@ import { VigilScreen, VigilUnmasked } from "./vigil";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { FIGURES } from "../content/quadrille";
 import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
+import { LOCALES, LOCALE_NAMES } from "../i18n";
 import { LanguageSwitch, useI18n, type I18n } from "./i18n";
 import { RankingList, SalonTable, SoireeScoreboard, salonScore, winnersLine } from "./salon";
 
@@ -76,10 +77,30 @@ function WatchBand() {
   return <p className="watch-band" role="status">{t("gallery.watching")}</p>;
 }
 
-/** "I'm with the Host in person": captions only here, with the Host's phone playing the narration and the music. */
-export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
+/** The Host's room speaker language: which language their phone speaks the explainers in, as two small pills on one line. */
+function RoomLanguage({ view, act }: { view: GuestView; act: Act }) {
   const { t } = useI18n();
-  if (view.you === view.host) return <p className="hint">{t("inPerson.speaker")}</p>;
+  return (
+    <div className="room-language" role="radiogroup" aria-label={t("roomLanguage.label")}>
+      <span className="small muted">{t("roomLanguage.label")}</span>
+      {LOCALES.map((l) => (
+        <button key={l} type="button" role="radio" lang={l} aria-checked={view.roomLanguage === l} className={`language-pill${view.roomLanguage === l ? " on" : ""}`} onClick={() => act({ type: "setRoomLanguage", language: l })}>{LOCALE_NAMES[l]}</button>
+      ))}
+    </div>
+  );
+}
+
+/** "I'm with the Host in person": captions only here, with the Host's phone playing the narration and the music. The Host instead picks the room's language, and sees the full explanation in the menu (`compact` drops it in the Foyer). */
+export function InPersonSwitch({ view, act, compact = false }: { view: GuestView; act: Act; compact?: boolean }) {
+  const { t } = useI18n();
+  if (view.you === view.host) {
+    return (
+      <>
+        {!compact && <p className="hint">{t("inPerson.speaker")}</p>}
+        <RoomLanguage view={view} act={act} />
+      </>
+    );
+  }
   return (
     <label>
       <input type="checkbox" checked={view.inPerson} onChange={(e) => act({ type: "setInPerson", inPerson: e.target.checked })} /> {t("inPerson.switch")}
@@ -439,21 +460,23 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
 }
 
 /** Shared on-demand explainer video replay used by both the think screen and the menu sheet. */
-function ExplainerReplay({ match, paused, audible, onClose }: {
+function ExplainerReplay({ match, paused, view, onClose }: {
   match: Pick<MatchSeen, "matchId" | "name" | "explainer">;
   paused: boolean;
-  audible: boolean;
+  view: GuestView;
   onClose: () => void;
 }) {
   const { matchName, locale } = useI18n();
+  const route = explainerAudioRoute(soundRole(view), view.roomLanguage, locale);
   return (
     <ExplainerPlayer
-      captionLocale={locale}
+      locale={route.voiceLocale}
+      captionLocale={route.captionLocale}
       matchName={matchName(match.matchId, match.name)}
       explainer={match.explainer}
       mode="replay"
       paused={paused}
-      audible={audible}
+      audible={route.audible}
       onClose={onClose}
     />
   );
@@ -476,6 +499,7 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
   const [watchingExplainer, setWatchingExplainer] = useState(false);
   const video = intro.step === "video";
   const role = soundRole(view);
+  const route = explainerAudioRoute(role, view.roomLanguage, locale);
   useEffect(() => {
     if (video) setWatchingExplainer(false);
   }, [video, view.match.matchId]);
@@ -489,7 +513,8 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
         </div>
         <ExplainerPlayer
           matchName={matchName(view.match.matchId, name)}
-          captionLocale={locale}
+          locale={route.voiceLocale}
+          captionLocale={route.captionLocale}
           explainer={explainer}
           mode="intro"
           startedAt={intro.startedAt}
@@ -521,7 +546,7 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
         <ExplainerReplay
           match={{ matchId: view.match.matchId, name, explainer }}
           paused={Boolean(view.paused)}
-          audible={role !== "inPerson"}
+          view={view}
           onClose={() => setWatchingExplainer(false)}
         />
       )}
@@ -624,7 +649,7 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
                 <ExplainerReplay
                   match={rulesMatch}
                   paused={Boolean(view.paused)}
-                  audible={role !== "inPerson"}
+                  view={view}
                   onClose={() => setExplainer(false)}
                 />
               )}

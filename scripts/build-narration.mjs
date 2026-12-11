@@ -4,7 +4,7 @@
 //   ELEVENLABS_API_KEY=... npm run build:narration   (ELEVENLABS_VOICE_ID=... speaks with another voice)
 //   npm run build:narration -- --pace-only   (no key: re-pace and re-encode the takes already on disk)
 //   npm run build:narration -- --redo en/vigil,line-break-short   (speak these lines again; an id ending in * is a prefix)
-//   npm run build:narration -- --locales en,ar   (build specific locales; defaults to en)
+//   npm run build:narration -- --locales en   (build specific locales; defaults to en,ar)
 // The best format the ElevenLabs plan allows is used: 44.1 kHz WAV needs Pro, so a lower plan falls back to 24 kHz WAV,
 // then MP3. ELEVENLABS_FORMAT asks for one format only. An MP3 take is turned into
 // the WAV master here.
@@ -22,7 +22,7 @@ mkdirSync(served, { recursive: true });
 
 const out = join(tmpdir(), `narration-script-${process.pid}.mjs`);
 buildSync({ entryPoints: ["src/content/narration-script.ts"], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "silent" });
-const { narrationScript, manifestFor, pickLines, planBuild, NARRATION_SETTINGS } = await import(pathToFileURL(out).href);
+const { narrationScript, manifestFor, pickLines, planBuild, NARRATION_SETTINGS, NARRATION_LOCALES } = await import(pathToFileURL(out).href);
 
 // The Narrator's ElevenLabs voice; the masters are spoken with it, so a run without ELEVENLABS_VOICE_ID keeps them.
 const voiceId = process.env.ELEVENLABS_VOICE_ID || NARRATION_SETTINGS.voice;
@@ -45,7 +45,7 @@ const listFlag = (name) => {
   if (!value || value.startsWith("--")) { console.error(`${name} needs a comma-separated list of values.`); process.exit(1); }
   return value.split(",").map((s) => s.trim()).filter(Boolean);
 };
-const locales = listFlag("--locales") ?? ["en"];
+const locales = listFlag("--locales") ?? NARRATION_LOCALES;
 const script = narrationScript(undefined, undefined, locales);
 const unknownIn = (flag, names) => {
   const { unknown } = pickLines(script, names);

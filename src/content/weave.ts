@@ -58,6 +58,7 @@ export const THE_WEAVE: WeaveDef = {
     durationSeconds: 52,
     script: {
       en: "Alternate placing coloured Threads A to N on a shared board, keeping every matching pair and grey Anchor joinable. A valid path steps orthogonally through empty squares, never crosses another path or piece, and spans at least six squares. The first move of a Round places one Thread; every later move places two Threads of different colours. After your rival moves, call a Knot instead of placing to challenge them in the Unravelling to draw every path. If they join every path, they win the Round; if they give up or run out of time, you win it. First to two Rounds wins.",
+      ar: "تناوب مع خصمك على وضع الخيوط الملوّنة، أربعة عشر لونًا، على لوح مشترك، وأبقِ كل زوج متطابق وكل مرساة رمادية قابلًا للوصل. المسار الصحيح يتقدم عبر مربعات فارغة بخطوات مستقيمة، ولا يقطع مسارًا آخر ولا قطعة، ويمتد ستة مربعات على الأقل. الحركة الأولى في الجولة تضع خيطًا واحدًا، وكل حركة بعدها تضع خيطين مختلفي اللون. بعد حركة خصمك، أعلن عقدة بدل الوضع، لتتحداه في الفكّ أن يرسم كل المسارات. إن وصل كل المسارات فالجولة له، وإن استسلم أو نفد وقته فالجولة لك. ومن يحرز جولتين أولًا يفز بالمباراة.",
     },
     captions: {
       en: [

@@ -3,7 +3,7 @@ import { newGame, viewFor } from "../../src/engine/game";
 import { NARRATOR } from "../../src/content/narrator";
 import { LIBRARY } from "../../src/content/library";
 import { MEDIA_BASE_URL, explainerAudioUrl, explainerVideoUrl } from "../../src/shared/media";
-import { IN_PERSON_CUE_VOLUME, cueVolume, cuesBetween, introAudible, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
+import { IN_PERSON_CUE_VOLUME, cueVolume, explainerAudioRoute, cuesBetween, introAudible, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
 import type { GameState, GuestView } from "../../src/shared/types";
 import { must } from "./sim";
 
@@ -111,5 +111,22 @@ describe("the explainer video's voiceover", () => {
     expect(introAudible("speaker", view(s, "g0"))).toBe(false);
     s = must(must(s, { type: "ready", guest: "g0" }, 3_000), { type: "ready", guest: "g1" }, 3_000);
     expect(introAudible("speaker", view(s, "g0"))).toBe(false);
+  });
+});
+
+describe("the explainer's voiceover and caption languages by role", () => {
+  it("plays the Host's phone in the room language with captions in the Host's device language", () => {
+    expect(explainerAudioRoute("speaker", "ar", "en")).toEqual({ audible: true, voiceLocale: "ar", captionLocale: "en" });
+    expect(explainerAudioRoute("speaker", "en", "ar")).toEqual({ audible: true, voiceLocale: "en", captionLocale: "ar" });
+  });
+
+  it("keeps an in-person guest or onlooker muted, with captions in their own device language whatever the room language", () => {
+    expect(explainerAudioRoute("inPerson", "ar", "en")).toMatchObject({ audible: false, captionLocale: "en" });
+    expect(explainerAudioRoute("inPerson", "en", "ar")).toMatchObject({ audible: false, captionLocale: "ar" });
+  });
+
+  it("plays a remote guest's voiceover and captions in their own device language, ignoring the room language", () => {
+    expect(explainerAudioRoute("remote", "ar", "en")).toEqual({ audible: true, voiceLocale: "en", captionLocale: "en" });
+    expect(explainerAudioRoute("remote", "en", "ar")).toEqual({ audible: true, voiceLocale: "ar", captionLocale: "ar" });
   });
 });

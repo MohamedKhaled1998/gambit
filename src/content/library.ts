@@ -58,6 +58,7 @@ export const THE_CIPHER: CipherDef = {
     durationSeconds: 48,
     script: {
       en: "Build a hidden nine-tile Secret from digits zero to nine and six operators, with one equals sign. Both sides must match, with no leading zeros, no adjacent or edge operators, exact division, and no zero to the zero. Each Turn, both guests submit a nine-tile Guess at once, and both are revealed together. Green means right place, yellow means elsewhere, and red means no more copies in the Secret. Be the only guest to crack your rival's Secret to win. A tie is replayed with fresh Secrets.",
+      ar: "ابنِ سرًّا مخفيًا من تسع بلاطات، من الأرقام صفر إلى تسعة وست عمليات حسابية، مع علامة مساواة واحدة. يجب أن يتساوى الطرفان، فلا عدد يبدأ بصفر، ولا عمليتان متجاورتان، ولا عملية على الحافة، والقسمة تامة، ولا صفر مرفوعًا إلى الصفر. في كل دور يقدّم الضيفان تخمينًا من تسع بلاطات في وقت واحد، ويُكشف التخمينان معًا. الأخضر يعني أن المكان صحيح، والأصفر أنها في مكان آخر، والأحمر أنه لم تبقَ منها نسخة في السرّ. من ينفرد بكشف سرّ خصمه يفوز. وإن تعادلا أُعيدت المباراة بأسرار جديدة.",
     },
     captions: {
       en: [

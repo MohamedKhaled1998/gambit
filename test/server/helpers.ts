@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import type { SeatGrant, ServerMessage } from "../../src/shared/types";
 
-export async function createGameOverHttp(name: string, kind?: string): Promise<SeatGrant> {
+export async function createGameOverHttp(name: string, kind?: string, roomLanguage?: string): Promise<SeatGrant> {
   const { default: worker } = await import("../../src/server/worker");
   const response = await worker.fetch(
-    new Request("https://example.com/api/games", { method: "POST", body: JSON.stringify({ name, kind }) }),
+    new Request("https://example.com/api/games", { method: "POST", body: JSON.stringify({ name, kind, roomLanguage }) }),
     env,
   );
   return (await response.json()) as SeatGrant;

@@ -54,6 +54,7 @@ export const THE_VIGIL: VigilDef = {
     durationSeconds: 50,
     script: {
       en: "Each guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free. Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot. The match ends early once a lead beats the Lots left, or after nine Lots — with more Candle breaking a tie.",
+      ar: "يملك كل ضيف شمعة مخفية تدوم ثلاث دقائق، يزايد بها على تسعة مزادات طلبًا لتسع حظوات. يبدأ كل مزاد بعدّ تنازلي من خمس ثوانٍ. اضغط زر الشمعة حين ينتهي لتدخل، أو ابتعد عنه لتمتنع مجانًا. لا تحترق شمعتك إلا وأنت ضاغط، وخصمك لا يرى ذلك. وترك الزر نهائي في هذا المزاد، وما احترق من الوقت لا يعود. تُقرَّب المزايدة إلى أدنى نصف ثانية. المزايدة الأعلى تفوز بالحظوة، وأي مزايدة تتفوق على الامتناع، وتعادل المزايدتين يُبطل المزاد. تنتهي المباراة مبكرًا إذا زاد الفارق على عدد المزادات المتبقية، أو بعد تسعة مزادات، وعند التعادل يحسم الأطول وقتًا متبقيًا في الشمعة.",
     },
     captions: {
       en: [

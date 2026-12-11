@@ -86,6 +86,7 @@ export const ar: Dictionary = {
     "gallery.aria": "الشرفة",
     "gallery.watching": "مشاهدة من الشرفة",
     "inPerson.speaker": "هاتفك يشغّل صوت الراوي والموسيقى للضيوف الحاضرين معك.",
+    "roomLanguage.label": "صوت الغرفة",
     "inPerson.switch": "أنا مع المضيف شخصيًا",
 
     "intro.matchOf": "المباراة {n} من السلسلة",
@@ -607,6 +608,7 @@ export const ar: Dictionary = {
     "the Host cancels the game in the Foyer": "يلغي المضيف اللعبة من البهو.",
     "the game is paused": "اللعبة متوقفة مؤقتًا.",
     "the game isn't paused": "اللعبة غير متوقفة.",
+    "no such language": "هذه اللغة غير متاحة.",
   },
 
   serverError: {

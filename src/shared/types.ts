@@ -498,6 +498,8 @@ export interface GameState {
   kind: GameKind;
   /** A Salon's Soirée length, set in the Foyer and kept by a Rematch. */
   soireeLength: SoireeLength;
+  /** The language the Host's phone speaks the explainers in; the Host's device language at creation, then the Host's choice. */
+  roomLanguage: Locale;
   /** The Host's series length, set in the Foyer and kept by a Rematch. */
   seriesLength: SeriesLength;
   /** The ids of the allowed matches, in library order; never empty, and kept by a Rematch. */
@@ -536,6 +538,8 @@ export type Action =
   | { type: "switchRole"; guest: GuestId; role: "play" | "watch" }
   | { type: "removeGuest"; guest: GuestId; target: GuestId }
   | { type: "start"; guest: GuestId }
+  /** The Host's room speaker language: the language the Host's phone speaks the explainers in. Any time before the game ends. */
+  | { type: "setRoomLanguage"; guest: GuestId; language: Locale }
   /** The Host's series length; Foyer only. */
   | { type: "setSeriesLength"; guest: GuestId; length: SeriesLength }
   /** The Host's Soirée length; Foyer only, in a Salon. */
@@ -645,7 +649,8 @@ export type Rejection =
   | "not enough guests remain"
   | "the Host cancels the game in the Foyer"
   | "the game is paused"
-  | "the game isn't paused";
+  | "the game isn't paused"
+  | "no such language";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -709,6 +714,8 @@ interface Seated {
   you: GuestId;
   /** Your own in-person switch; never anyone else's. */
   inPerson: boolean;
+  /** The language the Host's phone speaks the explainers in; everyone sees it. */
+  roomLanguage: Locale;
   host: GuestId;
   guests: PublicGuest[];
   /** The Gallery: the onlookers' masks and names. */
@@ -985,6 +992,7 @@ export type ClientAction =
   | { type: "removeGuest"; target: GuestId }
   | { type: "switchRole"; role: "play" | "watch" }
   | { type: "start" }
+  | { type: "setRoomLanguage"; language: Locale }
   | { type: "setSeriesLength"; length: SeriesLength }
   | { type: "setSoireeLength"; length: SoireeLength }
   | { type: "setAllowedMatches"; matches: string[] }
@@ -1016,7 +1024,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

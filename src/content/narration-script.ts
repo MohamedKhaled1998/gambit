@@ -8,6 +8,8 @@ import { NARRATOR, type NarratorLineDef } from "./narrator";
  */
 
 export type NarrationLocale = "en" | "ar";
+/** The voiceover languages the build speaks by default: every explainer in English and in Modern Standard Arabic. */
+export const NARRATION_LOCALES: readonly NarrationLocale[] = ["en", "ar"];
 
 export interface ScriptLine {
   /** The file's name, without extension (e.g. `en/cipher` or `line-hello-first`); also the path under `narration/`. */
@@ -52,7 +54,7 @@ export interface Manifest {
 export function narrationScript(
   library: readonly MatchDef[] = LIBRARY,
   narrator: Record<string, NarratorLineDef> = NARRATOR,
-  locales: readonly NarrationLocale[] = ["en"],
+  locales: readonly NarrationLocale[] = NARRATION_LOCALES,
 ): ScriptLine[] {
   const lines: ScriptLine[] = [];
   const seen = new Set<string>();

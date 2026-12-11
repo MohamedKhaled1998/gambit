@@ -10,7 +10,7 @@ import { I18nProvider, useI18n } from "./i18n";
 import type { UiKey } from "../i18n";
 
 function App() {
-  const { error: errorText, t } = useI18n();
+  const { error: errorText, t, locale } = useI18n();
   const [seat, setSeat] = useState(() => { claimRejoinLink(); return loadSeat(); });
   const [links, setLinks] = useState<Record<string, string>>({});
   const [view, setView] = useState<GuestView | null>(null);
@@ -77,7 +77,7 @@ function App() {
   async function create(kind: GameKind) {
     setNotice(null);
     setPendingJoin(null);
-    const res = await fetch("/api/games", { method: "POST", body: JSON.stringify({ name, kind }) });
+    const res = await fetch("/api/games", { method: "POST", body: JSON.stringify({ name, kind, roomLanguage: locale }) });
     const grant = (await res.json()) as SeatGrant | { error: string };
     if ("error" in grant) return setError(grant.error);
     saveSeat({ code: grant.code, token: grant.token });

@@ -86,6 +86,7 @@ export const en = {
     "gallery.aria": "The Gallery",
     "gallery.watching": "Watching from the Gallery",
     "inPerson.speaker": "Your phone plays the narration and the music for guests with you in person.",
+    "roomLanguage.label": "Room voice",
     "inPerson.switch": "I'm with the Host in person",
 
     "intro.matchOf": "Match {n} of the series",
@@ -593,6 +594,7 @@ export const en = {
     "the Host cancels the game in the Foyer": "The Host cancels the game in the Foyer.",
     "the game is paused": "The game is paused.",
     "the game isn't paused": "The game isn't paused.",
+    "no such language": "That language isn't available.",
   } as const satisfies Record<Rejection, string>,
 
   /** What the server says that isn't a rules rejection. */

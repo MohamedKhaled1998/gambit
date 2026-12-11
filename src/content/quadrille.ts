@@ -70,6 +70,7 @@ export const THE_QUADRILLE: QuadrilleDef = {
     durationSeconds: 54,
     script: {
       en: "Lead your Crown and three Escorts across a six-by-five board. Land your Crown on your rival's Throne or take theirs to win a Round. Secretly order your five Figures — Glide, Turn, Leap, Sweep, and Gallop — into a Routine. Only your next and used Figures are public. Every Figure jumps over pieces in between, stays on the board, and takes a rival piece it lands on. In Cycle one, the first guest dances five Figures and the second dances four before both re-order their Routines. At the six-Cycle cap, most pieces or a nearer Crown wins. First guest to win two Rounds wins the match.",
+      ar: "قُد تاجك وثلاثة مرافقين على لوح ستة في خمسة. أنزل تاجك على عرش خصمك، أو خذ تاجه لتفوز بالجولة. رتّب خطواتك الخمس سرًّا في فقرة واحدة: الانزلاق والدوران والوثبة والاكتساح والخبب. ولا يُعلن إلا خطوتك التالية والخطوات المستعملة. كل خطوة تثب فوق ما في طريقها، وتبقى داخل اللوح، وتأخذ قطعة الخصم إن هبطت عليها. في الدورة الأولى يؤدّي الضيف الأول خمس خطوات والثاني أربعًا، ثم يعيد كلاهما ترتيب فقرته. عند سقف ست دورات، يفوز الأكثر قطعًا أو صاحب التاج الأقرب. ومن يحرز جولتين أولًا يفز بالمباراة.",
     },
     captions: {
       en: [

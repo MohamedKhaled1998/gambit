@@ -1,4 +1,4 @@
-import type { GuestView } from "./types";
+import type { GuestView, Locale } from "./types";
 
 /**
  * Where sound plays: the rules for the Host's phone (the Speaker), an In-person guest's phone and a remote
@@ -47,6 +47,25 @@ export function narrationAudible(role: SoundRole, view: Pick<GuestView, "narrato
 /** Whether this phone speaks the explainer video's voiceover during the first-play intro: whenever the video intro is showing, except on an In-person guest's phone (and onlookers, who default to inPerson). */
 export function introAudible(role: SoundRole, view: GuestView): boolean {
   return view.phase === "match" && view.match.intro?.step === "video" && role !== "inPerson";
+}
+
+/** Which voiceover (if any) and which captions this phone plays for an explainer video. */
+export interface ExplainerAudio {
+  audible: boolean;
+  /** The voiceover track's language; meaningless while muted. */
+  voiceLocale: Locale;
+  captionLocale: Locale;
+}
+
+/**
+ * Routes an explainer's audio by role. The Host's phone speaks the room language aloud for the room, with captions in the
+ * Host's own device language; an in-person guest or onlooker is muted with captions in their device language; a remote
+ * guest hears and reads their own device language.
+ */
+export function explainerAudioRoute(role: SoundRole, roomLanguage: Locale, deviceLocale: Locale): ExplainerAudio {
+  if (role === "speaker") return { audible: true, voiceLocale: roomLanguage, captionLocale: deviceLocale };
+  if (role === "inPerson") return { audible: false, voiceLocale: deviceLocale, captionLocale: deviceLocale };
+  return { audible: true, voiceLocale: deviceLocale, captionLocale: deviceLocale };
 }
 
 /** The cues this guest's phone may play for the move from one view to the next, before routing by role. */
