@@ -26,6 +26,10 @@ export interface MatchType<Def extends MatchDef = MatchDef, State = unknown, Act
   presence(state: State, guest: GuestId, here: boolean, now: number): State;
   /** A guest left for good; a match with no Leaving rule of its own returns the state unchanged. */
   leave(state: State, guest: GuestId, now: number): State;
+  /** Freezes any live clocks when the Host pauses at `now`. */
+  pause(state: State, now: number): State;
+  /** Restores clocks after `pausedForMs` ms of pause when the Host resumes at `now`. */
+  resume(state: State, now: number, pausedForMs: number): State;
   /** The Ranking; null while the match is running. */
   result(state: State): Ranking | null;
 }

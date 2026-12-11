@@ -565,6 +565,12 @@ export interface SoireeScore {
   winners: GuestId[];
 }
 
+export interface PauseState {
+  by: GuestId;
+  at: number;
+  absent: GuestId[];
+}
+
 export interface GameState {
   /** Duel or Salon, fixed at creation. */
   kind: GameKind;
@@ -583,6 +589,8 @@ export interface GameState {
   onlookers: GuestRecord[];
   /** When the current phase ends; null in the Foyer and once the game is deleted. */
   deadline: number | null;
+  /** Non-null while the Host has paused an active match, think time, or break. */
+  paused?: PauseState | null;
   /** The guests not connected right now, as the server last reported; only a marker, never a rule. */
   absent: GuestId[];
   /** Guests who left the Soirée for good; they are always absent, and no longer count toward the minimum to continue. */
@@ -642,6 +650,10 @@ export type Action =
   /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
   | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
   | { type: "endGame"; guest: GuestId }
+  /** Pauses an active match, Prelude, think time, or break; Host only. */
+  | { type: "pause"; guest: GuestId }
+  /** Resumes a paused game; Host only. */
+  | { type: "resume"; guest: GuestId }
   /** Cancels the Foyer before the game starts; Host only. */
   | { type: "cancelGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
@@ -711,7 +723,9 @@ export type Rejection =
   | "no such hand"
   | "you have left"
   | "not enough guests remain"
-  | "the Host cancels the game in the Foyer";
+  | "the Host cancels the game in the Foyer"
+  | "the game is paused"
+  | "the game isn't paused";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -781,6 +795,8 @@ interface Seated {
   gallery: { id: GuestId; name: string; mask: Mask }[];
   /** The Narrator's line for this phase. */
   narrator: NarratorLine | null;
+  /** Non-null while paused by the Host. */
+  paused: { at: number } | null;
 }
 
 /** A clue for one tile of a guess: right place, in the secret elsewhere, or not (left) in it. Shown with a mark too: ✓ ↔ ✕. */
@@ -884,6 +900,8 @@ export interface VigilView {
   burning: boolean;
   /** You did not hold through the countdown, so you sit this Lot out. */
   satOut: boolean;
+  /** True during the 3-second resume countdown after a pause during a live Lot. */
+  resuming?: boolean;
   /** When the countdown ends and burning begins. */
   burnFrom: number;
   /** Past Lots' results: the winner, or null for No Favour. */
@@ -1080,6 +1098,8 @@ export type ClientAction =
   | { type: "fold" }
   | { type: "accuse"; accusation: MaskedHandAccusation | null }
   | { type: "endGame" }
+  | { type: "pause" }
+  | { type: "resume" }
   | { type: "cancelGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
@@ -1090,7 +1110,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "cancelGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

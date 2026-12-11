@@ -37,7 +37,15 @@ export interface VigilState {
   outcome: MatchResult | null;
   /** What decided the match, once it has ended. */
   why: VigilUnmasking["why"] | null;
+  /** True while paused by the Host. */
+  paused?: boolean;
+  /** True during the 3-second resume countdown before burning resumes. */
+  resuming?: boolean;
+  /** Candle time burned in the current Lot before a pause, per guest. */
+  burned?: Record<GuestId, number>;
 }
+
+export const VIGIL_RESUME_COUNTDOWN_MS = 3_000;
 
 export type VigilAction = { type: "press" } | { type: "release" };
 
@@ -73,15 +81,16 @@ export const vigil: VigilType = {
   },
 
   apply(state, action, guest, now) {
-    if (!state.guests.includes(guest)) return NO_SUCH_STEP;
+    if (!state.guests.includes(guest) || state.paused) return NO_SUCH_STEP;
     const next = advance(state, now);
+    const resuming = next.step === "burning" && next.resuming === true && next.entered[guest] === true;
     if (action.type === "press") {
-      if (next.step !== "countdown" || next.candle[guest]! <= 0) return NO_SUCH_STEP;
+      if ((next.step !== "countdown" && !resuming) || next.candle[guest]! <= 0) return NO_SUCH_STEP;
       next.holding[guest] = true;
       return { ok: true, state: next };
     }
     if (action.type === "release") {
-      if (next.step === "countdown") {
+      if (next.step === "countdown" || resuming) {
         if (!next.holding[guest]) return NO_SUCH_STEP;
         next.holding[guest] = false;
         return { ok: true, state: next };
@@ -94,22 +103,24 @@ export const vigil: VigilType = {
     return NO_SUCH_STEP;
   },
 
-  tick: (state, now) => (state.deadline !== null && now >= state.deadline ? advance(state, now) : state),
+  tick: (state, now) => (state.paused !== true && state.deadline !== null && now >= state.deadline ? advance(state, now) : state),
 
-  nextDeadline: (state) => state.deadline,
+  nextDeadline: (state) => (state.paused ? null : state.deadline),
 
   viewFor(state, guest): VigilView {
     // While a Lot is burning or paused, a guest sees only their own part of it: the rival's release, burn-out and the Lot's closing
     // must not show in a step, a deadline or a Favour. Their own Candle is the one thing that can end their burn.
     const hidden = state.step === "burning" || state.step === "pause";
     const mine = state.step === "burning" && state.entered[guest] === true;
+    const resuming = mine && state.resuming === true;
+    const burning = mine && !resuming && state.paused !== true;
     const seated = state.guests.includes(guest);
     const satOut = seated && hidden && !mine && !(guest in state.bids);
     const shown = state.lots.slice(0, state.shown);
     const favours: Record<GuestId, number> = Object.fromEntries(state.guests.map((g) => [g, shown.filter((l) => l.winner === g).length]));
     return {
       type: "vigil",
-      step: hidden ? (mine ? "burning" : "pause") : state.step,
+      step: hidden ? (resuming ? "countdown" : mine ? "burning" : "pause") : state.step,
       lot: state.lot,
       lots: state.def.lots,
       favours,
@@ -117,11 +128,12 @@ export const vigil: VigilType = {
       candleMaxMs: ms(state.def.candleSeconds),
       resolutionMs: ms(state.def.resolutionSeconds),
       holding: state.holding[guest] === true,
-      burning: mine,
+      burning,
       satOut,
+      ...(resuming ? { resuming: true } : {}),
       burnFrom: state.burnFrom,
       results: shown.map((l) => ({ lot: l.lot, winner: l.winner })),
-      deadline: mine ? state.burnFrom + state.candle[guest]! : hidden ? null : state.deadline,
+      deadline: resuming ? state.burnFrom : burning ? state.burnFrom + state.candle[guest]! : hidden ? null : state.deadline,
     };
   },
 
@@ -137,10 +149,10 @@ export const vigil: VigilType = {
     };
   },
   presence(state, guest, here, now) {
-    if (here || !state.guests.includes(guest)) return state;
+    if (here || !state.guests.includes(guest) || state.paused) return state;
     const next = advance(state, now);
     // Away while holding in the countdown: not holding when it ends, so they sit the Lot out.
-    if (next.step === "countdown") next.holding[guest] = false;
+    if (next.step === "countdown" || (next.step === "burning" && next.resuming)) next.holding[guest] = false;
     // Away while burning: they let go at the moment the server saw the close.
     else if (next.step === "burning" && next.entered[guest]) {
       letGo(next, guest, now);
@@ -149,6 +161,51 @@ export const vigil: VigilType = {
     return next;
   },
   leave: (state) => state,
+  pause(state, now) {
+    const next = advance(state, now);
+    if (next.step === "done") return next;
+    next.paused = true;
+    if (next.step === "countdown") {
+      next.holding = {};
+      return next;
+    }
+    if (next.step === "burning") {
+      if (!next.resuming) {
+        next.burned ??= {};
+        for (const g of next.guests) {
+          if (!next.entered[g]) continue;
+          const held = Math.min(Math.max(0, now - next.burnFrom), next.candle[g]!);
+          next.candle[g] = next.candle[g]! - held;
+          next.burned[g] = (next.burned[g] ?? 0) + held;
+          next.holding[g] = false;
+        }
+      } else {
+        next.holding = {};
+      }
+      next.deadline = null;
+    }
+    return next;
+  },
+  resume(state, now, pausedForMs) {
+    const next = structuredClone(state);
+    next.paused = false;
+    if (next.step === "done") return next;
+    if (next.step === "burning") {
+      next.resuming = true;
+      next.holding = {};
+      next.burnFrom = now + VIGIL_RESUME_COUNTDOWN_MS;
+      next.deadline = next.burnFrom;
+      return next;
+    }
+    if (next.step === "countdown") {
+      next.holding = {};
+      next.burnFrom += pausedForMs;
+      if (next.deadline !== null) next.deadline += pausedForMs;
+      return next;
+    }
+    if (next.deadline !== null) next.deadline += pausedForMs;
+    return next;
+  },
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };
 
@@ -166,6 +223,9 @@ function openLot(state: VigilState, at: number): void {
   state.holding = {};
   state.entered = {};
   state.bids = {};
+  state.burned = {};
+  state.resuming = false;
+  state.paused = false;
   state.burnFrom = at + ms(state.def.countdownSeconds);
   state.deadline = state.burnFrom;
 }
@@ -175,10 +235,21 @@ function step(state: VigilState, at: number): void {
   if (state.step === "countdown") {
     for (const g of state.guests) state.entered[g] = state.holding[g] === true && state.candle[g]! > 0;
     state.step = "burning";
+    state.resuming = false;
+    state.burned = {};
     settle(state, at);
   } else if (state.step === "burning") {
-    for (const g of state.guests) if (state.entered[g] && state.burnFrom + state.candle[g]! <= at) letGo(state, g, at);
-    settle(state, at);
+    if (state.resuming) {
+      state.resuming = false;
+      for (const g of state.guests) {
+        if (!state.entered[g]) continue;
+        if (state.holding[g] !== true || state.candle[g]! <= 0) letGo(state, g, at);
+      }
+      settle(state, at);
+    } else {
+      for (const g of state.guests) if (state.entered[g] && state.burnFrom + state.candle[g]! <= at) letGo(state, g, at);
+      settle(state, at);
+    }
   } else if (state.step === "pause") {
     state.step = "result";
     state.shown += 1;
@@ -190,10 +261,11 @@ function step(state: VigilState, at: number): void {
 
 /** A holder lets go at `at` (or burns out): the Candle loses the exact time held, and the bid is that time rounded down. */
 function letGo(state: VigilState, guest: GuestId, at: number): void {
-  const held = Math.min(at - state.burnFrom, state.candle[guest]!);
+  const held = state.resuming ? 0 : Math.min(Math.max(0, at - state.burnFrom), state.candle[guest]!);
   state.candle[guest] = state.candle[guest]! - held;
+  const total = (state.burned?.[guest] ?? 0) + held;
   const resolution = ms(state.def.resolutionSeconds);
-  state.bids[guest] = Math.floor(held / resolution) * resolution;
+  state.bids[guest] = Math.floor(total / resolution) * resolution;
   state.entered[guest] = false;
   state.holding[guest] = false;
 }

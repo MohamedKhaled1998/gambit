@@ -120,6 +120,8 @@ export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
 
   presence: (state) => state,
   leave: (state) => state,
+  pause: (state) => state,
+  resume: (state, _now, pausedForMs) => (state.step === "done" || state.deadline === null ? state : { ...state, deadline: state.deadline + pausedForMs }),
 
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
-import { runInDurableObject } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { CLOSE_NO_SEAT, CLOSE_REMOVED, type GuestView, type ServerMessage } from "../../src/shared/types";
 import { Client, createGameOverHttp, endedGame, startedGame, watchGame } from "./helpers";
 
@@ -124,5 +124,57 @@ describe("cancelling or leaving the Foyer over WebSockets", () => {
     const di = await (await Client.connect(grant.code)).join(grant.code, "Di");
     await host.until(() => host.lastView()?.guests.length === 2);
     expect(di.client.lastView()!.guests.map((g) => g.name)).toEqual(["Ana", "Di"]);
+  });
+});
+
+describe("pausing and resuming over WebSockets", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("cancels the Durable Object alarm when the Host pauses, blocks play, and reschedules accurately on resume", async () => {
+    const { code, guests } = await startedGame();
+    const [host, bo] = guests;
+    const cy = await watchGame(code, "Cy");
+    await cy.client.until(() => cy.client.lastView()?.phase === "match");
+    const stub = env.Game.get(env.Game.idFromName(code));
+    const alarm = () => runInDurableObject(stub, async (_i, state) => state.storage.getAlarm());
+
+    const beforeDeadline = (host.client.lastView() as Extract<GuestView, { phase: "match" }>).match.intro!.deadline;
+    expect(await alarm()).toBe(beforeDeadline);
+
+    // Non-Host cannot pause.
+    bo.client.send({ type: "action", id: "p-no", action: { type: "pause" } });
+    await bo.client.until(() => bo.client.errors().includes("only the Host can do that"));
+
+    // Host pauses: everyone sees paused, and the alarm is deleted.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const pausedAt = Date.now() + 2_000;
+    vi.setSystemTime(pausedAt);
+    host.client.send({ type: "action", id: "p1", action: { type: "pause" } });
+    await Promise.all([host.client, bo.client, cy.client].map((c) => c.until(() => c.lastView()?.paused !== null)));
+    for (const c of [host.client, bo.client, cy.client]) {
+      expect(c.lastView()!.paused).toEqual({ at: pausedAt });
+    }
+    expect(await alarm()).toBeNull();
+
+    // Gameplay actions are rejected while paused.
+    bo.client.send({ type: "action", id: "skip-paused", action: { type: "skipPrelude" } });
+    await bo.client.until(() => bo.client.errors().includes("the game is paused"));
+
+    // Host resumes 30 seconds later: alarm is rescheduled to now + remainingMs and advances on alarm.
+    const remainingMs = beforeDeadline - pausedAt;
+    const resumedAt = pausedAt + 30_000;
+    vi.setSystemTime(resumedAt);
+    host.client.send({ type: "action", id: "r1", action: { type: "resume" } });
+    await Promise.all([host.client, bo.client, cy.client].map((c) => c.until(() => c.lastView()?.paused === null)));
+
+    const resumedView = host.client.lastView() as Extract<GuestView, { phase: "match" }>;
+    const expectedDeadline = resumedAt + remainingMs;
+    expect(resumedView.match.intro!.deadline).toBe(expectedDeadline);
+    expect(await alarm()).toBe(expectedDeadline);
+
+    vi.setSystemTime(expectedDeadline);
+    await runDurableObjectAlarm(stub);
+    await host.client.until(() => (host.client.lastView() as Extract<GuestView, { phase: "match" }>).match.intro?.step === "think");
+    expect((bo.client.lastView() as Extract<GuestView, { phase: "match" }>).match.intro?.step).toBe("think");
   });
 });

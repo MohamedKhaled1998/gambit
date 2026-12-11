@@ -237,11 +237,19 @@ button.small { min-height: 0; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #root { height: 100%; }
 .shell { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; padding: var(--safe-top) var(--safe-right) 0 var(--safe-left); max-width: 60rem; margin: 0 auto; }
-.shell-header { flex: none; display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid #c9a24a55; position: relative; z-index: 3; }
-.shell-header .menu-button { margin: 0; padding: 0; font-size: 1.3rem; width: var(--tap); }
+.shell-header { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid #c9a24a55; position: relative; z-index: 3; }
+.shell-header .menu-button { justify-self: start; margin: 0; padding: 0; font-size: 1.3rem; width: var(--tap); }
 .shell-phase { text-align: center; line-height: 1.1; }
-.shell-clock { font: 600 var(--text-xl) "Bodoni Moda", serif; color: #fff; text-shadow: 0 0 14px #c9a24a99; } .shell-clock.low { color: #ff8a7d; text-shadow: 0 0 14px #e46a5e99; }
+.shell-clock { font: 600 var(--text-xl) "Bodoni Moda", serif; color: #fff; text-shadow: 0 0 14px #c9a24a99; } .shell-clock.low { color: #ff8a7d; text-shadow: 0 0 14px #e46a5e99; } .shell-clock.is-paused { color: var(--leaf); text-shadow: none; opacity: .85; }
+.shell-right { justify-self: end; display: flex; align-items: center; gap: var(--space-2); }
 .shell-score { font: 500 var(--text-lg) "Bodoni Moda", serif; text-align: right; white-space: nowrap; }
+.pause-button { margin: 0; display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+.shell-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pause-overlay { position: absolute; inset: 0; z-index: 20; background: radial-gradient(circle at 50% 35%, #231e2c 0%, var(--ink) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-5); text-align: center; }
+.pause-overlay h2 { font-size: var(--text-xl); margin: 0; }
+.pause-badge { width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 1px solid var(--leaf); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: var(--leaf); background: #c9a24a18; }
+.pause-note { max-width: 22rem; margin: 0; }
+.pause-resume { max-width: 16rem; margin-top: var(--space-2); }
 .shell-stage { flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: var(--space-2) var(--space-4) 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; }
 .shell-phase-body { width: 100%; max-width: 40rem; margin: 0 auto; animation: blurin .25s var(--ease); }
 .shell-phase-body > .boards { max-width: 46rem; }

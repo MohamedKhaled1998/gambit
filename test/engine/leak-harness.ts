@@ -51,7 +51,7 @@ export const CASES: LeakCase[] = [
 /** Foyers of 2 to 8 guests and an onlooker, started or not, ended early or not. */
 export function arbState(): fc.Arbitrary<GameState> {
   return fc
-    .record({ seed: fc.integer(), n: fc.integer({ min: 2, max: 8 }), stage: fc.constantFrom("foyer", "started", "guessing", "ended", "cancelled") })
+    .record({ seed: fc.integer(), n: fc.integer({ min: 2, max: 8 }), stage: fc.constantFrom("foyer", "started", "guessing", "paused", "ended", "cancelled") })
     .map(({ seed, n, stage }) => {
       let s = newGame(seed);
       for (let i = 0; i < n; i++) {
@@ -65,10 +65,14 @@ export function arbState(): fc.Arbitrary<GameState> {
         const r = apply(s, { type: "start", guest: "g0" }, 0);
         if (r.ok) s = r.state;
       }
-      if (stage === "guessing") {
+      if (stage === "guessing" || stage === "paused") {
         for (const [step, id, tiles] of [["start", "g0"], ["skipPrelude", "g0"], ["skipPrelude", "g1"], ["ready", "g0"], ["ready", "g1"], ["submitSecret", "g0", [..."18+63=9^2"]], ["submitSecret", "g1", [..."2×3^2=9×2"]], ["submitGuess", "g0", [..."123456789"]]] as const) {
           const r = apply(s, { type: step, guest: id, ...(tiles ? { tiles: [...tiles] } : {}) } as never, 0);
           if (r.ok) s = r.state;
+        }
+        if (stage === "paused") {
+          const p = apply(s, { type: "pause", guest: "g0" }, 10);
+          if (p.ok) s = p.state;
         }
       }
       if (stage === "ended") {

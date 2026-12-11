@@ -220,6 +220,24 @@ export const maskedHand: MaskedHandType = {
     next.left = [...next.left, guest];
     return next;
   },
+  pause: (state, now) => advance(state, now),
+  resume(state, _now, pausedForMs) {
+    if (state.step === "ended" || pausedForMs <= 0) return state;
+    const next = structuredClone(state);
+    if (next.stepEndsAt !== null) next.stepEndsAt += pausedForMs;
+    if (next.betting?.turn) {
+      next.betting.turn = {
+        ...next.betting.turn,
+        endsAt: next.betting.turn.endsAt + pausedForMs,
+        absentSince: next.betting.turn.absentSince === null ? null : next.betting.turn.absentSince + pausedForMs,
+      };
+    }
+    if (next.accusation) {
+      next.accusation.step = { ...next.accusation.step, endsAt: next.accusation.step.endsAt + pausedForMs };
+      if (next.accusation.showdownEndsAt !== null) next.accusation.showdownEndsAt += pausedForMs;
+    }
+    return next;
+  },
   result: (state): Ranking | null => state.ranking ?? duelRanking(state.guests, state.outcome),
 };
 

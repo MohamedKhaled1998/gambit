@@ -531,13 +531,13 @@ function EndGameButton({ act, salon, onDone }: { act: Act; salon: boolean; onDon
   );
 }
 
-/** The one menu sheet: the Rules card, the in-person switch, the guests, End game (Host) and Leave. */
+/** The one menu sheet: the Rules card, Host pause/resume, the in-person switch, the guests, End game (Host) and Leave. */
 function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
   const [rules, setRules] = useState(false);
   const rulesCard = view.phase === "match" ? view.match : null;
   const inSeries = view.phase !== "ended";
   const hasLeft = Boolean(view.series?.standings?.some((s) => s.guest === view.you && s.left));
-  const isHost = view.you === view.host;
+  const isHost = view.you === view.host && !isOnlooker(view);
   return (
     <Sheet label="Menu" onClose={onClose}>
       {rulesCard && (
@@ -545,6 +545,11 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
           <button className="secondary" aria-expanded={rules} onClick={() => setRules(!rules)}>{rules ? "Hide the rules" : "Rules"}</button>
           {rules && <RulesCard card={rulesCard.rulesCard} matchId={rulesCard.matchId} />}
         </>
+      )}
+      {inSeries && isHost && (
+        <button className="secondary" onClick={() => { act({ type: view.paused ? "resume" : "pause" }); onClose(); }}>
+          {view.paused ? "▶ Resume game" : "⏸ Pause game"}
+        </button>
       )}
       <InPersonSwitch view={view} act={act} />
       <Party view={view} code={code} links={links} act={act} />
@@ -801,27 +806,73 @@ function phaseKeyOf(view: InGame): string {
   return view.match.intro ? `intro-${view.match.intro.step}-${matchNoOf(view)}` : `play-${matchNoOf(view)}`;
 }
 
+/** Opaque overlay covering the play area while the Host has paused the game, hiding all boards, hands, clues, and cards. */
+function PauseOverlay({ view, act }: { view: InGame; act: Act }) {
+  const isHost = view.you === view.host && !isOnlooker(view);
+  const vigilBurning = view.phase === "match" && view.match.view?.type === "vigil" && view.match.view.step === "burning";
+  return (
+    <div className="pause-overlay fade-in" role="dialog" aria-modal="true" aria-label="Paused by Host">
+      <div className="pause-badge" aria-hidden="true">⏸</div>
+      <p className="kicker">Play paused</p>
+      <h2>Paused by Host</h2>
+      <p className="muted small pause-note">
+        {vigilBurning
+          ? "Your Candle is safe. Resuming starts a 3-second countdown before Candles burn."
+          : "The clock is frozen and play is hidden until the Host resumes."}
+      </p>
+      {isHost ? (
+        <button className="primary pause-resume" onClick={() => act({ type: "resume" })}>▶ Resume</button>
+      ) : (
+        <p className="ready">Waiting for the <b>Host</b> to resume.</p>
+      )}
+    </div>
+  );
+}
+
 /** The screens once the Host has started: the match, then the end screen, all in one shell. */
 export function Game({ view, offset, act, error, code, links }: { view: InGame; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
   const now = useServerNow(offset);
-  const notice = useSound(view, now);
+  const displayNow = view.paused ? view.paused.at : now;
+  const notice = useSound(view, displayNow);
   const [menu, setMenu] = useState(false);
   const head = headerFor(view);
+  const isHost = view.you === view.host && !isOnlooker(view);
+  const canPause = isHost && (view.phase === "match" || view.phase === "break") && !view.paused;
+  const pauseBtn = canPause ? (
+    <button className="secondary small pause-button" aria-label="Pause game" onClick={() => act({ type: "pause" })}>
+      <span aria-hidden="true">⏸</span> Pause
+    </button>
+  ) : undefined;
   return (
     <>
-      <Shell phaseKey={phaseKeyOf(view)} watching={isOnlooker(view)}
-        header={<ShellHeader phase={head.phase} deadline={head.deadline} now={now} score={view.series ? seriesScore(view) : null} lowMs={head.lowMs} onMenu={() => setMenu(true)} />}>
+      <Shell
+        phaseKey={phaseKeyOf(view)}
+        watching={isOnlooker(view)}
+        overlay={view.paused ? <PauseOverlay view={view} act={act} /> : undefined}
+        header={
+          <ShellHeader
+            phase={head.phase}
+            deadline={head.deadline}
+            now={displayNow}
+            score={view.series ? seriesScore(view) : null}
+            lowMs={head.lowMs}
+            paused={Boolean(view.paused)}
+            onMenu={() => setMenu(true)}
+            action={pauseBtn}
+          />
+        }
+      >
         {isOnlooker(view) && <WatchBand />}
-        <Caption narrator={view.narrator} now={now} />
+        <Caption narrator={view.narrator} now={displayNow} />
         {notice && <p className="notice" role="status">{notice}</p>}
         {view.phase === "match" ? (
           view.match.intro
-            ? <IntroPhase intro={view.match.intro} now={now} act={act} name={view.match.name} matchNo={matchNoOf(view)} watching={isOnlooker(view)} salon={view.kind === "salon"} />
-            : <MatchScreen view={view} now={now} act={act} />
+            ? <IntroPhase intro={view.match.intro} now={displayNow} act={act} name={view.match.name} matchNo={matchNoOf(view)} watching={isOnlooker(view)} salon={view.kind === "salon"} />
+            : <MatchScreen view={view} now={displayNow} act={act} />
         ) : view.phase === "break" ? (
-          <BreakScreen view={view} now={now} act={act} />
+          <BreakScreen view={view} now={displayNow} act={act} />
         ) : (
-          <EndScreen view={view} now={now} act={act} />
+          <EndScreen view={view} now={displayNow} act={act} />
         )}
         {error && <p className="error">{error}</p>}
       </Shell>

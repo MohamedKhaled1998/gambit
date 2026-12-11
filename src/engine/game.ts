@@ -53,13 +53,13 @@ import { preludeWeaveView } from "./weave/prelude";
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
 export function newGame(seed: number, kind: GameKind = "duel"): GameState {
-  return { kind, soireeLength: "three", seriesLength: "best-of-three", allowed: libraryOf(kind).map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, absent: [], match: null, series: null, told: [], narration: null };
+  return { kind, soireeLength: "three", seriesLength: "best-of-three", allowed: libraryOf(kind).map((m) => m.id), phase: "foyer", seed: seed >>> 0, host: null, guests: [], onlookers: [], deadline: null, paused: null, absent: [], match: null, series: null, told: [], narration: null };
 }
 
 /** A stored state with the fields later versions added filled in, so a game saved before them still plays. */
 export function normalizeState(state: GameState): GameState {
   const kind = state.kind ?? "duel";
-  const normal = { ...state, kind, soireeLength: state.soireeLength ?? "three", seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? libraryOf(kind).map((m) => m.id), onlookers: state.onlookers ?? [] };
+  const normal = { ...state, kind, soireeLength: state.soireeLength ?? "three", seriesLength: state.seriesLength ?? "best-of-three", allowed: state.allowed ?? libraryOf(kind).map((m) => m.id), onlookers: state.onlookers ?? [], paused: state.paused ?? null };
   // A Salon series saved before the Soirée score existed gets an empty one.
   if (kind === "salon" && normal.series && !normal.series.soiree) normal.series = { ...normal.series, soiree: emptySoiree(normal.guests.map((g) => g.id)) };
   return normal;
@@ -96,6 +96,8 @@ const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyRes
 
 /** The actions an onlooker may take; everything else touches play, and is rejected. */
 const ONLOOKER_ACTIONS: readonly Action["type"][] = ["join", "switchRole", "setInPerson", "presence", "tick"];
+/** Actions still allowed while the Host has paused the game. */
+const ALLOWED_WHILE_PAUSED: readonly Action["type"][] = ["resume", "endGame", "leave", "presence", "rejoinLink", "setInPerson", "join"];
 
 export function apply(state: GameState, action: Action, now: number): ApplyResult {
   if ("guest" in action && !ONLOOKER_ACTIONS.includes(action.type) && state.onlookers.some((o) => o.id === action.guest)) return reject("onlookers can't act on play");
@@ -103,11 +105,53 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
   const open = action.type === "tick" || action.type === "presence" || (!state.cancelled && (action.type === "rejoinLink" || action.type === "rematch" || action.type === "pickOneMore" || action.type === "acceptOneMore"));
   if (!open && state.phase === "ended") return reject("the game has ended");
   if ("guest" in action && action.type !== "rejoinLink" && (state.left ?? []).includes(action.guest)) return reject("you have left");
+  if (state.paused && !ALLOWED_WHILE_PAUSED.includes(action.type)) return reject("the game is paused");
   switch (action.type) {
-    case "presence":
-      return { ok: true, state: endBelowMinimum(endBreakIfReady(endIntroIfReady(matchPresence(state, { ...state, absent: state.guests.map((g) => g.id).filter((id) => !action.present.includes(id) || (state.left ?? []).includes(id)) }, now), now), now), now) };
+    case "presence": {
+      const absent = state.guests.map((g) => g.id).filter((id) => !action.present.includes(id) || (state.left ?? []).includes(id));
+      if (state.paused) return { ok: true, state: { ...state, absent } };
+      return { ok: true, state: endBelowMinimum(endBreakIfReady(endIntroIfReady(matchPresence(state, { ...state, absent }, now), now), now), now) };
+    }
     case "tick":
       return { ok: true, state: tick(state, now) };
+    case "pause": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase === "foyer") return reject("the game hasn't started");
+      if (action.guest !== state.host) return reject("only the Host can do that");
+      let next = structuredClone(tick(state, now));
+      if (next.phase !== "match" && next.phase !== "break") return reject("the game has ended");
+      if (next.phase === "match" && next.match && !next.match.intro) {
+        const run = matchOf(next.match);
+        next = settle(next, run.type.pause(run.state, now), now);
+        if (next.phase !== "match" && next.phase !== "break") return { ok: true, state: next };
+      }
+      next.paused = { by: action.guest, at: now, absent: [...next.absent] };
+      return { ok: true, state: next };
+    }
+    case "resume": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase === "foyer") return reject("the game hasn't started");
+      if (action.guest !== state.host) return reject("only the Host can do that");
+      if (!state.paused) return reject("the game isn't paused");
+      const elapsed = Math.max(0, now - state.paused.at);
+      const absentAtPause = state.paused.absent;
+      let next = structuredClone(state);
+      next.paused = null;
+      if (next.deadline !== null) next.deadline += elapsed;
+      if (next.narration !== null) next.narration.startedAt += elapsed;
+      if (next.match?.intro) {
+        next.match.intro.startedAt += elapsed;
+        if (next.match.intro.replayAt !== null) next.match.intro.replayAt += elapsed;
+      }
+      if (next.phase === "match" && next.match && !next.match.intro) {
+        const run = matchOf(next.match);
+        const resumed = run.type.resume(run.state, now, elapsed);
+        next.match.state = resumed;
+        next.deadline = run.type.nextDeadline(resumed);
+        next = matchPresence({ ...next, absent: absentAtPause }, next, now);
+      }
+      return { ok: true, state: endBelowMinimum(endBreakIfReady(endIntroIfReady(next, now), now), now) };
+    }
     case "endGame": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase === "foyer") return reject("the game hasn't started");
@@ -289,7 +333,7 @@ function breakReady(state: GameState, guest: GuestId, now: number): ApplyResult 
 
 /** The break ends once every guest who is here has tapped Ready; an absent guest never holds it up, but nobody being here doesn't end it. */
 function endBreakIfReady(state: GameState, now: number): GameState {
-  if (state.phase !== "break" || !state.series?.next) return state;
+  if (state.paused || state.phase !== "break" || !state.series?.next) return state;
   const ready = state.series.breakReady;
   const present = state.guests.filter((g) => !state.absent.includes(g.id));
   if (present.length === 0 || !present.every((g) => ready.includes(g.id))) return state;
@@ -423,7 +467,7 @@ const presentGuests = (state: GameState): GuestId[] => state.guests.map((g) => g
 /** The Prelude or think time ends once every guest who is here has acted; an absent guest never holds it up, and nobody being here doesn't end it. */
 function endIntroIfReady(state: GameState, now: number): GameState {
   const intro = state.match?.intro;
-  if (state.phase !== "match" || !intro) return state;
+  if (state.paused || state.phase !== "match" || !intro) return state;
   const present = presentGuests(state);
   if (present.length === 0 || !present.every((g) => intro.acted.includes(g))) return state;
   return advanceIntro(structuredClone(state), now);
@@ -464,14 +508,15 @@ function canContinue(state: GameState): boolean {
 
 /** A guest leaves a Soirée: last in the match in play and every later one, and out of every step from now on. */
 function leaveSoiree(state: GameState, guest: GuestId, now: number): ApplyResult {
+  const at = state.paused ? state.paused.at : now;
   const before = { ...state, left: [...(state.left ?? [])] };
   const left = [...before.left, guest];
   const absent = state.absent.includes(guest) ? state.absent : [...state.absent, guest];
   let next: GameState = { ...state, left, absent };
-  next = matchPresence(before, next, now);
+  next = matchPresence(before, next, at);
   if (next.phase === "match" && next.match && !next.match.intro) {
     const run = matchOf(next.match);
-    next = settle(next, run.type.leave(run.state, guest, now), now);
+    next = settle(next, run.type.leave(run.state, guest, at), at);
   }
   return { ok: true, state: endBreakIfReady(endBelowMinimum(endIntroIfReady(next, now), now), now) };
 }
@@ -592,11 +637,12 @@ function end(state: GameState, now: number, keepMatch = false, outcome: { winner
       done.series.forfeitedBy = outcome.forfeitedBy ?? null;
     }
   }
-  return { ...done, phase: "ended", match: keepMatch ? state.match : null, narration: null, deadline: now + DELETE_AFTER_MS };
+  return { ...done, paused: null, phase: "ended", match: keepMatch ? state.match : null, narration: null, deadline: now + DELETE_AFTER_MS };
 }
 
 /** The clock: the end screen's deadline passes and the game is due for deletion. */
 function tick(state: GameState, now: number): GameState {
+  if (state.paused) return state;
   if (state.phase === "match" && state.match?.intro) {
     return state.deadline !== null && now >= state.deadline ? advanceIntro(structuredClone(state), now) : state;
   }
@@ -631,7 +677,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     rematchOf: remaining(state),
   };
   const gallery = state.onlookers.map(({ id, name, mask }) => ({ id, name, mask: { ...mask } }));
-  const seated = { kind: state.kind, seats: seatsOf(state.kind), series, gallery, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest) };
+  const seated = { kind: state.kind, seats: seatsOf(state.kind), series, gallery, you: guest, inPerson: me.inPerson === true, host: state.host, guests, narrator: narratorView(state, guest), paused: state.paused ? { at: state.paused.at } : null };
   switch (state.phase) {
     case "match": {
       if (!state.match) return null;
@@ -727,7 +773,7 @@ function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
   };
 }
 
-/** When the next `tick` is due, or null when nothing is waiting on the clock. */
+/** When the next `tick` is due, or null when nothing is waiting on the clock or the game is paused. */
 export function nextDeadline(state: GameState): number | null {
-  return state.deadline;
+  return state.paused ? null : state.deadline;
 }

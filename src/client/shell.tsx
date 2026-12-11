@@ -11,17 +11,29 @@ export function clockText(deadline: number, now: number): string {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 }
 
-/** The fixed header: the menu button, the phase with the running clock, and the series score. It stays put while the phases change under it. */
-export function ShellHeader({ phase, deadline, now, score, lowMs = 30_000, onMenu }: { phase: string; deadline: number | null; now: number; score: string | null; lowMs?: number | undefined; onMenu?: (() => void) | undefined }) {
+/** The fixed header: the menu button, the phase with the running clock, the series score, and an optional right-side action. It stays put while the phases change under it. */
+export function ShellHeader({ phase, deadline, now, score, lowMs = 30_000, paused = false, onMenu, action }: {
+  phase: string;
+  deadline: number | null;
+  now: number;
+  score: string | null;
+  lowMs?: number | undefined;
+  paused?: boolean | undefined;
+  onMenu?: (() => void) | undefined;
+  action?: ReactNode;
+}) {
   const low = deadline !== null && lowMs > 0 && deadline - now < lowMs;
   return (
     <header className="shell-header">
       {onMenu ? <button className="quiet menu-button" aria-label="Menu" aria-haspopup="dialog" onClick={onMenu}>☰</button> : <span />}
       <div className="shell-phase">
         <div className="weave-phase">{phase}</div>
-        {deadline !== null && <div className={`shell-clock${low ? " low" : ""}`} role="timer">{clockText(deadline, now)}</div>}
+        {deadline !== null && <div className={`shell-clock${low ? " low" : ""}${paused ? " is-paused" : ""}`} role="timer">{clockText(deadline, now)}</div>}
       </div>
-      <div className="shell-score" aria-label={score ? `Series score ${score}` : undefined}>{score}</div>
+      <div className="shell-right">
+        {score && <div className="shell-score" aria-label={`Series score ${score}`}>{score}</div>}
+        {action}
+      </div>
     </header>
   );
 }
@@ -31,14 +43,20 @@ export function ShellHeader({ phase, deadline, now, score, lowMs = 30_000, onMen
  * between phases (`phaseKey` changes), and the dock for the screen's one primary button.
  * An onlooker's shell has no dock: they act on nothing, so no screen's button reaches them.
  */
-export function Shell({ header, phaseKey, watching = false, children }: { header: ReactNode; phaseKey: string; watching?: boolean; children: ReactNode }) {
+export function Shell({ header, phaseKey, watching = false, overlay, children }: { header: ReactNode; phaseKey: string; watching?: boolean; overlay?: ReactNode; children: ReactNode }) {
   const [dock, setDock] = useState<HTMLElement | null>(null);
+  const obscured = Boolean(overlay);
   return (
     <DockTarget.Provider value={watching ? null : dock}>
       <div className="shell">
         {header}
-        <main className="shell-stage"><div className="shell-phase-body" key={phaseKey}>{children}</div></main>
-        {!watching && <div className="shell-dock" ref={setDock} />}
+        <div className="shell-body">
+          <main className="shell-stage" aria-hidden={obscured || undefined} inert={obscured || undefined}>
+            <div className="shell-phase-body" key={phaseKey}>{children}</div>
+          </main>
+          {!watching && <div className="shell-dock" ref={setDock} aria-hidden={obscured || undefined} inert={obscured || undefined} />}
+          {overlay}
+        </div>
       </div>
     </DockTarget.Provider>
   );

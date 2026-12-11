@@ -305,22 +305,22 @@ export function useSound(view: GuestView, now: number): string | null {
 
   useMusic(view);
 
-  // A new phase cuts off the last phase's speech before its own line starts.
-  useEffect(() => { stopSpeaking(); }, [view.phase]);
+  // A new phase or pausing cuts off the current speech before its next line starts.
+  useEffect(() => { stopSpeaking(); }, [view.phase, Boolean(view.paused)]);
 
   // The Narrator's line for the phase, once, at its start.
   useEffect(() => {
-    if (!view.narrator || !key || !running || spoken.current.has(key)) return;
+    if (!view.narrator || !key || !running || view.paused || spoken.current.has(key)) return;
     spoken.current.add(key);
     if (!narrationAudible(role, view) || now - view.narrator.startedAt > LATE_MS) return;
     void speak(`line-${view.narrator.id}-${view.narrator.first ? "first" : "short"}`, view.narrator.startedAt - now);
-  }, [key, running]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, running, Boolean(view.paused)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The Prelude's beats, each spoken at its place on the game's clock, so both phones stay in step; an in-person guest's phone only shows captions.
   const prelude = view.phase === "match" ? view.match.intro?.prelude ?? null : null;
   const preludeKey = prelude ? `prelude:${prelude.startedAt}` : null;
   useEffect(() => {
-    if (!prelude || !preludeKey || !running || spoken.current.has(preludeKey)) return;
+    if (!prelude || !preludeKey || !running || view.paused || spoken.current.has(preludeKey)) return;
     spoken.current.add(preludeKey);
     if (!preludeAudible(role, view) || view.phase !== "match") return;
     let at = prelude.startedAt;
@@ -328,9 +328,9 @@ export function useSound(view: GuestView, now: number): string | null {
       if (now - at <= LATE_MS) void speak(`prelude-${view.phase === "match" ? view.match.matchId : ""}-${i + 1}`, at - now);
       at += b.seconds * 1000;
     });
-  }, [preludeKey, running]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [preludeKey, running, Boolean(view.paused)]); // eslint-disable-line react-hooks/exhaustive-deps
   // The music drops under the Narrator: for the whole of a Prelude, and while a phase's line is being spoken.
-  const talking = !!prelude || (!!view.narrator && now >= view.narrator.startedAt && now < view.narrator.startedAt + view.narrator.seconds * 1000);
+  const talking = !view.paused && (!!prelude || (!!view.narrator && now >= view.narrator.startedAt && now < view.narrator.startedAt + view.narrator.seconds * 1000));
   useEffect(() => { duckMusic(talking); }, [talking]);
 
   // Leaving the Prelude, or replaying it, cuts off what is left of the last run.

@@ -218,6 +218,15 @@ export const quadrille: QuadrilleType = {
 
   presence: (state) => state,
   leave: (state) => state,
+  pause: (state) => state,
+  resume: (state, _now, pausedForMs) =>
+    state.step === "done"
+      ? state
+      : {
+          ...state,
+          deadline: state.deadline === null ? null : state.deadline + pausedForMs,
+          clockEnds: state.clockEnds === null ? null : state.clockEnds + pausedForMs,
+        },
 
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };

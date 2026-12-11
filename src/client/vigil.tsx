@@ -110,7 +110,10 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   const last = view.results[view.results.length - 1];
   const winner = view.step === "result" && last ? guests.find((g) => g.id === last.winner) ?? null : null;
   const label =
-    view.step === "countdown" ? (view.candleMs <= 0 ? "Your Candle is spent" : view.holding ? "Holding · keep holding to enter" : "Hold the Candle")
+    view.step === "countdown"
+      ? (view.candleMs <= 0 ? "Your Candle is spent"
+        : view.resuming ? (view.holding ? "Holding · keep holding to resume" : "Hold to resume burning")
+        : view.holding ? "Holding · keep holding to enter" : "Hold the Candle")
     : view.step === "burning" && view.burning ? "Burning · let go to bid"
     : view.satOut ? "You sit this Lot out"
     : view.step === "pause" ? "The Lot is closing…"
@@ -170,7 +173,11 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
         {view.step === "countdown" && countdownLeft !== null && (
           <div className={`vigil-countdown-pill${view.holding ? " on" : ""}`} role="status">
             <b className="serif">{countdownLeft}</b>
-            <span>{view.holding ? "Holding · keep holding to enter" : "Hold to enter · free to let go"}</span>
+            <span>
+              {view.resuming
+                ? (view.holding ? "Resuming · keep holding to continue" : "Resuming · hold your Candle before 0")
+                : (view.holding ? "Holding · keep holding to enter" : "Hold to enter · free to let go")}
+            </span>
           </div>
         )}
         {!view.burning && view.step !== "countdown" && (
