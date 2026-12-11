@@ -80,8 +80,9 @@ button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 .intro-title { text-align: center; margin: 2rem 0 .5rem; } .intro-title h1 { font-size: clamp(2.4rem, 9vw, 3.4rem); margin: .3rem 0 0; }
 .intro-title.compact { margin: .5rem 0 0; } .intro-title.compact h1 { font-size: clamp(1.7rem, 6vw, 2.3rem); }
 
-.explainer { display: flex; flex-direction: column; gap: .65rem; min-height: 0; }
-.explainer-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: radial-gradient(circle at 50% 35%, #231e2c 0%, var(--ink) 75%); border: 1px solid #c9a24a66; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+/* The explainer never shrinks in a flex column (the intro, think time, the menu sheet): its 16:9 stage keeps its size and the page scrolls. */
+.explainer { display: flex; flex-direction: column; gap: .65rem; flex: none; }
+.explainer-stage { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; background: radial-gradient(circle at 50% 35%, #231e2c 0%, var(--ink) 75%); border: 1px solid #c9a24a66; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .explainer-video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
 .explainer-placeholder { text-align: center; padding: var(--space-4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; }
 .explainer-placeholder h2 { margin: .1rem 0 0; font-size: 1.6rem; }
@@ -217,6 +218,13 @@ h1.break-score { font-size: 4rem; margin: .1rem 0 .4rem; }
 @media (prefers-reduced-motion: reduce) { .quad-sq.took::after { animation: none; } }
 .unmasking h2 { margin: .1rem 0 .6rem; }
 .unmasking .kicker { margin: 0; }
+/* A draw, shown above its replay's think time: marked by a double gold rule and a line saying it doesn't count, never by colour alone. */
+.unmasking-tied { border: 3px double var(--leaf); }
+.unmasking-tied .kicker { font-size: var(--text-md); letter-spacing: .04em; }
+.tie-note { margin: 0 0 .6rem; font-weight: 600; }
+/* With a draw above it, think time scrolls as one page instead of fitting the screen. */
+.shell-phase-body:has(> .intro-tied) { flex: none; }
+.intro.intro-tied { flex: none; }
 
 /* Design tokens: one type scale, one spacing scale, one set of radii. */
 :root {
@@ -265,6 +273,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .shell-phase-body > .quad-board { max-width: 16.5rem; }
 .shell-dock { flex: none; display: flex; flex-direction: column; gap: var(--space-1); max-width: 40rem; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 0 var(--space-4) calc(var(--space-2) + var(--safe-bottom)); }
 .shell-dock:empty { display: none; }
+/* With no button docked (an onlooker, or a screen with nothing to press) the stage keeps clear of the frame and the home bar. */
+.shell-stage:last-child, .shell-stage:has(+ .shell-dock:empty) { padding-bottom: calc(var(--space-3) + var(--safe-bottom)); }
 .shell-dock button { margin: 0; }
 .shell-dock button.quiet { min-height: var(--tap); }
 @media (prefers-reduced-motion: reduce) { .shell-phase-body { animation: none; } }
@@ -273,6 +283,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: #000a; display: flex; align-items: flex-end; justify-content: center; animation: blurin .3s var(--ease); }
 .sheet { width: 100%; max-width: 32rem; max-height: 85dvh; overflow-y: auto; box-sizing: border-box; background: var(--ink); border: 1px solid var(--leaf); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-3) var(--space-4) calc(var(--space-4) + var(--safe-bottom)); display: flex; flex-direction: column; gap: var(--space-3); }
 .sheet button { margin: 0; }
+/* The sheet scrolls rather than squeezing its rows: a flex item would otherwise shrink, and the explainer's video with it, to nothing. */
+.sheet > * { flex-shrink: 0; }
 .sheet-grip { width: 2.5rem; height: 4px; border-radius: 2px; background: #c9a24a88; align-self: center; }
 .sheet-title { margin: 0 0 var(--space-1); font-size: var(--text-md); }
 .sheet .rules-card { max-height: 45dvh; overflow-y: auto; border: 1px solid #c9a24a55; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
@@ -323,7 +335,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   &.cipher-fit .board { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   &.cipher-fit .board-theirs { flex: 0 1 auto; max-height: 38%; }
   &.cipher-fit .board-mine { flex: 1 1 0; }
-  &.cipher-fit .board-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  /* Every turn stays reachable: the rows scroll inside their board, sitting at its foot until they fill it (an auto top margin, not
+     justify-content: flex-end, which would push the first turns above the scroll's reach). */
+  &.cipher-fit .board-rows { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+  &.cipher-fit .board-rows > :first-child { margin-top: auto; }
+  /* An onlooker sides with neither guest: both boards share the height and draw their tiles at one size. */
+  &.cipher-fit .boards.watching .board { flex: 1 1 0; max-height: none; }
+  &.cipher-fit .boards.watching .board-theirs .tiles { max-width: none; }
   &.cipher-fit .board-theirs .tiles { max-width: 62%; }
   &.cipher-fit .board-who { font-size: var(--text-sm); margin: 0 0 2px; }
   &.cipher-fit .board-note { margin: 2px 0 0; }

@@ -15,6 +15,25 @@ function activeCaption(cues: readonly CaptionCue[], timeSeconds: number, duratio
   return cue?.text ?? "";
 }
 
+/** Drift under this is left alone: the clock this player is given ticks only four times a second. */
+const DRIFT_IGNORE_S = 0.3;
+/** Drift over this is corrected with a seek; between the two, the playback rate is nudged. A phone stalls on every seek, so seeking on small drift makes the video stutter. */
+const DRIFT_SEEK_S = 1.5;
+
+/** Keeps a media element near `target` seconds: rate nudges for small drift, a seek for large drift, and nothing while it is still seeking or buffering. */
+function followClock(el: HTMLMediaElement, target: number, seekAt = DRIFT_SEEK_S): void {
+  if (el.seeking || el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
+  const drift = target - el.currentTime;
+  if (Math.abs(drift) > seekAt) {
+    el.playbackRate = 1;
+    try { el.currentTime = target; } catch { /* ignore seek before metadata */ }
+  } else if (Math.abs(drift) > DRIFT_IGNORE_S) {
+    el.playbackRate = drift > 0 ? 1.08 : 0.92;
+  } else if (el.playbackRate !== 1) {
+    el.playbackRate = 1;
+  }
+}
+
 function pastAudioTrackEnd(a: HTMLAudioElement, targetSeconds: number): boolean {
   const dur = Number.isFinite(a.duration) ? a.duration : Infinity;
   return targetSeconds >= dur - 0.05 || (a.ended && targetSeconds >= a.currentTime - 0.05);
@@ -143,9 +162,7 @@ export function ExplainerPlayer({
     const a = audioRef.current;
 
     if (v && !videoError) {
-      if (mode === "intro" && Math.abs(v.currentTime - syncedTime) > 0.4) {
-        try { v.currentTime = syncedTime; } catch { /* ignore seek before metadata */ }
-      }
+      if (mode === "intro" && shouldPlay) followClock(v, syncedTime);
       if (shouldPlay) {
         if (v.paused) void v.play().catch(() => {});
       } else if (!v.paused) {
@@ -160,9 +177,12 @@ export function ExplainerPlayer({
         if (!a.paused) a.pause();
         return;
       }
-      if (Math.abs(a.currentTime - target) > 0.35) {
-        try { a.currentTime = target; } catch { /* ignore seek before metadata */ }
-      }
+      // The voice follows the video in replay (seek at once, the scrubber moved it) and the shared clock in the intro.
+      if (mode === "replay") {
+        if (Math.abs(a.currentTime - target) > 0.35) {
+          try { a.currentTime = target; } catch { /* ignore seek before metadata */ }
+        }
+      } else if (shouldPlay) followClock(a, target, 0.75);
       if (shouldPlay && !isMuted) {
         if (a.paused && !autoplayBlocked) {
           void a.play()

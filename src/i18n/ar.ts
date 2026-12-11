@@ -201,6 +201,8 @@ export const ar: Dictionary = {
     "unmask.cipherYouWon": "انكشف سرّ {name} على يدك",
     "unmask.cipherTheyWon": "كشف {name} سرّك",
     "unmask.tie": "انتهت {match} بالتعادل",
+    "tie.kicker": "تعادل · {name}",
+    "tie.replay": "التعادل لا يُحتسب: تُعاد المباراة من بداية جديدة.",
     "unmask.youWon": "الفوز في {match} من نصيبك",
     "unmask.theyWon": "الفوز في {match} من نصيب {name}",
 

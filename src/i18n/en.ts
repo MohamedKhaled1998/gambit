@@ -198,6 +198,8 @@ export const en = {
     "unmask.cipherYouWon": "You cracked {name}'s secret",
     "unmask.cipherTheyWon": "{name} cracked your secret",
     "unmask.tie": "{match} ended in a tie",
+    "tie.kicker": "A draw · {name}",
+    "tie.replay": "A draw doesn't count: the match is played again from a fresh start.",
     "unmask.youWon": "You won {match}",
     "unmask.theyWon": "{name} won {match}",
 

@@ -9,6 +9,16 @@ import { Loading } from "./shell";
 import { I18nProvider, useI18n } from "./i18n";
 import type { UiKey } from "../i18n";
 
+/**
+ * The server clock's offset, kept steady across views. Each view measures it as server time minus arrival time, so it reads low
+ * by that message's travel time: the highest reading is the truest, and a jumpy offset makes every clock and video on screen jump.
+ * A reading more than a second lower means this phone's clock itself moved, so it is taken as it is.
+ */
+function steadyOffset(previous: number | null, reading: number): number {
+  if (previous === null || reading > previous || previous - reading > 1000) return reading;
+  return previous;
+}
+
 function App() {
   const { error: errorText, t, locale } = useI18n();
   const [seat, setSeat] = useState(() => { claimRejoinLink(); return loadSeat(); });
@@ -24,6 +34,7 @@ function App() {
   /** The play join the server refused because no seat was free: offered again as a watch join. */
   const [watchOnly, setWatchOnly] = useState<{ code: string; name: string } | null>(null);
   const link = useRef<ReturnType<typeof connect> | null>(null);
+  const measured = useRef(false);
 
   function returnHome({ clearError, clearCode, notice: nextNotice }: { clearError: boolean; clearCode: boolean; notice?: UiKey | null }) {
     forgetSeat();
@@ -45,7 +56,7 @@ function App() {
           returnHome({ clearError: true, clearCode: true, notice: v.you === v.host ? "notice.youCancelled" : "notice.hostCancelled" });
           return;
         }
-        setError(null); setOffset(o); setView(v);
+        setError(null); const first = !measured.current; measured.current = true; setOffset((prev) => steadyOffset(first ? null : prev, o)); setView(v);
       },
       onError: (reason: string) => {
         setError(reason);

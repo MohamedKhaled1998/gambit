@@ -5,8 +5,10 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "dist/client",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/parties/*"]
+    // The explainer's video and voiceover run through the Worker, which answers byte ranges: static assets alone can't, so phones couldn't seek them.
+    "run_worker_first": ["/api/*", "/parties/*", "/video/*", "/narration/*"]
   },
   "durable_objects": { "bindings": [{ "name": "Game", "class_name": "Game" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],

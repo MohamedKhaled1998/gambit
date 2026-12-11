@@ -443,10 +443,10 @@ function startMatch(state: GameState, def: MatchDef, now: number): GameState {
 const explainerMs = (def: MatchDef): number => Math.round(def.explainer.durationSeconds * 1000);
 
 /** The explainer video intro (unless `later`), or think time, before the match's own phases. */
-function openIntro(state: GameState, def: MatchDef, later: boolean, now: number): GameState {
+function openIntro(state: GameState, def: MatchDef, later: boolean, now: number, tied?: unknown): GameState {
   const video = !later && def.explainer.durationSeconds > 0;
   const intro: Intro = { step: video ? "video" : "think", later, startedAt: now, acted: [] };
-  return { ...state, match: { def, state: null, intro }, deadline: now + (video ? explainerMs(def) : thinkMs(def, later)) };
+  return { ...state, match: { def, state: null, intro, ...(tied !== undefined && { tied }) }, deadline: now + (video ? explainerMs(def) : thinkMs(def, later)) };
 }
 
 const thinkMs = (def: MatchDef, later: boolean): number => (later ? def.thinkSeconds.later : def.thinkSeconds.first) * 1000;
@@ -560,7 +560,8 @@ function settle(state: GameState, matchState: unknown, now: number, def = state.
   if (ranking && state.kind === "salon") return finishSalonMatch(next, def, ranking, now);
   if (ranking && ranking[0]!.length > 1) {
     // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the explainer video and thinks for the later length.
-    return openIntro(state, def, true, now);
+    // The tied match stays, unmasked, through that think time, so both guests and the Gallery see it was a tie.
+    return openIntro(state, def, true, now, matchState);
   }
   if (ranking) return finishMatch(next, def, ranking[0]![0]!, now);
   return { ...next, deadline: type.nextDeadline(matchState) };
@@ -701,7 +702,8 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
           ...(def.explainer.captions.ar ? { ar: def.explainer.captions.ar.map((c) => ({ ...c })) } : {}),
         },
       };
-      return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, explainer, intro: intro && introView(state, intro, guest), view } };
+      const tied = intro && state.match.tied !== undefined ? finishedView(state, { def, state: state.match.tied, intro: null }, guest) : null;
+      return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, explainer, intro: intro && introView(state, intro, guest), view, tied } };
     }
     case "break": {
       if (!state.series?.next || state.deadline === null || !state.match) return null;

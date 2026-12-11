@@ -387,6 +387,8 @@ export interface MatchRun {
   state: unknown;
   /** The explainer video intro or think time before play; null once play has begun. */
   intro: Intro | null;
+  /** A Duel tie's final match state, kept while its replay's think time runs so the guests see the tie; gone once the replay begins. */
+  tied?: unknown;
 }
 
 /** The explainer video intro, then think time, before a match's own phases. */
@@ -892,6 +894,8 @@ export interface MatchSeen {
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
   view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | null;
+  /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
+  tied: FinishedMatchView | null;
 }
 
 /** A guess shown at the unmasking: the guest who made it, the turn (from 1) and the guess with its clues. */

@@ -41,6 +41,29 @@ describe("A series", () => {
     expect(view<"break">(s, "g0").series!.wins).toEqual({ g0: 0, g1: 1 });
   });
 
+  it("shows a tied match's unmasking as a tie while the replay's think time runs", () => {
+    const s = playMatch(must(started(), { type: "join", guest: "w0", name: "Wes", role: "watch" }, 1_500), "tie", 2_000);
+    expect(s.match!.intro).toMatchObject({ step: "think", later: true });
+    for (const g of ["g0", "g1", "w0"]) {
+      const tied = view<"match">(s, g).match.tied;
+      expect(tied).toMatchObject({ matchId: THE_CIPHER.id, result: { tie: true }, ranking: [["g0", "g1"]] });
+      // Both secrets are unmasked: the tied match is over.
+      expect(tied!.view).toMatchObject({ type: "cipher", step: "done" });
+      expect((tied!.view as { opponentSecret: string[] | null }).opponentSecret).toHaveLength(THE_CIPHER.secretLength);
+    }
+  });
+
+  it("drops the tied match's unmasking once the replay begins", () => {
+    let s = playMatch(started(), "tie", 2_000);
+    s = must(s, { type: "tick" }, nextDeadline(s)!);
+    expect(s.match!.intro).toBeNull();
+    expect(view<"match">(s, "g0").match.tied).toBeNull();
+  });
+
+  it("shows no tied match before a first play", () => {
+    expect(view<"match">(started(), "g0").match.tied).toBeNull();
+  });
+
   it("has a 30 s break that shows the score and the next match", () => {
     const s = playMatch(started(), "g0", 2_000);
     expect(breakEnd(s)).toBe(32_000);

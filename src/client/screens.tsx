@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CLUE_MARKS, type ExplainerView, type IntroView, type MatchSeen, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
 import { explainerAudioRoute, introAudible, soundRole } from "../shared/sound";
 import { checkSecret } from "../engine/cipher/secret";
@@ -368,6 +368,34 @@ function secretRow(rows: ClueRow[], full: string[] | null, length: number): stri
   return pinned;
 }
 
+/**
+ * A scrolling list that keeps its foot in view: it scrolls there whenever `deps` change, and stays there while its size changes
+ * (the keypad docking, the phone turning), unless the guest has scrolled up to read earlier rows.
+ */
+function useFootScroll<T extends HTMLElement>(...deps: unknown[]) {
+  const ref = useRef<T | null>(null);
+  const atFoot = useRef(true);
+  // Where this hook last scrolled to: the scroll event that move fires later is ours, not the guest's, and is ignored.
+  const placed = useRef<number | null>(null);
+  const toFoot = (el: HTMLElement) => { el.scrollTop = el.scrollHeight; placed.current = el.scrollTop; atFoot.current = true; };
+  useLayoutEffect(() => { if (ref.current) toFoot(ref.current); }, deps);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (el.scrollTop === placed.current) return;
+      placed.current = null;
+      atFoot.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    };
+    const resized = new ResizeObserver(() => { if (atFoot.current) toFoot(el); });
+    resized.observe(el);
+    for (const child of Array.from(el.children)) resized.observe(child);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => { resized.disconnect(); el.removeEventListener("scroll", onScroll); };
+  }, deps);
+  return ref;
+}
+
 /** One numbered line of a board: the turn number (or a lock for the secret), then the tiles. */
 function Line({ n, children, className }: { n: string | number; children: React.ReactNode; className?: string }) {
   return <div className={`line${className ? ` ${className}` : ""}`}><span className="tn">{n}</span>{children}</div>;
@@ -386,13 +414,16 @@ function Boards({ view, editor, pair, flip }: {
   const theirs = view.turns.map((turn) => turn.theirs);
   const current = view.step === "turns";
   const opponentSecret = secretRow(mine, view.opponentSecret, n);
+  // Each board's rows scroll on their own; a newly revealed turn lands at their foot.
+  const theirRows = useFootScroll<HTMLDivElement>(view.turns.length, current);
+  const myRows = useFootScroll<HTMLDivElement>(view.turns.length, current);
   const row = (r: ClueRow | null, i: number, whose: PublicGuest | null) =>
     r && r.tiles.length ? <Tiles tiles={r.tiles} clues={r.clues} length={n} small={whose !== null} flip={flip} label={whose ? t("cipher.guessN", { name: whose.name, n: i + 1 }) : t("cipher.yourGuessN", { n: i + 1 })} /> : <div className="emptyrow">{t("cipher.noGuess")}</div>;
   const theirBoard = (
     <section className="board board-theirs" aria-label={t("cipher.theirGuesses", { name: pair.them.name })}>
       <h3 className="board-who"><MaskIcon mask={pair.them.mask} size={22} /> {t("cipher.theirGuesses", { name: pair.them.name })} <span className="board-sub">{pair.watching ? t("cipher.theirGuessesAtOwner", { name: pair.me.name }) : t("cipher.theirGuessesAtYours")}</span></h3>
       <Line n="🔒" className="secretline"><Tiles tiles={view.secret ?? []} length={n} small label={pair.watching ? t("cipher.secretOf", { name: pair.me.name }) : t("cipher.yourSecret")} /></Line>
-      <div className="board-rows">
+      <div className="board-rows" ref={theirRows}>
         {theirs.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, pair.them)}</Line>)}
         {current && (
           <Line n={theirs.length + 1}><Tiles tiles={[]} length={n} small hidden={view.opponentGuessed} label={t("cipher.guessOf", { name: pair.them.name })} /></Line>
@@ -407,9 +438,12 @@ function Boards({ view, editor, pair, flip }: {
       <Line n="🔒" className="secretline">
         <Tiles tiles={opponentSecret} clues={view.opponentSecret ? undefined : opponentSecret.map((t) => (t ? "green" : null))} length={n} hidden label={t("cipher.secretOf", { name: pair.them.name })} />
       </Line>
-      <div className="board-rows">
+      <div className="board-rows" ref={myRows}>
         {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, pair.watching ? pair.me : null)}</Line>)}
-        {current && (
+        {current && pair.watching && (
+          <Line n={mine.length + 1}><Tiles tiles={[]} length={n} small hidden={false} label={t("cipher.guessOf", { name: pair.me.name })} /></Line>
+        )}
+        {current && !pair.watching && (
           <Line n={mine.length + 1} className={view.guess ? "locked" : "drafting"}>
             <Tiles
               tiles={view.guess ?? editor?.row.slots ?? []}
@@ -425,7 +459,7 @@ function Boards({ view, editor, pair, flip }: {
       {current && !pair.watching && <div className="board-note">{view.guess ? t("cipher.lockedIn", { name: pair.them.name }) : t("cipher.guessThisTurn")}</div>}
     </section>
   );
-  return <div className="boards">{theirBoard}{myBoard}</div>;
+  return <div className={`boards${pair.watching ? " watching" : ""}`}>{theirBoard}{myBoard}</div>;
 }
 
 /** The turns: the header, the facing boards, and the tile keyboard docked below them. */
@@ -535,8 +569,10 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
     );
   }
 
+  const tied = view.match.tied;
   return (
-    <section className="intro">
+    <section className={`intro${tied ? " intro-tied" : ""}`}>
+      {tied && <Unmasking view={view} match={tied} now={now} act={act} replayed />}
       <div className="intro-title">
         <p className="kicker">{t(salon ? "intro.matchOfSoiree" : "intro.matchOf", { n: matchNo })}</p>
         <h1>{matchName(view.match.matchId, name)}</h1>
@@ -696,15 +732,16 @@ function unmaskingHeadline(view: InGame, m: FinishedMatchView, i18n: I18n): stri
 }
 
 /** The unmasking: the finished match as it ended, secrets and all, under a line saying how it went. */
-function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMatchView; now: number; act: Act }) {
+function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; match: FinishedMatchView; now: number; act: Act; /** A Duel tie, shown while its replay's think time runs. */ replayed?: boolean }) {
   const i18n = useI18n();
   const { t, matchName } = i18n;
   const v = match.view;
   const salon = view.kind === "salon";
   return (
-    <section className="panel unmasking fade-in" aria-label={t("unmask.aria")}>
-      <p className="kicker">{t("unmask.kicker", { name: matchName(match.matchId, match.name) })}</p>
+    <section className={`panel unmasking fade-in${replayed ? " unmasking-tied" : ""}`} aria-label={t("unmask.aria")}>
+      <p className="kicker">{t(replayed ? "tie.kicker" : "unmask.kicker", { name: matchName(match.matchId, match.name) })}</p>
       <h2 className="serif">{salon ? t("unmask.ranking", { name: matchName(match.matchId, match.name) }) : unmaskingHeadline(view, match, i18n)}</h2>
+      {replayed && <p className="tie-note" role="status">{t("tie.replay")}</p>}
       {salon && <RankingList ranking={match.ranking} points={view.series?.soiree?.rankings[view.series.soiree.rankings.length - 1]?.points ?? []} name={(id) => (!isOnlooker(view) && id === view.you ? t("common.you") : nameOf(view, id))} />}
       {!v ? null : v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />

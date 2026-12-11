@@ -1,6 +1,7 @@
 import { routePartykitRequest } from "partyserver";
 import { GAME_KINDS, LOCALES, type GameKind, type Locale } from "../shared/types";
 import { createGame } from "./create";
+import { isRangedPath, serveRanged } from "./media-ranges";
 
 export { Game } from "./game-server";
 
@@ -15,6 +16,7 @@ export default {
       const result = await createGame(env, String(name ?? ""), Math.random, (kind ?? "duel") as GameKind, language);
       return Response.json(result, { status: "error" in result ? 400 : 200 });
     }
+    if (isRangedPath(url.pathname) && (request.method === "GET" || request.method === "HEAD")) return serveRanged(request, env.ASSETS);
     const routed = await routePartykitRequest(request, env);
     return routed ?? new Response("not found", { status: 404 });
   },
