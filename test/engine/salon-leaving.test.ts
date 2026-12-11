@@ -116,11 +116,19 @@ describe("a guest leaving a Soirée", () => {
 });
 
 describe("the Host ending a Soirée early", () => {
-  it("shows the end screen with no winner", () => {
+  it("shows the end screen with no winner, and keeps Host leave separate from endGame", () => {
     const s = must(intoPlay(salon(4)), { type: "endGame", guest: "g0" }, 150);
     expect(s.phase).toBe("ended");
+    expect(ended(s).cancelled).toBe(false);
     expect(ended(s).series!.soiree!.winners).toEqual([]);
     expect(ended(s).series!.winner).toBeNull();
+
+    // Host leaving a live Salon forfeits only the Host's seat; the others play on.
+    const hostLeft = must(intoPlay(salon(4)), { type: "leave", guest: "g0" }, 150);
+    expect(hostLeft.phase).toBe("match");
+    const done = finishWith(hostLeft, [["g1"], ["g2"], ["g3"]]);
+    expect(done.phase).toBe("break");
+    expect(done.series!.soiree!.rankings[0]!.ranking).toEqual([["g1"], ["g2"], ["g3"], ["g0"]]);
   });
 });
 

@@ -152,6 +152,49 @@ describe("ending the game early", () => {
   });
 });
 
+describe("cancelling or leaving the Foyer", () => {
+  it("lets the Host cancel the Foyer, ending it for guests and onlookers and scheduling deletion", () => {
+    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Watcher", role: "watch" }, 10);
+    const cancelled = must(withOnlooker, { type: "cancelGame", guest: "g0" }, 500);
+    expect(cancelled.phase).toBe("ended");
+    expect(nextDeadline(cancelled)).toBe(500 + 30 * 24 * 60 * 60_000);
+    for (const id of ["g0", "g1", "o0"]) {
+      expect(viewFor(cancelled, id)).toMatchObject({ phase: "ended", cancelled: true, series: null, match: null, oneMore: null });
+    }
+    const due = nextDeadline(cancelled)!;
+    expect(isDeleted(must(cancelled, { type: "tick" }, due))).toBe(true);
+  });
+
+  it("refuses cancelGame from a non-Host, an onlooker, after start, or after cancellation", () => {
+    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Watcher", role: "watch" }, 10);
+    expect(apply(withOnlooker, { type: "cancelGame", guest: "g1" }, 20)).toEqual({ ok: false, reason: "only the Host can do that" });
+    expect(apply(withOnlooker, { type: "cancelGame", guest: "o0" }, 20)).toEqual({ ok: false, reason: "onlookers can't act on play" });
+    const started = must(foyerWith(2), { type: "start", guest: "g0" }, 20);
+    expect(apply(started, { type: "cancelGame", guest: "g0" }, 30)).toEqual({ ok: false, reason: "the game has started" });
+    const cancelled = must(foyerWith(2), { type: "cancelGame", guest: "g0" }, 20);
+    expect(apply(cancelled, { type: "cancelGame", guest: "g0" }, 30)).toEqual({ ok: false, reason: "the game has ended" });
+    expect(apply(cancelled, { type: "join", guest: "g2", name: "Late" }, 30)).toEqual({ ok: false, reason: "the game has ended" });
+    expect(apply(cancelled, { type: "join", guest: "o1", name: "Late", role: "watch" }, 30)).toEqual({ ok: false, reason: "the game has ended" });
+    expect(apply(cancelled, { type: "rematch", guest: "g0" }, 30)).toEqual({ ok: false, reason: "the game has ended" });
+    expect(apply(cancelled, { type: "pickOneMore", guest: "g0", match: "the-cipher" }, 30)).toEqual({ ok: false, reason: "the game has ended" });
+    expect(apply(cancelled, { type: "rejoinLink", guest: "g0", target: "g1" }, 30)).toEqual({ ok: false, reason: "the game has ended" });
+  });
+
+  it("lets a non-Host guest leave the Foyer, freeing their seat, while the Host must cancel instead", () => {
+    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Watcher", role: "watch" }, 10);
+    expect(apply(withOnlooker, { type: "leave", guest: "g0" }, 20)).toEqual({ ok: false, reason: "the Host cancels the game in the Foyer" });
+    expect(apply(withOnlooker, { type: "leave", guest: "o0" }, 20)).toEqual({ ok: false, reason: "onlookers can't act on play" });
+
+    const left = must(withOnlooker, { type: "leave", guest: "g1" }, 20);
+    expect(left.phase).toBe("foyer");
+    expect(left.guests.map((g) => g.id)).toEqual(["g0"]);
+    expect(viewFor(left, "g1")).toBeNull();
+    // Seat is free again for an onlooker or a new guest.
+    const taken = must(left, { type: "switchRole", guest: "o0", role: "play" }, 30);
+    expect(taken.guests.map((g) => g.id)).toEqual(["g0", "o0"]);
+  });
+});
+
 describe("the end screen", () => {
   it("still lets the Host show a re-join link, and nothing else", () => {
     const ended = endedGame();

@@ -587,6 +587,8 @@ export interface GameState {
   absent: GuestId[];
   /** Guests who left the Soirée for good; they are always absent, and no longer count toward the minimum to continue. */
   left?: GuestId[];
+  /** True when the Host cancelled the game in the Foyer before it started. */
+  cancelled?: boolean;
   /** The match being played, or in the break and on the end screen the match just finished; null in the Foyer and after an early end. */
   match: MatchRun | null;
   /** The series being played, or just finished; null in the Foyer. */
@@ -640,6 +642,8 @@ export type Action =
   /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
   | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
   | { type: "endGame"; guest: GuestId }
+  /** Cancels the Foyer before the game starts; Host only. */
+  | { type: "cancelGame"; guest: GuestId }
   /** Skips the Prelude; it ends early once both guests have. Final once made. */
   | { type: "skipPrelude"; guest: GuestId }
   /** Ready in think time, or with a Quadrille Routine; it ends early once both guests are. Final once made. */
@@ -706,7 +710,8 @@ export type Rejection =
   | "no raises left"
   | "no such hand"
   | "you have left"
-  | "not enough guests remain";
+  | "not enough guests remain"
+  | "the Host cancels the game in the Foyer";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -1036,7 +1041,7 @@ export type GuestView =
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** The guests who are here, the counter's total. */ of: number; /** You have tapped Ready. */ readied: boolean })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
-  | (Seated & { phase: "ended"; match: FinishedMatchView | null; /** One more; null when no series ran. */ oneMore: OneMoreView | null });
+  | (Seated & { phase: "ended"; cancelled: boolean; match: FinishedMatchView | null; /** One more; null when no series ran. */ oneMore: OneMoreView | null });
 
 /** Message envelope. */
 export type ServerMessage =
@@ -1075,6 +1080,7 @@ export type ClientAction =
   | { type: "fold" }
   | { type: "accuse"; accusation: MaskedHandAccusation | null }
   | { type: "endGame" }
+  | { type: "cancelGame" }
   | { type: "skipPrelude" }
   | { type: "ready" }
   | { type: "replayPrelude" }
@@ -1084,7 +1090,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "cancelGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

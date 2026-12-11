@@ -3,7 +3,7 @@ import { MaskIcon } from "./mask";
 import { GalleryStrip, InPersonSwitch } from "./screens";
 import { salonOpen } from "./salon";
 import { useMusic } from "./audio";
-import { DockSlot, Shell, ShellHeader } from "./shell";
+import { ConfirmAction, DockSlot, Shell, ShellHeader } from "./shell";
 import { useState } from "react";
 
 type Act = (action: ClientAction) => void;
@@ -12,8 +12,8 @@ type Act = (action: ClientAction) => void;
 const entranceHeader = (phase: string) => <ShellHeader phase={phase} deadline={null} now={0} score={null} />;
 
 /** The house's opening card: your name, then Host a game (the primary button) or join with an Invitation code. */
-export function Home({ name, setName, code, setCode, error, host, join, watch }: {
-  name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; host: (kind: GameKind) => void; join: () => void; watch: () => void;
+export function Home({ name, setName, code, setCode, error, notice, host, join, watch }: {
+  name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; notice?: string | null; host: (kind: GameKind) => void; join: () => void; watch: () => void;
 }) {
   const named = name.trim().length > 0;
   // The Duel/Salon choice stays hidden until a Salon match is in the library.
@@ -43,6 +43,7 @@ export function Home({ name, setName, code, setCode, error, host, join, watch }:
           </div>
         )}
         {!named && <p className="hint">Give a name to host or join.</p>}
+        {notice && <p className="notice" role="status">{notice}</p>}
         {error && <p className="error">{error}</p>}
       </section>
       <DockSlot>
@@ -129,11 +130,28 @@ function SeriesChoice({ view, act }: { view: Extract<GuestView, { phase: "foyer"
   );
 }
 
+/** Cancelling or leaving the Foyer asks for confirmation first. */
+function FoyerExitButton({ isHost, act }: { isHost: boolean; act: Act }) {
+  return (
+    <ConfirmAction
+      label={isHost ? "Cancel game" : "Leave Foyer"}
+      dialogLabel={isHost ? "Cancel the game" : "Leave the Foyer"}
+      message={isHost ? "Cancel the game and close the Foyer for everyone?" : "Leave the Foyer? Your seat will be freed for another guest."}
+      confirmLabel={isHost ? "Yes, cancel game" : "Yes, leave Foyer"}
+      cancelLabel="Stay"
+      className="foyer-exit-button"
+      dialogClassName="panel foyer-exit-confirm"
+      onConfirm={() => act({ type: isHost ? "cancelGame" : "leave" })}
+    />
+  );
+}
+
 /** The Foyer: the Invitation code with Share, the two seats as masks, and the Host's start button docked. */
 export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { phase: "foyer" }>; code: string; act: Act; error: string | null }) {
   useMusic(view);
   const { share, copied } = useShare(code);
   const isHost = view.you === view.host;
+  const isSeated = view.guests.some((g) => g.id === view.you);
   const seats = view.guests.length;
   const salon = view.kind === "salon";
   const total = view.seats;
@@ -168,6 +186,7 @@ export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { p
         {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the {salon ? "Soirée" : "series"}.</p>}
         {isHost && view.startReason && <p className="hint" role="status">{`${view.startReason[0]!.toUpperCase()}${view.startReason.slice(1)}.`}</p>}
         {error && <p className="error">{error}</p>}
+        {isSeated && <FoyerExitButton isHost={isHost} act={act} />}
       </section>
       {isHost && (
         <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>{salon ? `Start the Soirée · ${view.soireeLength === "single" ? "single match" : `${SOIREE_MATCHES[view.soireeLength]} matches`}` : `Start the series · ${view.seriesLength === "single" ? "single match" : "best of three"}`}</button></DockSlot>

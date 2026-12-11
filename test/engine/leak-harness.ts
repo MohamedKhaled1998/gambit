@@ -51,7 +51,7 @@ export const CASES: LeakCase[] = [
 /** Foyers of 2 to 8 guests and an onlooker, started or not, ended early or not. */
 export function arbState(): fc.Arbitrary<GameState> {
   return fc
-    .record({ seed: fc.integer(), n: fc.integer({ min: 2, max: 8 }), stage: fc.constantFrom("foyer", "started", "guessing", "ended") })
+    .record({ seed: fc.integer(), n: fc.integer({ min: 2, max: 8 }), stage: fc.constantFrom("foyer", "started", "guessing", "ended", "cancelled") })
     .map(({ seed, n, stage }) => {
       let s = newGame(seed);
       for (let i = 0; i < n; i++) {
@@ -76,6 +76,10 @@ export function arbState(): fc.Arbitrary<GameState> {
         if (r.ok) s = r.state;
         const e = apply(s, { type: "endGame", guest: "g0" }, 0);
         if (e.ok) s = e.state;
+      }
+      if (stage === "cancelled") {
+        const c = apply(s, { type: "cancelGame", guest: "g0" }, 0);
+        if (c.ok) s = c.state;
       }
       // A game seats two, so the guests past the second are put straight into the state.
       const seated = s.guests.length;

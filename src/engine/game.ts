@@ -100,7 +100,7 @@ const ONLOOKER_ACTIONS: readonly Action["type"][] = ["join", "switchRole", "setI
 export function apply(state: GameState, action: Action, now: number): ApplyResult {
   if ("guest" in action && !ONLOOKER_ACTIONS.includes(action.type) && state.onlookers.some((o) => o.id === action.guest)) return reject("onlookers can't act on play");
   // A finished game takes no more play, but its Host can still hand a guest a re-join link.
-  const open = action.type === "tick" || action.type === "presence" || action.type === "rejoinLink" || action.type === "rematch" || action.type === "pickOneMore" || action.type === "acceptOneMore";
+  const open = action.type === "tick" || action.type === "presence" || (!state.cancelled && (action.type === "rejoinLink" || action.type === "rematch" || action.type === "pickOneMore" || action.type === "acceptOneMore"));
   if (!open && state.phase === "ended") return reject("the game has ended");
   if ("guest" in action && action.type !== "rejoinLink" && (state.left ?? []).includes(action.guest)) return reject("you have left");
   switch (action.type) {
@@ -114,8 +114,25 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (action.guest !== state.host) return reject("only the Host can do that");
       return { ok: true, state: end(state, now) };
     }
+    case "cancelGame": {
+      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase !== "foyer") return reject("the game has started");
+      if (action.guest !== state.host) return reject("only the Host can do that");
+      return { ok: true, state: { ...end(state, now), cancelled: true } };
+    }
     case "leave": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
+      if (state.phase === "foyer") {
+        if (action.guest === state.host) return reject("the Host cancels the game in the Foyer");
+        return {
+          ok: true,
+          state: {
+            ...state,
+            guests: state.guests.filter((g) => g.id !== action.guest),
+            absent: state.absent.filter((id) => id !== action.guest),
+          },
+        };
+      }
       if (state.phase !== "match" && state.phase !== "break") return reject("the game hasn't started");
       if (state.kind === "salon") return leaveSoiree(state, action.guest, now);
       const other = state.guests.find((g) => g.id !== action.guest)!;
@@ -637,7 +654,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     }
     case "ended": {
       if (state.match?.intro) return null;
-      return { ...seated, phase: "ended", match: state.match ? finishedView(state, state.match, guest) : null, oneMore: state.series && {
+      return { ...seated, phase: "ended", cancelled: state.cancelled === true, match: state.match ? finishedView(state, state.match, guest) : null, oneMore: state.series && {
         choices: oneMoreChoices(state),
         picked: state.series.oneMore?.pick ?? null,
         accepted: state.series.oneMore?.accepted.length ?? 0,

@@ -83,3 +83,27 @@ export function Loading({ message = "Taking your seat…" }: { message?: string 
     </div>
   );
 }
+
+/** A destructive button behind an inline confirmation dialog. */
+export function ConfirmAction({ label, dialogLabel, message, confirmLabel, cancelLabel, className, dialogClassName, onConfirm }: {
+  label: string;
+  dialogLabel: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  className?: string;
+  dialogClassName?: string;
+  onConfirm: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <button className={`destructive${className ? ` ${className}` : ""}`} onClick={() => setAsking(true)}>{label}</button>;
+  return (
+    <div className={dialogClassName} role="alertdialog" aria-label={dialogLabel}>
+      <p>{message}</p>
+      <div className="row">
+        <button className="destructive" onClick={() => { setAsking(false); onConfirm(); }}>{confirmLabel}</button>
+        <button className="secondary" onClick={() => setAsking(false)}>{cancelLabel}</button>
+      </div>
+    </div>
+  );
+}

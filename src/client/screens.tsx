@@ -11,7 +11,7 @@ import { FigurePatterns, QuadrilleScreen } from "./quadrille";
 import { VigilScreen, VigilUnmasked } from "./vigil";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { FIGURES } from "../content/quadrille";
-import { DockSlot, Shell, ShellHeader, Sheet } from "./shell";
+import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
 import { RankingList, SalonTable, SoireeScoreboard, salonScore, winnersLine } from "./salon";
 
 type Act = (action: ClientAction) => void;
@@ -504,25 +504,40 @@ function RulesCard({ card, matchId }: { card: string; matchId: string }) {
 }
 
 /** Leaving forfeits the series, so it asks first. */
-function LeaveButton({ act, salon }: { act: Act; salon: boolean }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <button className="destructive" onClick={() => setAsking(true)}>Leave</button>;
+function LeaveButton({ act, salon, onDone }: { act: Act; salon: boolean; onDone: () => void }) {
   return (
-    <div role="alertdialog" aria-label={salon ? "Leave the Soirée" : "Leave the series"}>
-      <p>{salon ? "Leave the Soirée? You finish last from now on, below every guest who stays; the others play on." : "Leave and forfeit the series? Your opponent wins at once."}</p>
-      <div className="row">
-        <button className="destructive" onClick={() => act({ type: "leave" })}>Yes, leave</button>
-        <button className="secondary" onClick={() => setAsking(false)}>Stay</button>
-      </div>
-    </div>
+    <ConfirmAction
+      label="Leave"
+      dialogLabel={salon ? "Leave the Soirée" : "Leave the series"}
+      message={salon ? "Leave the Soirée? You finish last from now on, below every guest who stays; the others play on." : "Leave and forfeit the series? Your opponent wins at once."}
+      confirmLabel="Yes, leave"
+      cancelLabel="Stay"
+      onConfirm={() => { act({ type: "leave" }); onDone(); }}
+    />
   );
 }
 
-/** The one menu sheet: the Rules card, the in-person switch, the guests and Leave. */
+/** Ending the game closes the series or Soirée for everyone with no winner declared. */
+function EndGameButton({ act, salon, onDone }: { act: Act; salon: boolean; onDone: () => void }) {
+  return (
+    <ConfirmAction
+      label="End game"
+      dialogLabel="End the game"
+      message={salon ? "End the Soirée for everyone? No winner will be declared." : "End the series for everyone? No winner will be declared."}
+      confirmLabel="Yes, end game"
+      cancelLabel="Keep playing"
+      onConfirm={() => { act({ type: "endGame" }); onDone(); }}
+    />
+  );
+}
+
+/** The one menu sheet: the Rules card, the in-person switch, the guests, End game (Host) and Leave. */
 function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
   const [rules, setRules] = useState(false);
   const rulesCard = view.phase === "match" ? view.match : null;
   const inSeries = view.phase !== "ended";
+  const hasLeft = Boolean(view.series?.standings?.some((s) => s.guest === view.you && s.left));
+  const isHost = view.you === view.host;
   return (
     <Sheet label="Menu" onClose={onClose}>
       {rulesCard && (
@@ -534,9 +549,14 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
       <InPersonSwitch view={view} act={act} />
       <Party view={view} code={code} links={links} act={act} />
       <GalleryStrip gallery={view.gallery} you={view.you} />
-      {inSeries && !isOnlooker(view)
-        ? <LeaveButton act={act} salon={view.kind === "salon"} />
-        : <button className="destructive" onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>}
+      {inSeries && !isOnlooker(view) && !hasLeft ? (
+        <>
+          {isHost && <EndGameButton act={act} salon={view.kind === "salon"} onDone={onClose} />}
+          <LeaveButton act={act} salon={view.kind === "salon"} onDone={onClose} />
+        </>
+      ) : (
+        <button className="destructive" onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>
+      )}
     </Sheet>
   );
 }

@@ -102,7 +102,7 @@ describe("switching seats in the Foyer", () => {
 });
 
 describe("what an onlooker may do", () => {
-  const PLAY: Action["type"][] = ["start", "removeGuest", "setSeriesLength", "setAllowedMatches", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"];
+  const PLAY: Action["type"][] = ["start", "removeGuest", "setSeriesLength", "setAllowedMatches", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "endGame", "cancelGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"];
 
   it("rejects every play action, in every phase, with a reason", () => {
     const foyer = watch(foyerWith(2), "o");

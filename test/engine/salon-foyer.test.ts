@@ -103,6 +103,19 @@ describe("a Salon's Foyer", () => {
     expect(three.allowed).toEqual(["test-salon-mid"]);
     expect(foyerView(three).matches.find((m) => m.id === "test-salon-mid")!.allowed).toBe(true);
   });
+
+  it("lets a non-Host guest leave the Salon Foyer, updating start eligibility, and lets the Host cancel it", () => {
+    const three = salonFoyer(3);
+    expect(reason(three, { type: "leave", guest: "g0" })).toBe("the Host cancels the game in the Foyer");
+    const two = must(three, { type: "leave", guest: "g2" }, 10);
+    expect(two.phase).toBe("foyer");
+    expect(two.guests.map((g) => g.id)).toEqual(["g0", "g1"]);
+    expect(foyerView(two).canStart).toBe(false);
+    expect(foyerView(two).startReason).toBe("need at least 3 guests to start");
+    const cancelled = must(two, { type: "cancelGame", guest: "g0" }, 20);
+    expect(cancelled.phase).toBe("ended");
+    expect(viewFor(cancelled, "g1")).toMatchObject({ phase: "ended", cancelled: true });
+  });
 });
 
 describe("starting a Salon", () => {

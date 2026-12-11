@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { GuestView, ServerMessage } from "../../src/shared/types";
-import { Client, endedGame, startedGame } from "./helpers";
+import { env } from "cloudflare:workers";
+import { runInDurableObject } from "cloudflare:test";
+import { CLOSE_NO_SEAT, CLOSE_REMOVED, type GuestView, type ServerMessage } from "../../src/shared/types";
+import { Client, createGameOverHttp, endedGame, startedGame, watchGame } from "./helpers";
 
 const rejoinOf = (c: Client) => c.messages.find((m): m is Extract<ServerMessage, { type: "rejoin" }> => m.type === "rejoin");
 
@@ -50,5 +52,69 @@ describe("absence over the socket", () => {
     const [host] = guests;
     host.client.send({ type: "action", id: "end-again", action: { type: "endGame" } });
     await host.client.until(() => host.client.errors().includes("the game has ended"));
+  });
+
+  it("lets the Host end a live game early with no winner for guests and onlookers", async () => {
+    const { code, guests } = await startedGame();
+    const [host, bo] = guests;
+    const cy = await watchGame(code, "Cy");
+    await cy.client.until(() => cy.client.lastView()?.phase === "match");
+    host.client.send({ type: "action", id: "end-live", action: { type: "endGame" } });
+    await Promise.all([host.client, bo.client, cy.client].map((c) => c.until(() => c.lastView()?.phase === "ended")));
+    for (const c of [host.client, bo.client, cy.client]) {
+      expect(c.lastView()).toMatchObject({ phase: "ended", cancelled: false, match: null, series: { winner: null, forfeitedBy: null } });
+    }
+  });
+});
+
+describe("cancelling or leaving the Foyer over WebSockets", () => {
+  it("broadcasts Foyer cancellation to the Host, guests, and onlookers, schedules deletion, and refuses late joiners", async () => {
+    const grant = await createGameOverHttp("Ana");
+    const host = await Client.connect(grant.code, grant.token);
+    await host.until(() => host.views().length > 0);
+    const bo = await (await Client.connect(grant.code)).join(grant.code, "Bo");
+    const cy = await watchGame(grant.code, "Cy");
+    await cy.client.until(() => cy.client.lastView()?.phase === "foyer");
+
+    bo.client.send({ type: "action", id: "c0", action: { type: "cancelGame" } });
+    await bo.client.until(() => bo.client.errors().includes("only the Host can do that"));
+
+    host.send({ type: "action", id: "c1", action: { type: "cancelGame" } });
+    await Promise.all([host, bo.client, cy.client].map((c) => c.until(() => c.lastView()?.phase === "ended")));
+    for (const c of [host, bo.client, cy.client]) {
+      expect(c.lastView()).toMatchObject({ phase: "ended", cancelled: true, series: null, match: null, oneMore: null });
+    }
+
+    const stub = env.Game.get(env.Game.idFromName(grant.code));
+    const alarm = await runInDurableObject(stub, async (_i, state) => state.storage.getAlarm());
+    expect(alarm).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60_000);
+
+    const late = await Client.connect(grant.code);
+    late.send({ type: "join", name: "Di" });
+    await late.until(() => late.errors().includes("the game has ended"));
+  });
+
+  it("lets a non-Host guest leave the Foyer, closes their socket, invalidates their token, and frees the seat", async () => {
+    const grant = await createGameOverHttp("Ana");
+    const host = await Client.connect(grant.code, grant.token);
+    await host.until(() => host.views().length > 0);
+    const bo = await (await Client.connect(grant.code)).join(grant.code, "Bo");
+    await host.until(() => host.lastView()?.guests.length === 2);
+
+    host.send({ type: "action", id: "hl", action: { type: "leave" } });
+    await host.until(() => host.errors().includes("the Host cancels the game in the Foyer"));
+
+    bo.client.send({ type: "action", id: "bl", action: { type: "leave" } });
+    await bo.client.until(() => bo.client.closed !== null);
+    expect(bo.client.closed!.code).toBe(CLOSE_REMOVED);
+    await host.until(() => host.lastView()?.guests.length === 1);
+
+    const old = await Client.connect(grant.code, bo.token);
+    await old.until(() => old.closed !== null);
+    expect(old.closed!.code).toBe(CLOSE_NO_SEAT);
+
+    const di = await (await Client.connect(grant.code)).join(grant.code, "Di");
+    await host.until(() => host.lastView()?.guests.length === 2);
+    expect(di.client.lastView()!.guests.map((g) => g.name)).toEqual(["Ana", "Di"]);
   });
 });

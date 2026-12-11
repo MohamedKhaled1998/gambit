@@ -125,8 +125,8 @@ describe("Leaving", () => {
     expect(view<"ended">(s, "g1").series).toMatchObject({ winner: "g1", forfeitedBy: "g0" });
   });
 
-  it("isn't possible in the Foyer or after the end", () => {
-    expect(apply(foyerWith(2), { type: "leave", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the game hasn't started" });
+  it("is refused for the Host in the Foyer, and for anyone after the end", () => {
+    expect(apply(foyerWith(2), { type: "leave", guest: "g0" }, 0)).toEqual({ ok: false, reason: "the Host cancels the game in the Foyer" });
     const ended = must(started(), { type: "leave", guest: "g0" }, 0);
     expect(apply(ended, { type: "leave", guest: "g1" }, 0)).toEqual({ ok: false, reason: "the game has ended" });
   });
@@ -165,9 +165,22 @@ describe("Rematch", () => {
 });
 
 describe("The Host ending the game early", () => {
-  it("shows the end screen with no series winner", () => {
-    const s = must(playMatch(started(), "g0", 2_000), { type: "endGame", guest: "g0" }, 3_000);
-    expect(view<"ended">(s, "g1").series).toMatchObject({ winner: null });
+  it("shows the end screen with no series winner during intro, match, or break", () => {
+    const inPrelude = must(foyerWith(2), { type: "start", guest: "g0" }, 1_000);
+    expect(inPrelude.match?.intro?.step).toBe("prelude");
+    const endedPrelude = must(inPrelude, { type: "endGame", guest: "g0" }, 1_500);
+    expect(endedPrelude.phase).toBe("ended");
+    expect(view<"ended">(endedPrelude, "g1")).toMatchObject({ cancelled: false, match: null, series: { winner: null, forfeitedBy: null } });
+
+    const inBreak = playMatch(started(), "g0", 2_000);
+    expect(inBreak.phase).toBe("break");
+    const endedBreak = must(inBreak, { type: "endGame", guest: "g0" }, 3_000);
+    expect(endedBreak.phase).toBe("ended");
+    expect(view<"ended">(endedBreak, "g1")).toMatchObject({ cancelled: false, match: null, series: { winner: null, forfeitedBy: null } });
+  });
+
+  it("refuses endGame from a non-Host", () => {
+    expect(apply(started(), { type: "endGame", guest: "g1" }, 0)).toEqual({ ok: false, reason: "only the Host can do that" });
   });
 });
 
