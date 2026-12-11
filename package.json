@@ -6,10 +6,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json && tsc -p tsconfig.node.json",
+    "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json && tsc -p tsconfig.node.json && npm --prefix video run typecheck",
     "test": "vitest run",
     "dev": "vite build && wrangler dev",
     "build": "vite build",
+    "build:videos": "npm --prefix video run render",
     "build:narration": "node scripts/build-narration.mjs",
     "build:music": "node scripts/build-music.mjs",
     "deploy": "node scripts/deploy.mjs"

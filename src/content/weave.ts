@@ -33,7 +33,7 @@ export const THE_WEAVE: WeaveDef = {
     video: "weave",
     durationSeconds: 52,
     script: {
-      en: "Alternate placing coloured Threads A to N on a shared board, keeping every matching pair and grey Anchor joinable. A valid path steps orthogonally through empty squares, never crosses another path or piece, and spans at least six squares. The first move of a Round places one Thread; every later move places two Threads of different colours. After your rival moves, call a Knot instead of placing to challenge them in the Unravelling to draw every path. If they prove every path, they win the Round; if they give up or run out of time, you win it. First to two Rounds wins.",
+      en: "Alternate placing coloured Threads A to N on a shared board, keeping every matching pair and grey Anchor joinable. A valid path steps orthogonally through empty squares, never crosses another path or piece, and spans at least six squares. The first move of a Round places one Thread; every later move places two Threads of different colours. After your rival moves, call a Knot instead of placing to challenge them in the Unravelling to draw every path. If they join every path, they win the Round; if they give up or run out of time, you win it. First to two Rounds wins.",
     },
     captions: {
       en: [
@@ -41,7 +41,7 @@ export const THE_WEAVE: WeaveDef = {
         { startSeconds: 11, endSeconds: 23, text: "A valid path steps orthogonally through empty squares, never crosses another path or piece, and spans at least six squares." },
         { startSeconds: 23, endSeconds: 33, text: "The first move of a Round places one Thread; every later move places two Threads of different colours." },
         { startSeconds: 33, endSeconds: 44, text: "After your rival moves, call a Knot instead of placing to challenge them in the Unravelling to draw every path." },
-        { startSeconds: 44, endSeconds: 52, text: "If they prove every path, they win the Round; if they give up or run out of time, you win it. First to two Rounds wins." },
+        { startSeconds: 44, endSeconds: 52, text: "If they join every path, they win the Round; if they give up or run out of time, you win it. First to two Rounds wins." },
       ],
     },
   },

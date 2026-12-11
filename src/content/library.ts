@@ -32,7 +32,7 @@ export const THE_CIPHER: CipherDef = {
   },
   explainer: {
     video: "cipher",
-    durationSeconds: 50,
+    durationSeconds: 48,
     script: {
       en: "Build a hidden nine-tile Secret from digits zero to nine and six operators, with one equals sign. Both sides must match, with no leading zeros, no adjacent or edge operators, exact division, and no zero to the zero. Each Turn, both guests submit a nine-tile Guess at once, and both are revealed together. Green means right place, yellow means elsewhere, and red means no more copies in the Secret. Be the only guest to crack your rival's Secret to win. A tie is replayed with fresh Secrets.",
     },
@@ -41,8 +41,8 @@ export const THE_CIPHER: CipherDef = {
         { startSeconds: 0, endSeconds: 10, text: "Build a hidden nine-tile Secret from digits zero to nine and six operators, with one equals sign." },
         { startSeconds: 10, endSeconds: 22, text: "Both sides must match, with no leading zeros, no adjacent or edge operators, exact division, and no zero to the zero." },
         { startSeconds: 22, endSeconds: 34, text: "Each Turn, both guests submit a nine-tile Guess at once, and both are revealed together." },
-        { startSeconds: 34, endSeconds: 43, text: "Green means right place, yellow means elsewhere, and red means no more copies in the Secret." },
-        { startSeconds: 43, endSeconds: 50, text: "Be the only guest to crack your rival's Secret to win. A tie is replayed with fresh Secrets." },
+        { startSeconds: 34, endSeconds: 42, text: "Green means right place, yellow means elsewhere, and red means no more copies in the Secret." },
+        { startSeconds: 42, endSeconds: 48, text: "Be the only guest to crack your rival's Secret to win. A tie is replayed with fresh Secrets." },
       ],
     },
   },
