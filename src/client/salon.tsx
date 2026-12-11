@@ -57,7 +57,9 @@ export function RankingList({ ranking, points, name, label }: { ranking: Ranking
         const place = ranking.slice(0, i).reduce((sum, p) => sum + p.length, 1);
         return (
           <li key={place}>
-            <b>{ordinal(place)}{guests.length > 1 ? " (shared)" : ""}</b> {guests.map(name).join(", ")} <span className="muted small">+{points[i] ?? 0}</span>
+            <span className={`salon-place${place === 1 ? " first" : ""}`}>{ordinal(place)}{guests.length > 1 ? " (shared)" : ""}</span>
+            <span className="salon-place-who">{guests.map(name).join(", ")}</span>
+            <span className="muted small">+{points[i] ?? 0}</span>
           </li>
         );
       })}
@@ -70,14 +72,21 @@ export function SoireeScoreboard({ view, soiree }: { view: InGame; soiree: Soire
   const name = (id: string) => view.guests.find((g) => g.id === id)?.name ?? "";
   const onlooker = !view.guests.some((g) => g.id === view.you);
   const rows = view.series?.standings ?? [...view.guests].sort((a, b) => (soiree.points[b.id] ?? 0) - (soiree.points[a.id] ?? 0)).map((g) => ({ guest: g.id, left: false }));
+  const topPoints = rows.reduce((best, r) => (r.left ? best : Math.max(best, soiree.points[r.guest] ?? 0)), -1);
   return (
     <ol className="salon-score" aria-label="The Soirée score">
-      {rows.map((row) => (
-        <li key={row.guest} className="panel row spread">
-          <b className="serif">{!onlooker && row.guest === view.you ? "You" : name(row.guest)}{soiree.winners.includes(row.guest) && <span aria-label="winner"> ★</span>}</b>
-          <span className="small">{row.left ? "Left" : `${soiree.points[row.guest] ?? 0} points`}</span>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const isYou = !onlooker && row.guest === view.you;
+        const isWinner = soiree.winners.includes(row.guest);
+        const pts = soiree.points[row.guest] ?? 0;
+        const isLeader = !row.left && pts > 0 && pts === topPoints;
+        return (
+          <li key={row.guest} className={`panel row spread${isYou ? " is-you" : ""}${isWinner || isLeader ? " is-winner" : ""}`}>
+            <b className="serif">{isYou ? "You" : name(row.guest)}{isWinner && <span aria-label="winner"> ★</span>}</b>
+            <span className="small">{row.left ? "Left" : `${pts} points`}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

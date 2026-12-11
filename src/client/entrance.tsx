@@ -19,12 +19,13 @@ export function Home({ name, setName, code, setCode, error, host, join, watch }:
   // The Duel/Salon choice stays hidden until a Salon match is in the library.
   const choosable = salonOpen();
   const [kind, setKind] = useState<GameKind>("duel");
+  const salon = choosable && kind === "salon";
   return (
     <Shell phaseKey="home" header={entranceHeader("Welcome")}>
       <section className="entrance">
-        <p className="kicker">A masquerade for two</p>
+        <p className="kicker">{salon ? "A masquerade for three to eight" : "A masquerade for two"}</p>
         <h1>Two-Faced</h1>
-        <p className="muted entrance-lede">Two guests, a mask each, and a series: the best of three matches.</p>
+        <p className="muted entrance-lede">{salon ? "Three to eight guests, a mask each, and a Soirée for points." : "Two guests, a mask each, and a series: the best of three matches."}</p>
         <label className="panel entrance-field">
           <span className="small muted">Your name</span>
           <input value={name} maxLength={MAX_NAME_LENGTH} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
@@ -147,21 +148,25 @@ export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { p
         <div className="entrance-seats">
           {view.guests.map((g) => (
             <div key={g.id} className="panel seat">
-              <MaskIcon mask={g.mask} size={52} />
+              <MaskIcon mask={g.mask} size={salon ? 42 : 52} />
               <span>{g.id === view.you ? "You" : g.name}{g.id === view.host && <span className="muted small"> · Host</span>}</span>
               {view.canRemove && g.id !== view.host && <button className="small" onClick={() => act({ type: "removeGuest", target: g.id })}>Remove</button>}
             </div>
           ))}
-          {Array.from({ length: Math.max(0, total - seats) }, (_, i) => (
-            <div key={`empty-${i}`} className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">{salon ? "An empty seat" : "Waiting for the other guest…"}</span></div>
-          ))}
+          {salon
+            ? seats < total && (
+              <div className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for more guests… ({seats} of {total})</span></div>
+            )
+            : Array.from({ length: Math.max(0, total - seats) }, (_, i) => (
+              <div key={`empty-${i}`} className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for the other guest…</span></div>
+            ))}
         </div>
         <p className="muted small center">{seats} of {total} seats taken.{isHost && salon && seats < SALON_MIN_GUESTS ? ` A Salon needs at least ${SALON_MIN_GUESTS} guests.` : isHost && !salon && seats < total ? " Share the code with the other guest." : ""}</p>
         <GalleryStrip gallery={view.gallery} you={view.you} />
         <SeriesChoice view={view} act={act} />
         <InPersonSwitch view={view} act={act} />
         {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the {salon ? "Soirée" : "series"}.</p>}
-        {isHost && view.startReason && <p className="hint" role="status">{view.startReason}</p>}
+        {isHost && view.startReason && <p className="hint" role="status">{`${view.startReason[0]!.toUpperCase()}${view.startReason.slice(1)}.`}</p>}
         {error && <p className="error">{error}</p>}
       </section>
       {isHost && (
