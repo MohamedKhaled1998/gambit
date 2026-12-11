@@ -88,11 +88,11 @@ describe("a Salon's Foyer", () => {
   it("marks an allowed match that doesn't fit the guests present, and disables start when none fits", () => {
     const three = salonFoyer(3);
     const view = foyerView(three);
-    expect(view.matches.find((m) => m.id === "test-salon-mid")).toMatchObject({ allowed: true, needs: "needs 4–6 guests" });
+    expect(view.matches.find((m) => m.id === "test-salon-mid")).toMatchObject({ allowed: true, needs: { min: 4, max: 6 } });
     expect(view.matches.find((m) => m.id === "test-salon-any")!.needs).toBeNull();
     const onlyMid = must(three, { type: "setAllowedMatches", guest: "g0", matches: ["test-salon-mid"] });
     expect(foyerView(onlyMid).canStart).toBe(false);
-    expect(foyerView(onlyMid).startReason).toBe("no allowed match fits 3 guests");
+    expect(foyerView(onlyMid).startReason).toBe("no allowed match fits these guests");
     expect(reason(onlyMid, { type: "start", guest: "g0" })).toBe("no allowed match fits these guests");
     expect(foyerView(must(onlyMid, { type: "join", guest: "g3", name: "D" })).canStart).toBe(true);
   });

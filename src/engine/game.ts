@@ -66,12 +66,11 @@ const libraryOf = (kind: GameKind): MatchDef[] => LIBRARY.filter((m) => m.kind =
 /** Whether a match plays this many guests. */
 const fits = (def: MatchDef, guests: number): boolean => def.guestCounts.includes(guests);
 
-/** "needs 4–6 guests", for a match that doesn't fit the guests present; null when it fits. */
-function needs(def: MatchDef, guests: number): string | null {
+/** The guest counts a match that doesn't fit the guests present needs, as a range; null when it fits. */
+function needs(def: MatchDef, guests: number): { min: number; max: number } | null {
   if (fits(def, guests)) return null;
   const counts = [...def.guestCounts].sort((a, b) => a - b);
-  const lo = counts[0]!, hi = counts[counts.length - 1]!;
-  return `needs ${lo === hi ? lo : `${lo}–${hi}`} guests`;
+  return { min: counts[0]!, max: counts[counts.length - 1]! };
 }
 
 /** Why the Host can't start yet, or null. */
@@ -725,7 +724,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       return { ...seated, phase: "foyer", canStart: guest === state.host && !blocked, canRemove: guest === state.host,
         seriesLength: state.seriesLength,
         soireeLength: state.soireeLength,
-        startReason: blocked && (blocked === "no allowed match fits these guests" ? `no allowed match fits ${state.guests.length} guests` : blocked),
+        startReason: blocked,
         matches: libraryOf(state.kind).map((m) => ({ id: m.id, name: m.name, allowed: state.allowed.includes(m.id), needs: state.kind === "salon" ? needs(m, state.guests.length) : null })),
         canChoose: guest === state.host,
       };

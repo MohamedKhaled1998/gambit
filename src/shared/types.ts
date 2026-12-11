@@ -22,6 +22,10 @@ export interface Mask {
 
 export type GuestId = string;
 
+/** The languages a device can show the game in: English and Modern Standard Arabic. */
+export const LOCALES = ["en", "ar"] as const;
+export type Locale = (typeof LOCALES)[number];
+
 /** A Duel takes exactly two guests. */
 export const GUESTS_PER_GAME = 2;
 /** A Salon seats three to eight guests. */
@@ -84,6 +88,13 @@ export interface RulesCard {
 
 export type MatchKind = "duel" | "salon";
 
+/** The words of a match a guest reads, in one language other than the English the definition itself is written in. */
+export interface MatchText {
+  name: string;
+  rulesSummary: string;
+  rulesCard: RulesCard;
+}
+
 /**
  * A match: data only. Each match type adds its own settings on top of these, and a new match on an existing
  * match type needs no code change.
@@ -105,6 +116,8 @@ export interface MatchDef {
   explainer: ExplainerDef;
   /** Think time after the explainer video: on a match's first play in a series, and on later plays. */
   thinkSeconds: { first: number; later: number };
+  /** The name, rules summary and Rules card in Arabic; the client picks them by the device's language (the explainer's own captions and script carry theirs). */
+  translations?: { ar?: MatchText };
 }
 
 /** The Cipher's match definition: the common fields plus its own settings. */
@@ -150,8 +163,19 @@ export interface WeaveCheck {
   /** Only one Thread of the colour is down: its partner is placed where the path ends. */
   lone: boolean;
   ok: boolean;
-  reason: string | null;
+  reason: PathReason | null;
 }
+
+/** Why a pair's path isn't valid yet; the client words each in its own language. */
+export type PathReason =
+  | "not joined yet"
+  | "shares a square with another path"
+  | "runs off the playable squares"
+  | "visits a square twice"
+  | "isn't a line of adjacent squares"
+  | "doesn't join the pair"
+  | "passes through a piece"
+  | "shorter than 6 squares";
 
 /** A Thread on a board: the square (row * columns + column) and its colour letter. */
 export interface Thread {
@@ -933,7 +957,7 @@ export interface FinishedMatchView {
 }
 
 export type GuestView =
-  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** A Salon's Soirée length, as chosen. */ soireeLength: SoireeLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: string | null }[]; /** Why start is disabled, or null when it isn't. */ startReason: string | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
+  | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** A Salon's Soirée length, as chosen. */ soireeLength: SoireeLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present, with the guest counts it takes ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: { min: number; max: number } | null }[]; /** Why start is disabled, as a typed reason, or null when it isn't. */ startReason: Rejection | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
   | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** The guests who are here, the counter's total. */ of: number; /** You have tapped Ready. */ readied: boolean })

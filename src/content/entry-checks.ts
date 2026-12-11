@@ -1,6 +1,6 @@
 import type { CaptionCue, ExplainerDef, MatchDef, RulesCard } from "../shared/types";
 
-/** What a match lacks for the library: its explainer metadata, rules summary, structured Rules card and both think times. Empty when it is complete. */
+/** What a match lacks for the library: its explainer metadata, rules summary, structured Rules card, Arabic translation and both think times. Empty when it is complete. */
 export function entryProblems(def: MatchDef): string[] {
   const problems: string[] = [];
   const text = (t: unknown) => typeof t === "string" && t.trim().length > 0;
@@ -39,6 +39,8 @@ export function entryProblems(def: MatchDef): string[] {
   if (!validExplainer(def.explainer)) problems.push("explainer");
   if (!text(def.rulesSummary)) problems.push("rules summary");
   if (!validCard(def.rulesCard)) problems.push("Rules card");
+  const ar = def.translations?.ar;
+  if (!ar || !text(ar.name) || !text(ar.rulesSummary) || !validCard(ar.rulesCard) || !def.explainer?.captions?.ar?.length) problems.push("Arabic translation");
   const t = def.thinkSeconds;
   if (!t || !(t.first > 0) || !(t.later > 0)) problems.push("think times");
   const range = def.kind === "duel" ? [2, 2] : def.kind === "salon" ? [3, 8] : null;

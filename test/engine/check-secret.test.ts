@@ -6,6 +6,34 @@ const tiles = (s: string) => [...s];
 const ok = { ok: true };
 const bad = (reason: RegExp) => ({ ok: false, reason: expect.stringMatching(reason) });
 
+describe("checkSecret gives a typed code for each rule broken, for the client to word in its own language", () => {
+  const codes: [string, string, string][] = [
+    ["fewer than 9 tiles", "1+1=2", "tile count"],
+    ["a tile that isn't one", "12345678x", "not a tile"],
+    ["no =", "12+34+46+", "one equals"],
+    ["two operators side by side", "12++3=1+5", "adjacent operators"],
+    ["an operator at the end", "1234=123+", "operator at an end"],
+    ["unequal sides", "123+4=128", "unequal"],
+    ["a leading zero", "08+73=9^2", "leading zero"],
+    ["0^0", "0^0=1+0+0", "zero to the zero"],
+    ["a huge power", "9^9^9^9=1", "power too large"],
+    ["dividing by zero", "5÷0=1×5+0", "divide by zero"],
+    ["an inexact division", "7÷2=1+2+0", "inexact division"],
+  ];
+  for (const [name, secret, code] of codes) {
+    it(`codes ${name} as "${code}"`, () => {
+      const r = checkSecret([...secret]);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.code).toBe(code);
+    });
+  }
+
+  it("says how many tiles were placed when the count is wrong", () => {
+    const r = checkSecret([..."1+1=2"]);
+    expect(r).toMatchObject({ ok: false, code: "tile count", tiles: 5 });
+  });
+});
+
 describe("checkSecret", () => {
   const table: [string, string, object][] = [
     ["a plain equation", "123+4=127", ok],

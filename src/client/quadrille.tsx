@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ClientAction, type LegalMove, type Piece, type PieceKind, type PublicGuest, type QuadrilleFigure, type QuadrilleView, type RoutineSlot, type Square } from "../shared/types";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
+import { useI18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
 
@@ -11,19 +12,22 @@ function Pattern({ figure }: { figure: QuadrilleFigure }) {
   const lit = new Set(figure.offsets.map(([r, c]) => `${r},${c}`));
   const cells = [];
   for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) cells.push(<i key={`${r},${c}`} className={r === 0 && c === 0 ? "c" : lit.has(`${r},${c}`) ? "on" : ""} />);
-  return <div className="g" aria-hidden="true">{cells}</div>;
+  return <div className="g" dir="ltr" aria-hidden="true">{cells}</div>;
 }
 
 /** The five Figures' patterns as small grids, for the Rules card. */
 export function FigurePatterns({ figures }: { figures: QuadrilleFigure[] }) {
-  return <div className="quad-figrow" aria-label="The five Figures">{figures.map((f) => <FigureCard key={f.id} figure={f} />)}</div>;
+  const { t } = useI18n();
+  return <div className="quad-figrow" aria-label={t("quad.figuresAria")}>{figures.map((f) => <FigureCard key={f.id} figure={f} />)}</div>;
 }
 
 function FigureCard({ figure, status, drag, ...rest }: { figure: QuadrilleFigure | null; status?: RoutineSlot["status"] | undefined; drag?: boolean | undefined } & React.HTMLAttributes<HTMLDivElement>) {
-  const label = figure ? `${figure.name}${status ? `, ${status === "next" ? "next" : status === "used" ? "used" : ""}` : ""}` : status === "out" ? "sits out" : "face down";
+  const { t, named } = useI18n();
+  const figureName = figure ? named("figure", figure.id, figure.name) : "";
+  const label = figure ? `${figureName}${status ? `, ${status === "next" ? t("quad.next") : status === "used" ? t("quad.used") : ""}` : ""}` : status === "out" ? t("quad.sitsOut") : t("quad.faceDown");
   return (
-    <div {...rest} className={`quad-fig${figure ? "" : " down"}${status === "used" ? " used" : ""}${status === "next" ? " next" : ""}${status === "out" ? " out" : ""}${drag ? " drag" : ""}`} aria-label={label}>
-      {figure ? <><Pattern figure={figure} /><div className="nm">{figure.emblem} {figure.name}</div></> : <div className="nm">{status === "out" ? "sits out" : "◆"}</div>}
+    <div {...rest} data-out={t("quad.sitsOut")} className={`quad-fig${figure ? "" : " down"}${status === "used" ? " used" : ""}${status === "next" ? " next" : ""}${status === "out" ? " out" : ""}${drag ? " drag" : ""}`} aria-label={label}>
+      {figure ? <><Pattern figure={figure} /><div className="nm">{figure.emblem} {figureName}</div></> : <div className="nm">{status === "out" ? t("quad.sitsOut") : "◆"}</div>}
     </div>
   );
 }
@@ -39,6 +43,7 @@ function FigureRow({ slots, figures }: { slots: RoutineSlot[]; figures: Quadrill
 
 /** Drag Figure cards to new slots, then Ready; each change is saved so a timeout keeps the order shown. */
 function RoutineEditor({ view, you, act, title, opening }: { view: QuadrilleView; you: string; act: Act; title: string; opening: boolean }) {
+  const { t } = useI18n();
   const [order, setOrder] = useState<string[]>(view.draft ?? []);
   const [held, setHeld] = useState<{ from: number; x: number; y: number } | null>(null);
   useEffect(() => setOrder(view.draft ?? []), [view.step, view.reorderer, view.round]);
@@ -71,7 +76,7 @@ function RoutineEditor({ view, you, act, title, opening }: { view: QuadrilleView
           </div>
         ))}
       </div>
-      <DockSlot><button className="primary" disabled={ready} onClick={() => act({ type: "ready" })}>{ready ? "Ready ✓" : "Ready"} · {view.ready.length} of 2</button></DockSlot>
+      <DockSlot><button className="primary" disabled={ready} onClick={() => act({ type: "ready" })}>{t("quad.readyCount", { label: t(ready ? "quad.readyDone" : "quad.ready"), n: view.ready.length })}</button></DockSlot>
       {held && heldFigure && <div className="quad-ghost card" style={{ left: held.x, top: held.y }} aria-hidden="true"><FigureCard figure={heldFigure} /></div>}
     </section>
   );
@@ -115,6 +120,7 @@ function usePieceSlides(board: React.RefObject<HTMLDivElement | null>) {
 
 /** The Quadrille's match screen, as the prototype's variant B: your side at the bottom, tap or drag a piece, then Confirm. */
 export function QuadrilleScreen({ view, guests, you, now, act, demo = false }: { view: QuadrilleView; guests: PublicGuest[]; you: string; now: number; act: Act; /** An onlooker's view: names instead of "You", and no Confirm. */ demo?: boolean }) {
+  const { t, rich, named } = useI18n();
   const foe = guests.find((g) => g.id !== you)!.id;
   const name = (id: string) => guests.find((g) => g.id === id)?.name ?? "";
   const [selected, setSelected] = useState<string | null>(null);
@@ -172,33 +178,41 @@ export function QuadrilleScreen({ view, guests, you, now, act, demo = false }: {
   };
 
   const last = view.last;
-  const figureName = (id: string) => view.figures.find((f) => f.id === id)?.name;
+  const figureName = (id: string) => { const f = view.figures.find((x) => x.id === id); return f ? named("figure", f.id, f.name) : undefined; };
+  const fallbackFigure = t("quad.fallbackFigure");
   // Who the words speak to: you, or no one when the screen is watched by an onlooker, so every guest is named.
   const me = demo ? null : you;
-  const who = (g: string) => (g === me ? "You" : name(g));
-  const why: Record<string, string> = {
-    "took-crown": "the Crown was taken",
-    "reached-throne": "the Crown reached the Throne",
-    "more-pieces": "more pieces left at the cap",
-    "nearer-throne": "pieces level at the cap, and the Crown is nearer the Throne",
+  const pieceLabel = (p: Piece) => {
+    const crown = p.kind === "crown";
+    return p.owner === me ? t(crown ? "quad.crownMine" : "quad.escortMine") : me === null ? t(crown ? "quad.crownOf" : "quad.escortOf", { name: name(p.owner) }) : t(crown ? "quad.crownTheirs" : "quad.escortTheirs");
   };
-  const roundEnd = view.won ? (view.won.winner === null ? "The round ended level at the cap: it is played again and doesn't count." : `${who(view.won.winner)} won the round: ${why[view.won.why]}.`) : null;
+    const why: Record<string, string> = {
+    "took-crown": t("quad.crownTaken"),
+    "reached-throne": t("quad.crownReached"),
+    "more-pieces": t("quad.morePieces"),
+    "nearer-throne": t("quad.nearer"),
+  };
+  const roundEnd = view.won ? (view.won.winner === null ? t("quad.levelCap") : view.won.winner === me ? t("quad.youWonRound", { why: why[view.won.why]! }) : t("quad.roundWon", { name: name(view.won.winner), why: why[view.won.why]! })) : null;
+  const nextFigure = (g: string) => figureName(view.routines[g]!.find((x) => x.status === "next")?.figure ?? "") ?? fallbackFigure;
   const banner =
-    view.penalty ? `${who(view.penalty)} ran out of time: ${view.mover === me ? "you move" : `${name(view.mover!)} moves`} one of ${view.penalty === me ? "your" : `${name(view.penalty)}'s`} pieces with ${view.penalty === me ? "your" : "their"} ${figureName(view.routines[view.penalty]!.find((x) => x.status === "next")?.figure ?? "") ?? "Figure"}.`
-    : last?.timeout ? `${who(last.guest)} ran out of time${last.timeout === "random" ? " twice, so a random legal move was played" : ", so the other guest made the move"}.`
-    : last?.skipped ? `${last.guest === me ? "You have" : `${name(last.guest)} has`} no legal square for ${figureName(last.figure)}: the turn is skipped and the Figure spent.` : null;
+    view.penalty ? (view.penalty === me ? t("quad.penaltyYou", { mover: name(view.mover!), figure: nextFigure(view.penalty) })
+      : view.mover === me ? t("quad.penaltyOpp", { name: name(view.penalty), figure: nextFigure(view.penalty) })
+      : t("quad.penaltyWatch", { name: name(view.penalty), mover: name(view.mover!), figure: nextFigure(view.penalty) }))
+    : last?.timeout ? (last.timeout === "random" ? (last.guest === me ? t("quad.timeoutTwiceYou") : t("quad.timeoutTwice", { name: name(last.guest) })) : (last.guest === me ? t("quad.timeoutOnceYou") : t("quad.timeoutOnce", { name: name(last.guest) })))
+    : last?.skipped ? (last.guest === me ? t("quad.skippedYou", { figure: figureName(last.figure) ?? fallbackFigure }) : t("quad.skipped", { name: name(last.guest), figure: figureName(last.figure) ?? fallbackFigure }))
+    : null;
   const ms = view.deadline === null ? null : view.deadline - now;
   const mover = view.penalty ?? you;
-  const fig = mine ? figureName(view.routines[mover]!.find((x) => x.status === "next")?.figure ?? "") : null;
+  const fig = mine ? figureName(view.routines[mover]!.find((x) => x.status === "next")?.figure ?? "") ?? fallbackFigure : null;
   // A penalty move is made with the late guest's Figure, not the mover's.
-  const moverFig = view.mover ? figureName(view.routines[view.penalty ?? view.mover]!.find((x) => x.status === "next")?.figure ?? "") : null;
+  const moverFig = view.mover ? nextFigure(view.penalty ?? view.mover) : null;
   const editing = view.step === "routine" || (view.step === "reorder" && view.reorderer === you);
   const status: React.ReactNode =
     view.step === "done" ? (roundEnd ?? "")
-    : view.step === "routine" ? (view.ready.includes(you) ? (view.ready.length === 2 ? "" : `Waiting for ${name(foe)}… (1 of 2 ready)`) : view.ready.length ? `${name(foe)} is ready (1 of 2).` : "")
-    : view.step === "reorder" ? (view.reorderer === you ? "" : `${name(view.reorderer!)} is re-ordering…`)
-    : mine ? (pending ? "Confirm, or pick again." : view.penalty ? <><b>{name(view.penalty)}'s</b> Figure is <b>{fig}</b>. Move one of their pieces.</> : <>Tap or drag a piece to use <b>{fig}</b>.</>)
-    : view.penalty ? <>{name(view.mover!)} is moving one of your pieces with your <b>{moverFig}</b>…</> : <>{name(view.mover!)} is moving with <b>{moverFig}</b>…</>;
+    : view.step === "routine" ? (view.ready.includes(you) ? (view.ready.length === 2 ? "" : t("quad.waitingFoe", { name: name(foe) })) : view.ready.length ? t("quad.foeReady", { name: name(foe) }) : "")
+    : view.step === "reorder" ? (view.reorderer === you ? "" : t("quad.reordering", { name: name(view.reorderer!) }))
+    : mine ? (pending ? t("quad.confirmOrPick") : view.penalty ? rich("quad.penaltyMove", { name: name(view.penalty), figure: fig! }) : rich("quad.tapOrDrag", { figure: fig! }))
+    : view.penalty ? rich("quad.movingYours", { name: name(view.mover!), figure: moverFig! }) : rich("quad.moving", { name: name(view.mover!), figure: moverFig! });
 
   // While a move waits for Confirm, the piece is drawn faded where it stands and whole on its new square.
   const moving = pending && selected ? view.pieces.find((p) => p.id === selected) ?? null : null;
@@ -220,7 +234,7 @@ export function QuadrilleScreen({ view, guests, you, now, act, demo = false }: {
           {isPending && moving ? (
             <PieceMark kind={moving.kind} mine={moving.owner === you} className="sel" data-pid={moving.id} />
           ) : p && (
-            <PieceMark kind={p.kind} mine={p.owner === you} data-pid={moving?.id === p.id ? undefined : p.id} aria-label={`${p.owner === me ? "your" : me === null ? `${name(p.owner)}'s` : "their"} ${p.kind}`}
+            <PieceMark kind={p.kind} mine={p.owner === you} data-pid={moving?.id === p.id ? undefined : p.id} aria-label={pieceLabel(p)}
               className={`${selected === p.id ? "sel" : ""}${moving?.id === p.id ? " ghosted" : ""}${canMove ? " movable" : ""}${canMove && !selected ? " pulse" : ""}`}
               onPointerDown={down(p)} onPointerMove={(e) => ghost && setGhost({ x: e.clientX, y: e.clientY })} onPointerUp={up} onPointerCancel={() => setGhost(null)} onClick={() => tap(p)} />
           )}
@@ -228,15 +242,15 @@ export function QuadrilleScreen({ view, guests, you, now, act, demo = false }: {
       );
     }
   }
-  const tookLine = (g: string) => (view.taken[g]!.length ? ` · took ${view.taken[g]!.map((k) => TAKEN[k]).join(" ")}` : "");
+  const tookLine = (g: string) => (view.taken[g]!.length ? t("quad.took", { pieces: view.taken[g]!.map((k) => TAKEN[k]).join(" ") }) : "");
   // Round 1 opens with the coin toss; later rounds alternate who goes first.
   const opening = view.step === "routine"
-    ? `${view.round === 1 && !view.won ? "The coin says: " : me === null ? "The guests take turns going first: " : "You take turns going first: "}${view.first === me ? "you go first" : `${name(view.first)} goes first`}.`
+    ? t(view.round === 1 && !view.won ? "quad.coinSays" : me === null ? "quad.turnsWatch" : "quad.turnsYou", { line: view.first === me ? t("quad.youFirst") : t("quad.theyFirst", { name: name(view.first) }) })
     : null;
   // The coin toss, the banners and the move prompt are one status line.
   const line = [opening, view.step === "routine" ? roundEnd : null, banner, demo ? null : status].filter((x): x is NonNullable<typeof x> => x !== null && x !== "");
   const pips = (id: string) => (
-    <span className="weave-pips" aria-label={`${view.points[id] ?? 0} of ${view.roundsToWin} rounds`}>
+    <span className="weave-pips" aria-label={t("weave.roundsAria", { n: view.points[id] ?? 0, total: view.roundsToWin })}>
       {Array.from({ length: view.roundsToWin }, (_, j) => <span key={j} className={`weave-pip${(view.points[id] ?? 0) > j ? " on" : ""}`} />)}
     </span>
   );
@@ -244,34 +258,36 @@ export function QuadrilleScreen({ view, guests, you, now, act, demo = false }: {
     const g = guests.find((x) => x.id === id)!;
     return (
       <div className={`rowlbl quad-lbl${view.mover === id || view.reorderer === id ? " turn" : ""}`}>
-        <MaskIcon mask={g.mask} size={20} /> <span>{text}{view.first === id ? " · first" : ""}{tookLine(id)}</span> {pips(id)}
-        {id === foe && <span className="quad-cycle">Cycle {Math.min(view.cycle, view.cycleCap)} of {view.cycleCap}</span>}
+        <MaskIcon mask={g.mask} size={20} /> <span>{text}{view.first === id ? t("quad.first") : ""}{tookLine(id)}</span> {pips(id)}
+        {id === foe && <span className="quad-cycle">{t("quad.cycle", { n: Math.min(view.cycle, view.cycleCap), cap: view.cycleCap })}</span>}
       </div>
     );
   };
 
   return (
     <section className="fit quad-fit">
-      {label(foe, `${name(foe)}'s Routine${view.reorderer === foe ? " · re-ordering…" : ""}`)}
+      {label(foe, `${t("quad.routineOf", { name: name(foe) })}${view.reorderer === foe ? t("quad.reorderingTag") : ""}`)}
       <FigureRow slots={view.routines[foe]!} figures={view.figures} />
       <div className="quad-boardwrap">
-        <div ref={boardRef} className="quad-board" style={{ gridTemplateColumns: `repeat(${view.columns}, 1fr)`, gridTemplateRows: `repeat(${view.rows}, 1fr)`, aspectRatio: `${view.columns} / ${view.rows}` }} aria-label="the board">{squares}</div>
+        <div ref={boardRef} className="quad-board" dir="ltr" style={{ gridTemplateColumns: `repeat(${view.columns}, 1fr)`, gridTemplateRows: `repeat(${view.rows}, 1fr)`, aspectRatio: `${view.columns} / ${view.rows}` }} aria-label={t("quad.stageAria")}>{squares}</div>
       </div>
       <p className="quad-status" role="status">{line.map((x, i) => <span key={i}>{i > 0 ? " " : ""}{x}</span>)}</p>
       {mine && !demo && (
         <DockSlot>
           <div className="dock-row">
-            <button className="primary" disabled={!selected || !pending} onClick={() => act({ type: "move", piece: selected!, row: pending!.row, column: pending!.column })}>Confirm move</button>
-            {(selected || pending) && <button className="secondary" onClick={() => { setSelected(null); setPending(null); }}>Undo</button>}
+            <button className="primary" disabled={!selected || !pending} onClick={() => act({ type: "move", piece: selected!, row: pending!.row, column: pending!.column })}>{t("quad.confirm")}</button>
+            {(selected || pending) && <button className="secondary" onClick={() => { setSelected(null); setPending(null); }}>{t("quad.undo")}</button>}
           </div>
         </DockSlot>
       )}
       {editing ? (
-        <RoutineEditor view={view} you={you} act={act} title={view.step === "routine" ? "Set your Routine" : "Re-order your Routine"} opening={view.step === "routine" && view.first !== you} />
+        <RoutineEditor view={view} you={you} act={act} title={t(view.step === "routine" ? "quad.setRoutine" : "quad.reorderRoutine")} opening={view.step === "routine" && view.first !== you} />
       ) : (
         <FigureRow slots={view.routines[you]!} figures={view.figures} />
       )}
-      {label(you, editing ? `${demo ? `${name(you)} is ${view.step === "routine" ? "setting" : "re-ordering"} their Routine` : `${view.step === "routine" ? "Set your Routine" : "Re-order your Routine"}: drag a Figure to a new slot`}${view.step === "routine" && view.first !== you ? " · slot 5 sits out" : ""}` : `${demo ? `${name(you)}'s` : "Your"} Routine${view.routines[you]!.some((x) => x.status === "out") ? " · slot 5 sits out" : ""}`)}
+      {label(you, editing
+        ? `${demo ? t(view.step === "routine" ? "quad.setLabelWatch" : "quad.reorderLabelWatch", { name: name(you) }) : t("quad.dragHint", { title: t(view.step === "routine" ? "quad.setRoutine" : "quad.reorderRoutine") })}${view.step === "routine" && view.first !== you ? t("quad.slot5") : ""}`
+        : `${demo ? t("quad.routineOf", { name: name(you) }) : t("quad.yourRoutine")}${view.routines[you]!.some((x) => x.status === "out") ? t("quad.slot5") : ""}`)}
       {ghost && piece && <div className="quad-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true"><PieceMark kind={piece.kind} mine={piece.owner === you} /></div>}
     </section>
   );

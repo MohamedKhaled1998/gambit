@@ -1,9 +1,9 @@
-import type { Thread, WeaveBoard, WeaveCheck, WeavePaths } from "../../shared/types";
+import type { PathReason, Thread, WeaveBoard, WeaveCheck, WeavePaths } from "../../shared/types";
 
 /** A path must be at least this many squares long, counting both ends. */
 export const MIN_PATH = 6;
 
-export type PathCheck = { ok: true } | { ok: false; reasons: Record<string, string> };
+export type PathCheck = { ok: true } | { ok: false; reasons: Record<string, PathReason> };
 
 /**
  * Whether `paths` join every pair on the board: the Anchors' pairs and each colour with a Thread down.
@@ -27,7 +27,7 @@ export function checkPaths(board: WeaveBoard, threads: readonly Thread[], paths:
   for (let cell = 0; cell < total; cell++) if (at(cell) !== "." && at(cell) !== "#") add(cell, at(cell));
   for (const t of threads) add(t.cell, t.colour);
 
-  const reasons: Record<string, string> = {};
+  const reasons: Record<string, PathReason> = {};
   const owners = new Map<number, string[]>();
   for (const colour of [...ends.keys()].sort()) {
     const path = paths[colour];
@@ -44,7 +44,7 @@ export function checkPaths(board: WeaveBoard, threads: readonly Thread[], paths:
   }
   return Object.keys(reasons).length === 0 ? { ok: true } : { ok: false, reasons };
 
-  function pathProblem(colour: string, path: number[], own: number[]): string | null {
+  function pathProblem(colour: string, path: number[], own: number[]): PathReason | null {
     if (path.some((c) => !Number.isInteger(c) || c < 0 || c >= total || at(c) === "#")) return "runs off the playable squares";
     if (new Set(path).size !== path.length) return "visits a square twice";
     for (let i = 1; i < path.length; i++) {

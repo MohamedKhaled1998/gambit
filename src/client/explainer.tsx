@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { explainerAudioUrl, explainerVideoUrl } from "../shared/media";
 import type { CaptionCue, ExplainerView } from "../shared/types";
+import { useI18n } from "./i18n";
 
 function formatTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -31,8 +32,10 @@ export interface ExplainerPlayerProps {
   paused?: boolean;
   /** Whether this device plays the explainer voiceover aloud in intro mode (or starts unmuted in replay mode). */
   audible: boolean;
-  /** Locale for voiceover track and captions. */
+  /** Locale for the voiceover track. */
   locale?: "en" | "ar";
+  /** Locale for the captions: the device's language, whichever voiceover plays. */
+  captionLocale?: "en" | "ar";
   /** Callback to close on-demand replay (replay mode). */
   onClose?: () => void;
 }
@@ -47,6 +50,7 @@ export function ExplainerPlayer({
   paused = false,
   audible,
   locale = "en",
+  captionLocale = locale,
   onClose,
 }: ExplainerPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -61,7 +65,8 @@ export function ExplainerPlayer({
   const [localTime, setLocalTime] = useState(0);
   const [replayMuted, setReplayMuted] = useState(!audible);
 
-  const cues = explainer.captions[locale] ?? explainer.captions.en;
+  const cues = explainer.captions[captionLocale] ?? explainer.captions.en;
+  const { t } = useI18n();
   const duration = Math.max(1, explainer.durationSeconds);
 
   const syncedTime = mode === "intro" ? Math.max(0, Math.min(duration, (now - startedAt) / 1000)) : localTime;
@@ -223,10 +228,10 @@ export function ExplainerPlayer({
             onError={() => setVideoError(true)}
           />
         ) : (
-          <div className="explainer-placeholder" aria-label={`${matchName} explainer stage`}>
-            <p className="kicker">Explainer</p>
+          <div className="explainer-placeholder" aria-label={t("explainer.stage", { name: matchName })}>
+            <p className="kicker">{t("explainer.kicker")}</p>
             <h2 className="serif">{matchName}</h2>
-            <p className="small muted">Synced visual guide · {formatTime(syncedTime)} / {formatTime(duration)}</p>
+            <p className="small muted">{t("explainer.guide", { time: formatTime(syncedTime), total: formatTime(duration) })}</p>
           </div>
         )}
 
@@ -254,21 +259,21 @@ export function ExplainerPlayer({
             type="button"
             className="secondary small"
             onClick={togglePlay}
-            aria-label={playing ? "Pause explainer" : "Play explainer"}
+            aria-label={t(playing ? "explainer.pause" : "explainer.play")}
           >
-            {playing ? "⏸ Pause" : "▶ Play"}
+            {t(playing ? "explainer.pauseButton" : "explainer.playButton")}
           </button>
           <input
             type="range"
             className="explainer-scrub"
-            aria-label="Seek explainer"
+            aria-label={t("explainer.seek")}
             min={0}
             max={duration}
             step={0.1}
             value={Math.min(duration, syncedTime)}
             onChange={(e) => seekTo(Number(e.target.value))}
           />
-          <span className="explainer-time small muted">{formatTime(syncedTime)} / {formatTime(duration)}</span>
+          <span className="explainer-time small muted" dir="ltr">{formatTime(syncedTime)} / {formatTime(duration)}</span>
           {!audioError && (
             <button
               type="button"
@@ -277,7 +282,7 @@ export function ExplainerPlayer({
                 if (replayMuted) unmuteVoiceover();
                 else setReplayMuted(true);
               }}
-              aria-label={replayMuted ? "Unmute voiceover" : "Mute voiceover"}
+              aria-label={t(replayMuted ? "explainer.unmute" : "explainer.mute")}
             >
               {replayMuted ? "🔇" : "🔊"}
             </button>
@@ -288,18 +293,18 @@ export function ExplainerPlayer({
       <p className="explainer-caption" role="status" aria-live="polite">{captionText}</p>
 
       {mode === "intro" && isMuted && (
-        <p className="small muted center">In-person mode: captions on, voiceover muted.</p>
+        <p className="small muted center">{t("explainer.inPerson")}</p>
       )}
 
       {mode === "intro" && !isMuted && autoplayBlocked && !audioError && (
         <button type="button" className="secondary small explainer-unmute" onClick={unmuteVoiceover}>
-          🔊 Tap to unmute voiceover
+          {t("explainer.tapUnmute")}
         </button>
       )}
 
       {mode === "replay" && onClose && (
         <button type="button" className="secondary explainer-back" onClick={onClose}>
-          Back
+          {t("common.back")}
         </button>
       )}
     </div>

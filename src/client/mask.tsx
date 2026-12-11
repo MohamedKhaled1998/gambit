@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { COLOURS, type Colour, type Mask } from "../shared/types";
+import { useI18n, type I18n } from "./i18n";
 
 export const PALETTE: Record<Colour, string> = {
   gold: "#d6a823", silver: "#c3c9d6", red: "#c8352c", sapphire: "#2f60cc", emerald: "#1d9a6b", onyx: "#45454f", amethyst: "#8a4fbf",
@@ -7,8 +8,14 @@ export const PALETTE: Record<Colour, string> = {
 const INK = "#12121a";
 const CREAM = "#f3e9d2";
 
-export const maskLabel = (m: Mask) =>
-  `${m.colour} ${m.shape} mask${m.trim ? ` with ${m.trim}` : ""}, ${m.feathers === 0 ? "no feathers" : `${m.feathers} feather${m.feathers === 1 ? "" : "s"}`}`;
+/** A mask in words, in this language. */
+export const maskLabel = ({ t, n }: Pick<I18n, "t" | "n">, m: Mask) =>
+  t("mask.label", {
+    colour: t(`colour.${m.colour}`),
+    shape: t(`shape.${m.shape}`),
+    trim: m.trim ? t("mask.withTrim", { trim: t(`trim.${m.trim}`) }) : "",
+    feathers: n("mask.feathers", m.feathers),
+  });
 
 /** Feather `i` of `n`, fanned above the mask in the palette-neutral cream-edged style so it stays countable at 48px. */
 function Feathers({ n, fill, ink }: { n: number; fill: string; ink: string }) {
@@ -59,11 +66,12 @@ function Trim({ trim }: { trim: NonNullable<Mask["trim"]> }) {
 
 /** A mask drawn from its traits, at avatar (20px) up to play (48px+) sizes. */
 function MaskIconUnmemoized({ mask, size = 40, className }: { mask: Mask; size?: number; className?: string }) {
+  const i18n = useI18n();
   const fill = PALETTE[mask.colour];
   const ink = INK;
   const hatch = `hatch-${mask.colour}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 60 60" role="img" aria-label={maskLabel(mask)} className={className} style={{ verticalAlign: "middle" }}>
+    <svg width={size} height={size} viewBox="0 0 60 60" role="img" aria-label={maskLabel(i18n, mask)} className={className} style={{ verticalAlign: "middle" }}>
       <defs>
         <pattern id={hatch} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="3" stroke={ink} strokeWidth="0.7" opacity="0.45" />
@@ -78,8 +86,9 @@ function MaskIconUnmemoized({ mask, size = 40, className }: { mask: Mask; size?:
 
 /** The six colours with their names, for a Rules card of a match with masks. */
 export function ColourStrip() {
+  const { t } = useI18n();
   return (
-    <ul className="colour-strip" aria-label="The six colours">
+    <ul className="colour-strip" aria-label={t("mask.colours")}>
       {COLOURS.map((c) => (
         <li key={c}><span className="swatch" style={{ background: PALETTE[c] }} /> {c}</li>
       ))}

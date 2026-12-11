@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MaskIcon } from "./mask";
+import { useI18n } from "./i18n";
 
 /** The shell's dock, where a screen's one primary button lives; null until the shell has mounted it. */
 const DockTarget = createContext<HTMLElement | null>(null);
@@ -22,16 +23,17 @@ export function ShellHeader({ phase, deadline, now, score, lowMs = 30_000, pause
   onMenu?: (() => void) | undefined;
   action?: ReactNode;
 }) {
+  const { t } = useI18n();
   const low = deadline !== null && lowMs > 0 && deadline - now < lowMs;
   return (
     <header className="shell-header">
-      {onMenu ? <button className="quiet menu-button" aria-label="Menu" aria-haspopup="dialog" onClick={onMenu}>☰</button> : <span />}
+      {onMenu ? <button className="quiet menu-button" aria-label={t("common.menu")} aria-haspopup="dialog" onClick={onMenu}>☰</button> : <span />}
       <div className="shell-phase">
         <div className="weave-phase">{phase}</div>
         {deadline !== null && <div className={`shell-clock${low ? " low" : ""}${paused ? " is-paused" : ""}`} role="timer">{clockText(deadline, now)}</div>}
       </div>
       <div className="shell-right">
-        {score && <div className="shell-score" aria-label={`Series score ${score}`}>{score}</div>}
+        {score && <div className="shell-score" aria-label={t("shell.seriesScore", { score })}>{score}</div>}
         {action}
       </div>
     </header>
@@ -70,6 +72,7 @@ export function DockSlot({ children }: { children: ReactNode }) {
 
 /** A bottom sheet over the screen, closed by its backdrop, its Close button or Escape. */
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const { t } = useI18n();
   const sheet = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -85,19 +88,20 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
       <div className="sheet" ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grip" aria-hidden="true" />
         {children}
-        <button className="quiet sheet-close" onClick={onClose}>Close</button>
+        <button className="quiet sheet-close" onClick={onClose}>{t("common.close")}</button>
       </div>
     </div>
   );
 }
 
 /** The frame shown while a seat is being taken, in place of a blank screen. */
-export function Loading({ message = "Taking your seat…" }: { message?: string }) {
+export function Loading({ message }: { message?: string }) {
+  const { t } = useI18n();
   return (
     <div className="loading fade-in" role="status" aria-live="polite">
       <div className="loading-mask"><MaskIcon mask={{ colour: "gold", shape: "plain", trim: null, feathers: 0 }} size={64} /></div>
-      <p className="kicker">Two-Faced</p>
-      <p>{message}</p>
+      <p className="kicker">{t("app.name")}</p>
+      <p>{message ?? t("app.loading")}</p>
     </div>
   );
 }

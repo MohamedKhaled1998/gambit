@@ -138,6 +138,10 @@ describe("library entry checks reject an incomplete match", () => {
     expect(entryProblems({ ...good, rulesCard: { goal: "g", play: [], win: ["y"], limits: ["z"] } })).toContain("Rules card");
     expect(entryProblems({ ...good, rulesCard: { goal: "g", play: ["x"], win: [], limits: ["z"] } })).toContain("Rules card");
     expect(entryProblems({ ...good, rulesCard: { goal: "g", play: ["x"], win: ["y"], limits: [] } })).toContain("Rules card");
+    expect(entryProblems({ ...good, translations: {} })).toContain("Arabic translation");
+    expect(entryProblems({ ...good, translations: { ar: { ...good.translations!.ar!, name: " " } } })).toContain("Arabic translation");
+    expect(entryProblems({ ...good, translations: { ar: { ...good.translations!.ar!, rulesCard: { ...good.translations!.ar!.rulesCard, win: [] } } } })).toContain("Arabic translation");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, captions: { en: good.explainer.captions.en } } })).toContain("Arabic translation");
     expect(entryProblems({ ...good, thinkSeconds: { first: 0, later: 30 } })).toContain("think times");
     expect(entryProblems({ ...good, thinkSeconds: { first: 90, later: undefined as never } })).toContain("think times");
   });

@@ -10,9 +10,18 @@ export const TILES: readonly string[] = [...DIGITS, ...OPERATORS];
 /** A power may not grow past this many bits, so `9^9^9…` can't hang the game. */
 const MAX_POWER_BITS = 4096;
 
-export type SecretCheck = { ok: true } | { ok: false; reason: string };
+/** Which rule a secret breaks; the client words each in its own language. */
+export const SECRET_CODES = ["tile count", "not a tile", "one equals", "adjacent operators", "operator at an end", "unequal", "leading zero", "zero to the zero", "power too large", "divide by zero", "inexact division"] as const;
+export type SecretReason = (typeof SECRET_CODES)[number];
 
-class Invalid extends Error {}
+/** A rule broken: `reason` is the English sentence, `code` the typed reason to look up, `tiles` how many were placed (for a wrong count). */
+export type SecretCheck = { ok: true } | { ok: false; reason: string; code: SecretReason; tiles?: number };
+
+class Invalid extends Error {
+  constructor(message: string, readonly code: SecretReason, readonly tiles?: number) {
+    super(message);
+  }
+}
 
 const isDigit = (t: string) => t.length === 1 && DIGITS.includes(t);
 const isOperator = (t: string) => t.length === 1 && OPERATORS.includes(t);
@@ -26,7 +35,7 @@ function evaluate(side: readonly string[]): bigint {
     let j = i;
     while (j < side.length && isDigit(side[j]!)) j++;
     const digits = side.slice(i, j).join("");
-    if (digits.length > 1 && digits.startsWith("0")) throw new Invalid("no number can have a leading zero");
+    if (digits.length > 1 && digits.startsWith("0")) throw new Invalid("no number can have a leading zero", "leading zero");
     nums.push(BigInt(digits));
     if (j < side.length) ops.push(side[j]!);
     i = j + 1;
@@ -60,33 +69,33 @@ function evaluate(side: readonly string[]): bigint {
 }
 
 function power(base: bigint, exp: bigint): bigint {
-  if (base === 0n && exp === 0n) throw new Invalid("0^0 isn't allowed");
+  if (base === 0n && exp === 0n) throw new Invalid("0^0 isn't allowed", "zero to the zero");
   if (base <= 1n) return exp === 0n ? 1n : base;
-  if (exp > BigInt(MAX_POWER_BITS) || BigInt(base.toString(2).length) * exp > BigInt(MAX_POWER_BITS)) throw new Invalid("that power is too large to work out");
+  if (exp > BigInt(MAX_POWER_BITS) || BigInt(base.toString(2).length) * exp > BigInt(MAX_POWER_BITS)) throw new Invalid("that power is too large to work out", "power too large");
   return base ** exp;
 }
 
 function divide(a: bigint, b: bigint): bigint {
-  if (b === 0n) throw new Invalid("can't divide by zero");
-  if (a % b !== 0n) throw new Invalid("every ÷ must divide exactly");
+  if (b === 0n) throw new Invalid("can't divide by zero", "divide by zero");
+  if (a % b !== 0n) throw new Invalid("every ÷ must divide exactly", "inexact division");
   return a / b;
 }
 
 /** Whether these tiles are a valid secret, and if not, the first rule they break. */
 export function checkSecret(tiles: readonly string[]): SecretCheck {
   try {
-    if (tiles.length !== SECRET_LENGTH) throw new Invalid(`a secret takes exactly ${SECRET_LENGTH} tiles (${tiles.length} so far)`);
-    if (tiles.some((t) => !TILES.includes(t))) throw new Invalid("that isn't a tile");
-    if (tiles.filter((t) => t === "=").length !== 1) throw new Invalid("a secret needs exactly one =");
-    for (let i = 1; i < tiles.length; i++) if (isOperator(tiles[i]!) && isOperator(tiles[i - 1]!)) throw new Invalid("no two operators can sit side by side");
-    if (isOperator(tiles[0]!) || isOperator(tiles[tiles.length - 1]!)) throw new Invalid("no operator at either end");
+    if (tiles.length !== SECRET_LENGTH) throw new Invalid(`a secret takes exactly ${SECRET_LENGTH} tiles (${tiles.length} so far)`, "tile count", tiles.length);
+    if (tiles.some((t) => !TILES.includes(t))) throw new Invalid("that isn't a tile", "not a tile");
+    if (tiles.filter((t) => t === "=").length !== 1) throw new Invalid("a secret needs exactly one =", "one equals");
+    for (let i = 1; i < tiles.length; i++) if (isOperator(tiles[i]!) && isOperator(tiles[i - 1]!)) throw new Invalid("no two operators can sit side by side", "adjacent operators");
+    if (isOperator(tiles[0]!) || isOperator(tiles[tiles.length - 1]!)) throw new Invalid("no operator at either end", "operator at an end");
     const at = tiles.indexOf("=");
     const left = evaluate(tiles.slice(0, at));
     const right = evaluate(tiles.slice(at + 1));
-    if (left !== right) throw new Invalid("the two sides are not equal");
+    if (left !== right) throw new Invalid("the two sides are not equal", "unequal");
     return { ok: true };
   } catch (e) {
-    if (e instanceof Invalid) return { ok: false, reason: e.message };
+    if (e instanceof Invalid) return { ok: false, reason: e.message, code: e.code, ...(e.tiles !== undefined ? { tiles: e.tiles } : {}) };
     throw e;
   }
 }

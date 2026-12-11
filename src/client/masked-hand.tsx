@@ -4,40 +4,33 @@ import type { ClientAction, MaskedHandAccusation, MaskedHandUnmasking, MaskedHan
 import { ACCUSATION_FIRST_NUMBER } from "../shared/types";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
+import { useI18n, type I18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
 
 /** Hand ranks, strongest first, as the picker and the Rules card name them. Text, never colour alone. */
-const RANKS: { rank: MaskedHandAccusation["rank"]; label: string; short: string }[] = [
-  { rank: "four-of-a-kind", label: "Four of a kind", short: "4 of a kind" },
-  { rank: "full-house", label: "Full house", short: "Full house" },
-  { rank: "straight", label: "Straight", short: "Straight" },
-  { rank: "three-of-a-kind", label: "Three of a kind", short: "3 of a kind" },
-  { rank: "two-pair", label: "Two pair", short: "Two pair" },
-  { rank: "pair", label: "Pair", short: "Pair" },
-  { rank: "high-card", label: "High card", short: "High card" },
-];
+const RANKS: MaskedHandAccusation["rank"][] = ["four-of-a-kind", "full-house", "straight", "three-of-a-kind", "two-pair", "pair", "high-card"];
 
 /** "a pair of 10s": an Accusation in words. */
-export function accusationText(a: MaskedHandAccusation | null): string {
-  if (!a) return "none";
-  const label = RANKS.find((r) => r.rank === a.rank)!.label.toLowerCase();
-  return a.rank === "straight" ? `${a.number} straight` : a.rank === "high-card" ? `${a.number} high` : `${label}, ${a.number}`;
+export function accusationText(a: MaskedHandAccusation | null, { t }: Pick<I18n, "t">): string {
+  if (!a) return t("mh.accuseNone");
+  return a.rank === "straight" ? t("mh.accuseStraight", { n: a.number }) : a.rank === "high-card" ? t("mh.accuseHigh", { n: a.number }) : t("mh.accuseRank", { rank: t(`mh.hand.${a.rank}`).toLowerCase(), n: a.number });
 }
 
 /** A five-card hand in plain words, e.g. "three of a kind, 9" or "full house, 9 over 7". */
-export function handText(h: { rank: MaskedHandAccusation["rank"]; numbers: number[] }): string {
-  if (h.rank === "full-house" && h.numbers.length >= 2) return `full house, ${h.numbers[0]} over ${h.numbers[1]}`;
-  if (h.rank === "two-pair" && h.numbers.length >= 2) return `two pair, ${h.numbers[0]} & ${h.numbers[1]}`;
-  return accusationText({ rank: h.rank, number: h.numbers[0] ?? 0 });
+export function handText(h: { rank: MaskedHandAccusation["rank"]; numbers: number[] }, i18n: Pick<I18n, "t">): string {
+  if (h.rank === "full-house" && h.numbers.length >= 2) return i18n.t("mh.handFullHouse", { a: h.numbers[0]!, b: h.numbers[1]! });
+  if (h.rank === "two-pair" && h.numbers.length >= 2) return i18n.t("mh.handTwoPair", { a: h.numbers[0]!, b: h.numbers[1]! });
+  return accusationText({ rank: h.rank, number: h.numbers[0] ?? 0 }, i18n);
 }
 
 /** A masquerade playing card: warm paper stock with Bodoni numeral face up, patterned plum/gold face down. */
 function Card({ n, hidden = false, small = false, flip = false, label }: { n?: number; hidden?: boolean; small?: boolean; flip?: boolean; label?: string }) {
+  const { t } = useI18n();
   return (
     <span
       className={`mh-card${hidden ? " back" : ""}${small ? " sm" : ""}${flip ? " reveal" : ""}`}
-      aria-label={label ?? (hidden ? "hidden card" : `card ${n}`)}
+      aria-label={label ?? (hidden ? t("mh.hiddenCard") : t("mh.card", { n: n! }))}
     >
       {hidden ? (
         <span className="mh-card-emblem" aria-hidden="true">◆</span>
@@ -62,42 +55,46 @@ function Cards({ ns, label, small = false, flip = false }: { ns: number[]; label
 
 /** Mini progress bar toward the Safe target in The Masked Table. */
 function TargetBar({ chips, target, safe }: { chips: number; target: number; safe: boolean }) {
+  const { t } = useI18n();
   const pct = safe ? 100 : Math.max(0, Math.min(100, Math.round((chips / Math.max(1, target)) * 100)));
   return (
-    <span className={`mh-target-bar${safe ? " safe" : ""}`} aria-label={`${chips} of ${target} toward safe`}>
+    <span className={`mh-target-bar${safe ? " safe" : ""}`} aria-label={t("mh.towardSafe", { chips, target })}>
       <i style={{ width: `${pct}%` }} />
     </span>
   );
 }
 
 /** Quick-bet preset amounts for one-thumb betting, deduplicated and clamped to [least, room]. */
-function quickBets(least: number, room: number, pot: number): { label: string; to: number }[] {
-  const candidates: { label: string; to: number }[] = [
-    { label: "Min", to: least },
+type QuickLabel = "min" | "+2" | "+5" | "pot" | "cap";
+function quickBets(least: number, room: number, pot: number): { label: QuickLabel; to: number }[] {
+  const candidates: { label: QuickLabel; to: number }[] = [
+    { label: "min", to: least },
     { label: "+2", to: least + 2 },
     { label: "+5", to: least + 5 },
-    { label: "Pot", to: Math.max(least, pot) },
-    { label: "Cap", to: room },
+    { label: "pot", to: Math.max(least, pot) },
+    { label: "cap", to: room },
   ];
   const seen = new Set<number>();
-  const out: { label: string; to: number }[] = [];
+  const out: { label: QuickLabel; to: number }[] = [];
   for (const c of candidates) {
     const clamped = Math.min(room, Math.max(least, c.to));
     if (seen.has(clamped)) continue;
     seen.add(clamped);
-    out.push({ label: clamped === room && c.label !== "Min" ? "Cap" : c.label, to: clamped });
+    out.push({ label: clamped === room && c.label !== "min" ? "cap" : c.label, to: clamped });
   }
   return out;
 }
 
 /** The Masked Hand as you see it: the rival above, the table and pot on the stage, your cards below, and (docked) your bet or Accusation. */
 export function MaskedHandScreen({ view, guests, you, act, demo = false }: { view: MaskedHandView; guests: PublicGuest[]; you: string; act: Act; /** An onlooker's view: names instead of "You", no controls. */ demo?: boolean }) {
+  const i18n = useI18n();
+  const { t, n: count, rich } = i18n;
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   // The other seats, above the stage in seat order: one rival in a Duel, up to five at a Masked Table.
   const others = guests.filter((g) => g.id !== me.id);
   const salon = others.length > 1 || view.target !== null;
   const turnGuest = guests.find((g) => g.id === view.turn?.guest);
-  const nm = (g: PublicGuest) => (demo || g.id !== me.id ? g.name : "You");
+  const nm = (g: PublicGuest) => (demo || g.id !== me.id ? g.name : t("common.you"));
   const nameById = (id: string) => {
     const g = guests.find((x) => x.id === id);
     return g ? nm(g) : id;
@@ -121,9 +118,9 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
   const showdownGuests = view.accusations ? guests.filter((g) => g.id in view.accusations!) : [];
   const showdownSummary = view.showdown
     ? view.showdown.winners.length > 1
-      ? `${view.showdown.winners.map(nameById).join(" & ")} split the pot of ${view.showdown.pot}`
+      ? t("mh.split", { names: view.showdown.winners.map(nameById).join(t("mh.and")), pot: view.showdown.pot })
       : view.showdown.winners[0]
-        ? `${nameById(view.showdown.winners[0])} ${!demo && view.showdown.winners[0] === me.id ? "take" : "takes"} the pot of ${view.showdown.pot}`
+        ? (!demo && view.showdown.winners[0] === me.id ? t("mh.takeYou", { pot: view.showdown.pot }) : t("mh.takes", { name: nameById(view.showdown.winners[0]), pot: view.showdown.pot }))
         : null
     : null;
 
@@ -139,16 +136,16 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
     const gBet = view.bets[g.id] ?? 0;
     const cards = !isSafe && !isOut && (
       view.shown
-        ? (view.shown[g.id] ? <Cards ns={view.shown[g.id]!} small flip label={`${g.name}'s hidden cards`} /> : null)
+        ? (view.shown[g.id] ? <Cards ns={view.shown[g.id]!} small flip label={t("mh.hiddenCardsOf", { name: g.name })} /> : null)
         : view.step !== "ended" && !isFolded
-          ? <span className="mh-cards" aria-label={`${g.name}'s hidden cards`}><Card hidden small /><Card hidden small /></span>
+          ? <span className="mh-cards" aria-label={t("mh.hiddenCardsOf", { name: g.name })}><Card hidden small /><Card hidden small /></span>
           : null
     );
     return (
       <div
         key={g.id}
         className={`mh-seat${isTurn ? " turn" : ""}${isWinner ? " winner" : ""}${handAccused ? " accused" : ""}${isSafe ? " safe" : ""}${isOut || isFolded ? " dim" : ""}`}
-        aria-label={`${g.name}'s seat`}
+        aria-label={t("mh.seatOf", { name: g.name })}
       >
         <div className="mh-seat-main">
           <div className="mh-seat-id">
@@ -156,16 +153,16 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
             <div className="mh-seat-meta">
               <div className="mh-seat-name">
                 <b>{nm(g)}</b>
-                {isTurn && <span className="mh-pill gold">to act</span>}
-                {isWinner && <span className="mh-pill gold">★ won</span>}
-                {isSafe && <span className="mh-pill emerald">safe ★</span>}
-                {isOut && <span className="mh-pill muted">out</span>}
-                {isFolded && <span className="mh-pill muted">folded</span>}
-                {g.disconnected && <span className="mh-pill muted">absent</span>}
+                {isTurn && <span className="mh-pill gold">{t("mh.toAct")}</span>}
+                {isWinner && <span className="mh-pill gold">{t("mh.won")}</span>}
+                {isSafe && <span className="mh-pill emerald">{t("mh.safe")}</span>}
+                {isOut && <span className="mh-pill muted">{t("mh.out")}</span>}
+                {isFolded && <span className="mh-pill muted">{t("mh.folded")}</span>}
+                {g.disconnected && <span className="mh-pill muted">{t("mh.absent")}</span>}
               </div>
               <div className="mh-seat-chips">
-                <span>{chips} chips</span>
-                {gBet > 0 && <span className="mh-bet-chip">bet {gBet}</span>}
+                <span>{count("mh.chips", chips)}</span>
+                {gBet > 0 && <span className="mh-bet-chip">{t("mh.bet", { n: gBet })}</span>}
               </div>
             </div>
           </div>
@@ -174,8 +171,8 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
         {view.target !== null && !isOut && <TargetBar chips={chips} target={view.target} safe={isSafe} />}
         {hand && (
           <div className="mh-seat-hand">
-            <span>{handText(hand)}</span>
-            {handAccused && <span className="mh-stamp">ACCUSED ✕</span>}
+            <span>{handText(hand, i18n)}</span>
+            {handAccused && <span className="mh-stamp">{t("mh.accused")}</span>}
           </div>
         )}
       </div>
@@ -192,35 +189,35 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
   const presets = canBet ? quickBets(least, room, view.pot) : [];
 
   return (
-    <div className="fit mh-fit" aria-label={`Deal ${view.deal} of ${view.deals}`}>
-      {demo && <div className="mh-head serif">Deal {view.deal} of {view.deals}</div>}
-      <div className={`mh-others${others.length >= 4 ? " dense" : others.length >= 2 ? " multi" : ""}`} role="group" aria-label="The other guests, in seat order">
+    <div className="fit mh-fit" aria-label={t("mh.dealAria", { deal: view.deal, deals: view.deals })}>
+      {demo && <div className="mh-head serif">{t("mh.dealAria", { deal: view.deal, deals: view.deals })}</div>}
+      <div className={`mh-others${others.length >= 4 ? " dense" : others.length >= 2 ? " multi" : ""}`} role="group" aria-label={t("mh.othersAria")}>
         {others.map(opponentSeat)}
       </div>
-      <div className="mh-stage" aria-label="The table">
+      <div className="mh-stage" aria-label={t("mh.tableAria")}>
         <div className="mh-pot-row">
-          <span className="mh-pot-label">Pot</span>
+          <span className="mh-pot-label">{t("mh.pot")}</span>
           <b className="mh-pot-num serif">{view.pot}</b>
         </div>
         <div className="mh-meta">
-          {view.target !== null && <span className="mh-meta-pill">Target {view.target}</span>}
-          {view.room > 0 && <span className="mh-meta-pill">Cap {view.room}</span>}
-          {top > 0 && view.step === "betting" && <span className="mh-meta-pill">{view.raisesLeft} {view.raisesLeft === 1 ? "raise" : "raises"} left</span>}
+          {view.target !== null && <span className="mh-meta-pill">{t("mh.target", { n: view.target })}</span>}
+          {view.room > 0 && <span className="mh-meta-pill">{t("mh.cap", { n: view.room })}</span>}
+          {top > 0 && view.step === "betting" && <span className="mh-meta-pill">{count("mh.raisesLeft", view.raisesLeft)}</span>}
         </div>
-        <span className="mh-cards mh-table-cards" role="group" aria-label="Table cards">
+        <span className="mh-cards mh-table-cards" role="group" aria-label={t("mh.tableCards")}>
           {view.table.map((n, i) => <Card key={`${view.deal}-${i}`} n={n} flip={i >= 2} />)}
-          {Array.from({ length: Math.max(0, 4 - view.table.length) }, (_, i) => <Card key={`b${i}`} hidden label="table card not yet turned" />)}
+          {Array.from({ length: Math.max(0, 4 - view.table.length) }, (_, i) => <Card key={`b${i}`} hidden label={t("mh.cardNotTurned")} />)}
         </span>
         {showdownSummary && <p className="mh-winner" role="status">{showdownSummary}</p>}
         {view.accusations && showdownGuests.length > 0 && (
-          <ul className="mh-accusations" aria-label="Accusations">
+          <ul className="mh-accusations" aria-label={t("mh.accusationsAria")}>
             {showdownGuests.map((g) => {
               const acc = view.accusations![g.id] ?? null;
               const hit = view.accusationHits?.[g.id] === true;
               return (
                 <li key={g.id} className={hit ? "hit" : undefined}>
-                  <b>{nm(g)}</b> accused {accusationText(acc)}
-                  {acc ? (hit ? <span className="mh-hit"> · HIT ✓</span> : <span className="muted"> · missed</span>) : ""}
+                  {rich("mh.accusedLine", { name: nm(g), what: accusationText(acc, i18n) })}
+                  {acc ? (hit ? <span className="mh-hit">{t("mh.hit")}</span> : <span className="muted">{t("mh.missed")}</span>) : ""}
                 </li>
               );
             })}
@@ -229,41 +226,41 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
         {view.announced && (
           <div className="mh-announced" role="status">
             {view.announced.safe.length > 0 && (
-              <p><b>{view.announced.safe.map(nameById).join(" & ")}</b> {view.announced.safe.length > 1 ? "are safe ★" : "is safe ★"} · surplus gifted to the table</p>
+              <p>{rich(view.announced.safe.length > 1 ? "mh.areSafe" : "mh.isSafe", { names: view.announced.safe.map(nameById).join(t("mh.and")) })}</p>
             )}
             {view.announced.out.length > 0 && (
-              <p><b>{view.announced.out.map(nameById).join(" & ")}</b> {view.announced.out.length > 1 ? "are out" : "is out"}</p>
+              <p>{rich(view.announced.out.length > 1 ? "mh.areOut" : "mh.isOut", { names: view.announced.out.map(nameById).join(t("mh.and")) })}</p>
             )}
           </div>
         )}
-        {view.ready && view.step === "accusing" && <p className="mh-ready" role="status">{view.ready.ready} of {view.ready.of} ready</p>}
+        {view.ready && view.step === "accusing" && <p className="mh-ready" role="status">{t("mh.readyCount", { ready: view.ready.ready, of: view.ready.of })}</p>}
       </div>
-      <div className={`mh-me${myTurn ? " turn" : ""}${myWinner ? " winner" : ""}${myAccused ? " accused" : ""}${mySafe ? " safe" : ""}${myOut || myFolded ? " dim" : ""}`} aria-label={`${me.name}'s seat`}>
+      <div className={`mh-me${myTurn ? " turn" : ""}${myWinner ? " winner" : ""}${myAccused ? " accused" : ""}${mySafe ? " safe" : ""}${myOut || myFolded ? " dim" : ""}`} aria-label={t("mh.seatOf", { name: me.name })}>
         <div className="mh-me-top">
           <div className="mh-seat-id">
             <MaskIcon mask={me.mask} size={30} />
             <div className="mh-seat-meta">
               <div className="mh-seat-name">
                 <b>{nm(me)}</b>
-                {myTurn && <span className="mh-pill gold">your turn</span>}
-                {myWinner && <span className="mh-pill gold">★ won</span>}
-                {mySafe && <span className="mh-pill emerald">safe ★</span>}
-                {myOut && <span className="mh-pill muted">out</span>}
-                {myFolded && <span className="mh-pill muted">folded</span>}
-                {myAccused && <span className="mh-stamp">ACCUSED ✕</span>}
+                {myTurn && <span className="mh-pill gold">{t("mh.yourTurn")}</span>}
+                {myWinner && <span className="mh-pill gold">{t("mh.won")}</span>}
+                {mySafe && <span className="mh-pill emerald">{t("mh.safe")}</span>}
+                {myOut && <span className="mh-pill muted">{t("mh.out")}</span>}
+                {myFolded && <span className="mh-pill muted">{t("mh.folded")}</span>}
+                {myAccused && <span className="mh-stamp">{t("mh.accused")}</span>}
               </div>
               <div className="mh-seat-chips">
-                <span>{myChips} chips</span>
-                {myBet > 0 && <span className="mh-bet-chip">bet {myBet}</span>}
+                <span>{count("mh.chips", myChips)}</span>
+                {myBet > 0 && <span className="mh-bet-chip">{t("mh.bet", { n: myBet })}</span>}
               </div>
             </div>
           </div>
-          {view.step !== "ended" && view.mine.length > 0 && <Cards ns={view.mine} label="Your hidden cards" />}
+          {view.step !== "ended" && view.mine.length > 0 && <Cards ns={view.mine} label={t("mh.yourHiddenCards")} />}
         </div>
         {view.target !== null && !myOut && <TargetBar chips={myChips} target={view.target} safe={mySafe} />}
         {myShowdownHand && !myFolded && !mySafe && !myOut && (
-          <div className="mh-hand-badge" aria-label="Your best hand">
-            <span className="muted">{demo ? `${me.name}'s hand` : "Your hand"}:</span> <b>{handText(myShowdownHand)}</b>
+          <div className="mh-hand-badge" aria-label={t("mh.bestHandAria")}>
+            <span className="muted">{demo ? t("mh.handOf", { name: me.name }) : t("mh.yourHand")}:</span> <b>{handText(myShowdownHand, i18n)}</b>
           </div>
         )}
       </div>
@@ -272,31 +269,31 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
           <div className="mh-bet-dock">
             {canBet && (
               <div className="mh-bet-presets">
-                <div className="mh-presets-row" role="group" aria-label="Quick bet amounts">
+                <div className="mh-presets-row" role="group" aria-label={t("mh.quickBetAria")}>
                   {presets.map((p) => (
-                    <button key={p.to} type="button" className={`mh-preset${bet === p.to ? " active" : ""}`} onClick={() => setTo(p.to)}>{p.label}</button>
+                    <button key={p.to} type="button" className={`mh-preset${bet === p.to ? " active" : ""}`} onClick={() => setTo(p.to)}>{p.label === "min" ? t("mh.quickMin") : p.label === "pot" ? t("mh.quickPot") : p.label === "cap" ? t("mh.quickCap") : p.label}</button>
                   ))}
                 </div>
-                <span className="mh-stepper" role="group" aria-label="Bet to">
-                  <button type="button" aria-label="Less" disabled={bet <= least} onClick={() => setTo(bet - 1)}>−</button>
+                <span className="mh-stepper" role="group" aria-label={t("mh.betTo")} dir="ltr">
+                  <button type="button" aria-label={t("mh.less")} disabled={bet <= least} onClick={() => setTo(bet - 1)}>−</button>
                   <output aria-live="polite">{bet}</output>
-                  <button type="button" aria-label="More" disabled={bet >= room} onClick={() => setTo(bet + 1)}>+</button>
+                  <button type="button" aria-label={t("mh.more")} disabled={bet >= room} onClick={() => setTo(bet + 1)}>+</button>
                 </span>
               </div>
             )}
             <div className="mh-bet-actions">
-              <button type="button" className="destructive" onClick={() => act({ type: "fold" })}>Fold</button>
-              {owe > 0 && <button type="button" className="secondary" onClick={() => act({ type: "call" })}>Call {owe}</button>}
-              {canBet && <button type="button" className="primary" onClick={() => { act({ type: "bet", to: bet }); setTo(null); }}>{top > 0 ? `Raise to ${bet}` : `Bet ${bet}`}</button>}
+              <button type="button" className="destructive" onClick={() => act({ type: "fold" })}>{t("mh.fold")}</button>
+              {owe > 0 && <button type="button" className="secondary" onClick={() => act({ type: "call" })}>{t("mh.call", { n: owe })}</button>}
+              {canBet && <button type="button" className="primary" onClick={() => { act({ type: "bet", to: bet }); setTo(null); }}>{top > 0 ? t("mh.raiseTo", { n: bet }) : t("mh.betN", { n: bet })}</button>}
             </div>
           </div>
         </DockSlot>
       )}
-      {!demo && view.step === "betting" && !myTurn && !mySafe && !myOut && <p className="mh-wait" role="status">Waiting for {turnGuest?.name ?? "the table"}…</p>}
+      {!demo && view.step === "betting" && !myTurn && !mySafe && !myOut && <p className="mh-wait" role="status">{t("mh.waiting", { name: turnGuest?.name ?? t("mh.theTable") })}</p>}
       {!demo && view.step === "accusing" && canAccuse && <DockSlot><AccusationPicker sealed={view.sealed} myHand={myHand} act={act} /></DockSlot>}
       {!demo && view.step === "accusing" && !canAccuse && (
         <p className="mh-wait" role="status">
-          {mySafe ? "You are safe — watching Accusations…" : myOut ? "You are out — watching Accusations…" : "You folded — waiting for Accusations…"}
+          {t(mySafe ? "mh.watchSafe" : myOut ? "mh.watchOut" : "mh.watchFolded")}
         </p>
       )}
     </div>
@@ -305,28 +302,30 @@ export function MaskedHandScreen({ view, guests, you, act, demo = false }: { vie
 
 /** Custom masquerade Accusation picker: rank pills + 1–10 number tiles, with a self-accusation warning. */
 function AccusationPicker({ sealed, myHand, act }: { sealed: boolean; myHand: { rank: MaskedHandAccusation["rank"]; numbers: number[] } | null; act: Act }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const [rank, setRank] = useState<MaskedHandAccusation["rank"]>("pair");
   const first = ACCUSATION_FIRST_NUMBER[rank];
   const [number, setNumber] = useState(10);
   const n = Math.max(first, number);
   const hitsOwn = myHand !== null && myHand.rank === rank && myHand.numbers[0] === n;
-  if (sealed) return <p className="mh-sealed" role="status">Your Accusation is sealed.</p>;
+  if (sealed) return <p className="mh-sealed" role="status">{t("mh.sealed")}</p>;
   const chosen: MaskedHandAccusation = { rank, number: n };
   return (
     <div className="mh-accuse-dock">
-      <div className="mh-rank-pills" role="radiogroup" aria-label="Hand rank">
+      <div className="mh-rank-pills" role="radiogroup" aria-label={t("mh.rankAria")}>
         {RANKS.map((r) => (
           <button
-            key={r.rank}
+            key={r}
             type="button"
             role="radio"
-            aria-checked={rank === r.rank}
-            className={`mh-rank-pill${rank === r.rank ? " active" : ""}`}
-            onClick={() => setRank(r.rank)}
-          >{r.short}</button>
+            aria-checked={rank === r}
+            className={`mh-rank-pill${rank === r ? " active" : ""}`}
+            onClick={() => setRank(r)}
+          >{t(`mh.short.${r}`)}</button>
         ))}
       </div>
-      <div className="mh-num-tiles" role="radiogroup" aria-label="Number">
+      <div className="mh-num-tiles" role="radiogroup" aria-label={t("mh.numberAria")} dir="ltr">
         {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => {
           const disabled = v < first;
           return (
@@ -342,10 +341,10 @@ function AccusationPicker({ sealed, myHand, act }: { sealed: boolean; myHand: { 
           );
         })}
       </div>
-      {hitsOwn && <p className="mh-self-warn" role="alert">⚠ Matches your own hand — it would fall to last!</p>}
+      {hitsOwn && <p className="mh-self-warn" role="alert">{t("mh.selfWarn")}</p>}
       <div className="mh-accuse-actions">
-        <button type="button" className="secondary" onClick={() => act({ type: "accuse", accusation: null })}>Pass</button>
-        <button type="button" className="primary" onClick={() => act({ type: "accuse", accusation: chosen })}>Accuse: {accusationText(chosen)}</button>
+        <button type="button" className="secondary" onClick={() => act({ type: "accuse", accusation: null })}>{t("mh.pass")}</button>
+        <button type="button" className="primary" onClick={() => act({ type: "accuse", accusation: chosen })}>{t("mh.accuse", { what: accusationText(chosen, i18n) })}</button>
       </div>
     </div>
   );
@@ -353,32 +352,34 @@ function AccusationPicker({ sealed, myHand, act }: { sealed: boolean; myHand: { 
 
 /** The unmasking: every Deal's cards, folded hands included, its Accusations and who took each pot. */
 export function MaskedHandUnmasked({ unmasking, guests, you, demo, table = false }: { unmasking: MaskedHandUnmasking; guests: PublicGuest[]; you: string; demo: boolean; /** A Masked Table: the Ranking above says how it ended, so no Duel verdict. */ table?: boolean }) {
-  const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : "You");
+  const i18n = useI18n();
+  const { t } = i18n;
+  const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : t("common.you"));
   const nameById = (id: string) => {
     const g = guests.find((x) => x.id === id);
     return g ? nm(g) : id;
   };
-  const why = unmasking.why === "ante" ? "Decided: a guest couldn't pay the ante" : unmasking.why === "chips" ? "Decided by chips after the last Deal" : "Chips level: a tie, played again";
+  const why = t(unmasking.why === "ante" ? "mh.whyAnte" : unmasking.why === "chips" ? "mh.whyChips" : "mh.whyLevel");
   return (
     <div className="mh-unmask">
-      <p className="mh-why" role="status">{table ? "Chips at the end" : why} · {guests.map((g) => `${nm(g)} ${unmasking.chips[g.id] ?? 0}`).join(" · ")}</p>
+      <p className="mh-why" role="status">{table ? t("mh.chipsAtEnd") : why} · {guests.map((g) => `${nm(g)} ${unmasking.chips[g.id] ?? 0}`).join(" · ")}</p>
       <ol className="mh-unmask-list">
         {unmasking.deals.map((d) => {
           const dealt = guests.filter((g) => (d.hidden[g.id]?.length ?? 0) > 0);
           const events = [
-            ...(d.safe ?? []).map((id) => `${nameById(id)} safe ★`),
-            ...(d.out ?? []).map((id) => `${nameById(id)} out`),
-            ...(d.gifts ?? []).map((gf) => `${nameById(gf.from)} gifted ${gf.chips}`),
+            ...(d.safe ?? []).map((id) => t("mh.eventSafe", { name: nameById(id) })),
+            ...(d.out ?? []).map((id) => t("mh.eventOut", { name: nameById(id) })),
+            ...(d.gifts ?? []).map((gf) => t("mh.eventGift", { name: nameById(gf.from), n: gf.chips })),
           ];
           return (
             <li key={d.deal} className="mh-unmask-deal">
               <div className="mh-unmask-top">
-                <b className="serif">Deal {d.deal}</b>
-                <span className="mh-pill gold">{d.winners.length > 1 ? `Split (${d.winners.map(nameById).join(" & ")})` : `${nameById(d.winners[0]!)} took`} · {d.pot}</span>
+                <b className="serif">{t("mh.dealTitle", { n: d.deal })}</b>
+                <span className="mh-pill gold">{d.winners.length > 1 ? t("mh.dealSplit", { names: d.winners.map(nameById).join(t("mh.and")) }) : t("mh.dealTook", { name: nameById(d.winners[0]!) })} · {d.pot}</span>
               </div>
               <div className="mh-unmask-table">
-                <span className="small muted">Table</span>
-                <Cards ns={d.table} small label="table cards" />
+                <span className="small muted">{t("mh.tableLabel")}</span>
+                <Cards ns={d.table} small label={t("mh.tableCardsLower")} />
               </div>
               <div className="mh-unmask-guests">
                 {dealt.map((g) => {
@@ -386,10 +387,10 @@ export function MaskedHandUnmasked({ unmasking, guests, you, demo, table = false
                   return (
                     <div key={g.id} className="mh-unmask-guest">
                       <span className="mh-unmask-name">{nm(g)}</span>
-                      <Cards ns={d.hidden[g.id] ?? []} small label={`${g.name}'s hidden cards`} />
+                      <Cards ns={d.hidden[g.id] ?? []} small label={t("mh.hiddenCardsOf", { name: g.name })} />
                       <span className="small">
-                        {d.folded.includes(g.id) && <span className="muted">folded</span>}
-                        {acc && <>accused {accusationText(acc)}{acc.hit ? <span className="mh-hit"> · hit ✓</span> : <span className="muted"> · missed</span>}</>}
+                        {d.folded.includes(g.id) && <span className="muted">{t("mh.folded")}</span>}
+                        {acc && <>{t("mh.accusedWhat", { what: accusationText(acc, i18n) })}{acc.hit ? <span className="mh-hit">{t("mh.hitLower")}</span> : <span className="muted">{t("mh.missed")}</span>}</>}
                       </span>
                     </div>
                   );

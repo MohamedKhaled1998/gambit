@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ClientAction, PublicGuest, VigilUnmasking, VigilView } from "../shared/types";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
+import { useI18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
 
@@ -15,7 +16,6 @@ export function candleText(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}.${tenths % 10}`;
 }
 
-const seconds = (ms: number | null) => (ms === null ? "sat out" : `${(ms / 1000).toFixed(1)} s`);
 
 /** Your Candle's time left now: burning from `burnFrom` while you hold. The clock runs here only to draw; the server times every bid. */
 function useCandle(view: VigilView, now: number): number {
@@ -81,11 +81,13 @@ function CandleGraphic({ ratio, burning, primed, spent }: { ratio: number; burni
 
 /** The Vigil as you see it: your Candle burning live, the Lot track and Favours, and (docked) the Candle pedestal. Never the other guest's hold. */
 export function VigilScreen({ view, guests, you, now, act, demo = false }: { view: VigilView; guests: PublicGuest[]; you: string; now: number; act: Act; /** An onlooker's view: names instead of "You", no button. */ demo?: boolean }) {
+  const { t } = useI18n();
   const me = guests.find((g) => g.id === you);
   const them = guests.find((g) => g.id !== you);
   const candle = useCandle(view, now);
   const down = useRef(false);
   const name = (g: PublicGuest | undefined, yours: string) => (demo ? g?.name ?? "" : yours);
+  const secs = (ms: number) => t("vigil.seconds", { n: (ms / 1000).toFixed(1) });
 
   const canPress = view.step === "countdown" && view.candleMs > 0;
   const canRelease = view.step === "countdown" || (view.step === "burning" && view.burning);
@@ -111,14 +113,14 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   const winner = view.step === "result" && last ? guests.find((g) => g.id === last.winner) ?? null : null;
   const label =
     view.step === "countdown"
-      ? (view.candleMs <= 0 ? "Your Candle is spent"
-        : view.resuming ? (view.holding ? "Holding · keep holding to resume" : "Hold to resume burning")
-        : view.holding ? "Holding · keep holding to enter" : "Hold the Candle")
-    : view.step === "burning" && view.burning ? "Burning · let go to bid"
-    : view.satOut ? "You sit this Lot out"
-    : view.step === "pause" ? "The Lot is closing…"
-    : view.step === "result" ? "Result"
-    : "Match over";
+      ? (view.candleMs <= 0 ? t("vigil.spent")
+        : view.resuming ? t(view.holding ? "vigil.resumeHolding" : "vigil.resumeHold")
+        : t(view.holding ? "vigil.holdingEnter" : "vigil.holdCandle"))
+    : view.step === "burning" && view.burning ? t("vigil.burningLetGo")
+    : view.satOut ? t("vigil.sitOut")
+    : view.step === "pause" ? t("vigil.closing")
+    : view.step === "result" ? t("vigil.result")
+    : t("vigil.over");
   const max = Math.max(1, view.candleMaxMs || view.candleMs || 180_000);
   const bar = Math.max(0, Math.min(1, candle / max));
   const heldMs = view.burning ? (view.burnedMs ?? 0) + Math.max(0, view.candleMs - candle) : 0;
@@ -128,15 +130,15 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   const majority = Math.floor(view.lots / 2) + 1;
 
   return (
-    <div className="fit vigil-fit" aria-label={`Lot ${view.lot} of ${view.lots}`}>
+    <div className="fit vigil-fit" aria-label={t("vigil.lotAria", { lot: view.lot, lots: view.lots })}>
       <div className="vigil-head">
-        {demo && <div className="vigil-lot serif">Lot {view.lot} of {view.lots}</div>}
-        <div className="vigil-favours" aria-label="Favours">
-          <span className="vigil-f-side mine">{me && <MaskIcon mask={me.mask} size={24} />} {name(me, "You")} <b>{view.favours[you] ?? 0}</b></span>
-          <span className="vigil-goal muted">First to {majority}</span>
+        {demo && <div className="vigil-lot serif">{t("vigil.lot", { lot: view.lot, lots: view.lots })}</div>}
+        <div className="vigil-favours" aria-label={t("vigil.favours")}>
+          <span className="vigil-f-side mine">{me && <MaskIcon mask={me.mask} size={24} />} {name(me, t("common.you"))} <b>{view.favours[you] ?? 0}</b></span>
+          <span className="vigil-goal muted">{t("vigil.firstTo", { n: majority })}</span>
           <span className="vigil-f-side">{them && <MaskIcon mask={them.mask} size={24} />} {name(them, them?.name ?? "")} <b>{them ? view.favours[them.id] ?? 0 : 0}</b></span>
         </div>
-        <ol className="vigil-track" aria-label="Past Lots">
+        <ol className="vigil-track" aria-label={t("vigil.pastLots")}>
           {Array.from({ length: view.lots }, (_, idx) => {
             const lotNum = idx + 1;
             const res = view.results.find((r) => r.lot === lotNum);
@@ -150,9 +152,9 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
               : isCurrent
                 ? "now"
                 : "future";
-            const desc = res ? (res.winner ? guests.find((g) => g.id === res.winner)?.name ?? "" : "No Favour") : isCurrent ? "current Lot" : "upcoming";
+            const desc = res ? (res.winner ? guests.find((g) => g.id === res.winner)?.name ?? "" : t("vigil.noFavour")) : isCurrent ? t("vigil.currentLot") : t("vigil.upcoming");
             return (
-              <li key={lotNum} className={`vigil-pip ${cls}`} aria-label={`Lot ${lotNum}: ${desc}`} title={`Lot ${lotNum}: ${desc}`}>
+              <li key={lotNum} className={`vigil-pip ${cls}`} aria-label={t("vigil.lotDesc", { n: lotNum, desc })} title={t("vigil.lotDesc", { n: lotNum, desc })}>
                 <span>{res && res.winner === null ? "×" : lotNum}</span>
               </li>
             );
@@ -160,14 +162,14 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
         </ol>
       </div>
 
-      <div className={`vigil-candle${view.burning ? " burning" : view.holding ? " primed" : ""}`} role="timer" aria-label="Your Candle">
+      <div className={`vigil-candle${view.burning ? " burning" : view.holding ? " primed" : ""}`} role="timer" aria-label={t("vigil.yourCandle")}>
         <CandleGraphic ratio={bar} burning={view.burning} primed={view.holding} spent={view.candleMs <= 0} />
-        <div className="vigil-time serif">{candleText(candle)}</div>
+        <div className="vigil-time serif" dir="ltr">{candleText(candle)}</div>
         <div className="vigil-bar" aria-hidden="true"><i style={{ width: `${Math.round(bar * 100)}%` }} /></div>
         {view.burning && !demo && (
           <div className="vigil-bid-pill" role="status">
-            <span>Bid so far</span>
-            <b>{(bidMs / 1000).toFixed(1)} s</b>
+            <span>{t("vigil.bidSoFar")}</span>
+            <b>{secs(bidMs)}</b>
           </div>
         )}
         {view.step === "countdown" && countdownLeft !== null && (
@@ -175,18 +177,18 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
             <b className="serif">{countdownLeft}</b>
             <span>
               {view.resuming
-                ? (view.holding ? "Resuming · keep holding to continue" : "Resuming · hold your Candle before 0")
-                : (view.holding ? "Holding · keep holding to enter" : "Hold to enter · free to let go")}
+                ? t(view.holding ? "vigil.resumingHolding" : "vigil.resumingHold")
+                : t(view.holding ? "vigil.holdingEnter" : "vigil.holdToEnter")}
             </span>
           </div>
         )}
         {!view.burning && view.step !== "countdown" && (
           <p className="vigil-note">
             {view.satOut
-              ? "You sat this Lot out"
+              ? t("vigil.satOut")
               : view.step === "pause"
-                ? "Auction closing — awaiting result…"
-                : `${name(me, "Your")} Candle`}
+                ? t("vigil.awaiting")
+                : demo ? t("vigil.candleOf", { name: me?.name ?? "" }) : t("vigil.yourCandleNote")}
           </p>
         )}
       </div>
@@ -194,8 +196,8 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
       {view.step === "result" && (
         <div className="vigil-result fade-in" role="status">
           {winner
-            ? <><MaskIcon mask={winner.mask} size={28} /> <span>{demo ? winner.name : winner.id === you ? "You take" : `${winner.name} takes`} the Favour</span></>
-            : <span>No Favour — Lot void</span>}
+            ? <><MaskIcon mask={winner.mask} size={28} /> <span>{winner.id === you && !demo ? t("vigil.youTake") : t("vigil.takes", { name: winner.name })}</span></>
+            : <span>{t("vigil.void")}</span>}
         </div>
       )}
 
@@ -221,9 +223,11 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
 
 /** The unmasking: every Lot's bids with proportional bars, who won it, both Candles left, and what decided the match, highlighted. */
 export function VigilUnmasked({ unmasking, guests, you, demo }: { unmasking: VigilUnmasking; guests: PublicGuest[]; you: string; demo: boolean }) {
+  const { t } = useI18n();
+  const seconds = (ms: number | null) => (ms === null ? t("vigil.satOutBid") : t("vigil.seconds", { n: (ms / 1000).toFixed(1) }));
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   const them = guests.find((g) => g.id !== me.id)!;
-  const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : "You");
+  const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : t("common.you"));
   const { why } = unmasking;
   const maxBid = Math.max(1, ...unmasking.lots.flatMap((l) => [l.bids[me.id] ?? 0, l.bids[them.id] ?? 0]));
   const bidCell = (bid: number | null, won: boolean) => (
@@ -239,22 +243,22 @@ export function VigilUnmasked({ unmasking, guests, you, demo }: { unmasking: Vig
   return (
     <div className="vigil-unmask">
       <p className="vigil-why" role="status">
-        {why === "favours" ? "Decided by the Favours" : why === "candle" ? "Favours level: decided by the Candle left" : "Favours and Candles level: a tie, played again"}
+        {t(why === "favours" ? "vigil.whyFavours" : why === "candle" ? "vigil.whyCandle" : "vigil.whyLevel")}
       </p>
       <table>
-        <thead><tr><th>Lot</th><th>{nm(me)}</th><th>{nm(them)}</th><th>Favour</th></tr></thead>
+        <thead><tr><th>{t("vigil.colLot")}</th><th>{nm(me)}</th><th>{nm(them)}</th><th>{t("vigil.colFavour")}</th></tr></thead>
         <tbody>
           {unmasking.lots.map((l) => (
             <tr key={l.lot}>
               <td>{l.lot}</td>
               <td>{bidCell(l.bids[me.id] ?? null, l.winner === me.id)}</td>
               <td>{bidCell(l.bids[them.id] ?? null, l.winner === them.id)}</td>
-              <td className={l.winner ? "vigil-won-who" : "muted"}>{l.winner ? nm(guests.find((g) => g.id === l.winner)!) : "None"}</td>
+              <td className={l.winner ? "vigil-won-who" : "muted"}>{l.winner ? nm(guests.find((g) => g.id === l.winner)!) : t("vigil.none")}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className={`vigil-left${why === "candle" ? " decided" : ""}`}>Candle left: {nm(me)} {candleText(unmasking.candleMs[me.id] ?? 0)} · {nm(them)} {candleText(unmasking.candleMs[them.id] ?? 0)}</p>
+      <p className={`vigil-left${why === "candle" ? " decided" : ""}`}>{t("vigil.candleLeft", { a: nm(me), aTime: candleText(unmasking.candleMs[me.id] ?? 0), b: nm(them), bTime: candleText(unmasking.candleMs[them.id] ?? 0) })}</p>
     </div>
   );
 }

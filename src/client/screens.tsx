@@ -14,6 +14,7 @@ import { VigilScreen, VigilUnmasked } from "./vigil";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { FIGURES } from "../content/quadrille";
 import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
+import { LanguageSwitch, useI18n, type I18n } from "./i18n";
 import { RankingList, SalonTable, SoireeScoreboard, salonScore, winnersLine } from "./salon";
 
 type Act = (action: ClientAction) => void;
@@ -35,18 +36,19 @@ export function Name({ guest }: { guest: PublicGuest }) {
 
 /** Who is here: "disconnected" markers and, for the Host, a re-join link for each guest. */
 export function Party({ view, code, links, act }: { view: GuestView; code: string; links: Record<string, string>; act: Act }) {
+  const { t } = useI18n();
   const host = view.you === view.host;
   return (
-    <section className="party" aria-label="The guests">
-      <h3 className="sheet-title">The guests</h3>
+    <section className="party" aria-label={t("party.title")}>
+      <h3 className="sheet-title">{t("party.title")}</h3>
       <ul>
         {view.guests.map((g) => (
           <li key={g.id}>
             <Name guest={g} />
-            {g.id === view.host && <span> (Host)</span>}
-            {g.disconnected && <span className="disconnected"> · disconnected</span>}
-            {host && <button onClick={() => act({ type: "rejoinLink", target: g.id })}>Show re-join link</button>}
-            {host && links[g.id] && <input readOnly value={rejoinLink(code, links[g.id]!)} onFocus={(e) => e.currentTarget.select()} aria-label={`Re-join link for ${g.name}`} />}
+            {g.id === view.host && <span> {t("party.hostTag")}</span>}
+            {g.disconnected && <span className="disconnected"> · {t("party.disconnected")}</span>}
+            {host && <button onClick={() => act({ type: "rejoinLink", target: g.id })}>{t("party.rejoin")}</button>}
+            {host && links[g.id] && <input readOnly value={rejoinLink(code, links[g.id]!)} onFocus={(e) => e.currentTarget.select()} aria-label={t("party.rejoinAria", { name: g.name })} />}
           </li>
         ))}
       </ul>
@@ -56,12 +58,13 @@ export function Party({ view, code, links, act }: { view: GuestView; code: strin
 
 /** The Gallery as a strip of masks: in the Foyer and the guests' menu, never in the play area. */
 export function GalleryStrip({ gallery, you }: { gallery: GuestView["gallery"]; you: string }) {
+  const { t } = useI18n();
   if (gallery.length === 0) return null;
   return (
-    <section className="gallery" aria-label="The Gallery">
-      <h3 className="sheet-title">The Gallery · {gallery.length}</h3>
+    <section className="gallery" aria-label={t("gallery.aria")}>
+      <h3 className="sheet-title">{t("gallery.title", { n: gallery.length })}</h3>
       <ul className="gallery-strip">
-        {gallery.map((o) => <li key={o.id} title={o.name}><MaskIcon mask={o.mask} size={28} /><span className="small">{o.id === you ? "You" : o.name}</span></li>)}
+        {gallery.map((o) => <li key={o.id} title={o.name}><MaskIcon mask={o.mask} size={28} /><span className="small">{o.id === you ? t("common.you") : o.name}</span></li>)}
       </ul>
     </section>
   );
@@ -69,15 +72,17 @@ export function GalleryStrip({ gallery, you }: { gallery: GuestView["gallery"]; 
 
 /** The band an onlooker sees over the stage: they watch, and act on nothing. */
 function WatchBand() {
-  return <p className="watch-band" role="status">Watching from the Gallery</p>;
+  const { t } = useI18n();
+  return <p className="watch-band" role="status">{t("gallery.watching")}</p>;
 }
 
 /** "I'm with the Host in person": captions only here, with the Host's phone playing the narration and the music. */
 export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
-  if (view.you === view.host) return <p className="hint">Your phone plays the narration and the music for guests with you in person.</p>;
+  const { t } = useI18n();
+  if (view.you === view.host) return <p className="hint">{t("inPerson.speaker")}</p>;
   return (
     <label>
-      <input type="checkbox" checked={view.inPerson} onChange={(e) => act({ type: "setInPerson", inPerson: e.target.checked })} /> I'm with the Host in person
+      <input type="checkbox" checked={view.inPerson} onChange={(e) => act({ type: "setInPerson", inPerson: e.target.checked })} /> {t("inPerson.switch")}
     </label>
   );
 }
@@ -87,14 +92,15 @@ type Pair = { me: PublicGuest; them: PublicGuest; /** An onlooker is watching: n
 
 /** The match header: both masks with their series pips. The phase and the clock are the shell's. */
 function CipherHead({ pair, wins }: { pair: Pair; wins: Record<string, number> }) {
+  const { t } = useI18n();
   return (
     <div className="weave-head cipher-head">
       {[pair.me, pair.them].map((g, i) => (
         <div key={g.id} className={`weave-who${i === 1 ? " right" : ""}`}>
           <MaskIcon mask={g.mask} size={34} />
           <div>
-            <div>{i === 0 && !pair.watching ? "You" : g.name}</div>
-            <div className="weave-pips" aria-label={`${wins[g.id] ?? 0} of 2 matches`}>
+            <div>{i === 0 && !pair.watching ? t("common.you") : g.name}</div>
+            <div className="weave-pips" aria-label={t("cipher.matchesAria", { n: wins[g.id] ?? 0 })}>
               {[0, 1].map((j) => <span key={j} className={`weave-pip${(wins[g.id] ?? 0) > j ? " on" : ""}`} />)}
             </div>
           </div>
@@ -149,6 +155,7 @@ function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label, onSel
   onSelect?: ((index: number) => void) | undefined;
   onMove?: ((fromIndex: number, toIndex: number) => void) | undefined;
 }) {
+  const { t: tr } = useI18n();
   const rowRef = useRef<HTMLDivElement>(null);
   const wasDragged = useRef(false);
   const dragRef = useRef<DragState | null>(null);
@@ -203,7 +210,7 @@ function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label, onSel
 
   const draggedTile = drag?.active ? (tiles[drag.from] ?? null) : null;
   return (
-    <div ref={rowRef} className={`tiles${small ? " sm" : ""}${editable ? " editable" : ""}`} role="group" aria-label={label}>
+    <div ref={rowRef} dir="ltr" className={`tiles${small ? " sm" : ""}${editable ? " editable" : ""}`} role="group" aria-label={label}>
       {Array.from({ length }, (_, i) => {
         const t = tiles[i] || null;
         const clue = clues?.[i] ?? null;
@@ -215,7 +222,7 @@ function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label, onSel
           return (
             <span key={i} className={cls} style={flip && clue ? { animationDelay: `${i * 70}ms` } : undefined}>
               {t ?? ""}
-              {t !== null && clue && <i aria-label={clue}>{CLUE_MARKS[clue]}</i>}
+              {t !== null && clue && <i aria-label={tr(`clue.${clue}`)}>{CLUE_MARKS[clue]}</i>}
             </span>
           );
         }
@@ -225,7 +232,7 @@ function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label, onSel
             type="button"
             data-cipher-slot={i}
             className={cls}
-            aria-label={`Slot ${i + 1}: ${t ?? "empty"}`}
+            aria-label={tr("cipher.slot", { n: i + 1, tile: t ?? tr("cipher.slotEmpty") })}
             aria-current={cursor === i ? "step" : undefined}
             onPointerDown={t !== null && onMove ? startDrag(i) : undefined}
             onPointerMove={t !== null && onMove ? moveDrag : undefined}
@@ -258,13 +265,14 @@ function Keypad({ hasTiles, canDeleteTile, keys, status, statusClass, submit, ca
   onClear: () => void;
   onSubmit: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="keypad">
       <p className={`check${statusClass ? ` ${statusClass}` : ""}`} role="status">{status}</p>
-      <div className="kb">
+      <div className="kb" dir="ltr">
         {keys.map((t) => <button key={t} type="button" onClick={() => onType(t)}>{t}</button>)}
-        <button type="button" className="wide half" disabled={!hasTiles} onClick={onClear}>Clear</button>
-        <button type="button" className="wide half" disabled={!canDeleteTile} onClick={onDelete}>⌫ Delete</button>
+        <button type="button" className="wide half" disabled={!hasTiles} onClick={onClear}>{t("cipher.clear")}</button>
+        <button type="button" className="wide half" disabled={!canDeleteTile} onClick={onDelete}>{t("cipher.delete")}</button>
       </div>
       <DockSlot><button className="primary" disabled={!canSubmit} onClick={onSubmit}>{submit}</button></DockSlot>
     </div>
@@ -273,6 +281,7 @@ function Keypad({ hasTiles, canDeleteTile, keys, status, statusClass, submit, ca
 
 /** The secret phase: your secret as paper tiles, checked as you build it, with the keyboard docked below. */
 function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: number; act: Act; pair: Pair; wins: Record<string, number> }) {
+  const { t, rich, secret: secretWords } = useI18n();
   const n = view.secretLength;
   const editor = useTileRow(n);
   const sealed = view.submitted && view.secret;
@@ -285,40 +294,40 @@ function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: nu
       <div className="fit cipher-fit">
         {[pair.me, pair.them].map((g) => (
           <div key={g.id} className="panel">
-            <div className="panel-label"><MaskIcon mask={g.mask} size={24} /> {g.name}'s secret · {view.ready > 0 ? "being sealed" : "building…"}</div>
-            <Tiles tiles={[]} length={n} hidden label={`${g.name}'s secret`} />
+            <div className="panel-label"><MaskIcon mask={g.mask} size={24} /> {t(view.ready > 0 ? "cipher.secretBeingSealed" : "cipher.secretBuilding", { name: g.name })}</div>
+            <Tiles tiles={[]} length={n} hidden label={t("cipher.secretOf", { name: g.name })} />
           </div>
         ))}
-        <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>
+        <p className="ready">{rich("cipher.sealedCount", { n: view.ready })}</p>
       </div>
     );
   }
   return (
     <div className="fit cipher-fit">
       <div className="panel">
-        <div className="panel-label"><MaskIcon mask={pair.them.mask} size={24} /> {pair.them.name}'s secret · {view.ready > (sealed ? 1 : 0) ? "sealed" : "building…"}</div>
-        <Tiles tiles={[]} length={n} hidden label={`${pair.them.name}'s secret`} />
+        <div className="panel-label"><MaskIcon mask={pair.them.mask} size={24} /> {t(view.ready > (sealed ? 1 : 0) ? "cipher.secretSealed" : "cipher.secretBuilding", { name: pair.them.name })}</div>
+        <Tiles tiles={[]} length={n} hidden label={t("cipher.secretOf", { name: pair.them.name })} />
       </div>
       <div className="panel">
-        <div className="panel-label">{sealed ? "Your secret · sealed" : "Your secret"}</div>
+        <div className="panel-label">{t(sealed ? "cipher.yourSecretSealed" : "cipher.yourSecret")}</div>
         <Tiles
           tiles={sealed ? view.secret! : editor.row.slots}
           length={n}
           cursor={sealed ? undefined : editor.row.cursor}
           onSelect={sealed ? undefined : editor.onSelect}
           onMove={sealed ? undefined : editor.onMove}
-          label="Your secret"
+          label={t("cipher.yourSecret")}
         />
       </div>
-      {sealed && <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>}
+      {sealed && <p className="ready">{rich("cipher.sealedCount", { n: view.ready })}</p>}
       {!sealed && (
         <Keypad
           hasTiles={count > 0}
           canDeleteTile={canDelete(editor.row)}
           keys={view.tiles}
-          submit={`Seal my secret · ${view.ready} of 2`}
+          submit={t("cipher.seal", { n: view.ready })}
           canSubmit={check.ok}
-          status={count === 0 ? "Build a true 9-tile equation." : check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}
+          status={count === 0 ? t("cipher.buildHint") : check.ok ? t("cipher.valid") : t("cipher.invalid", { reason: secretWords(check) })}
           statusClass={count === 0 ? undefined : check.ok ? "ok" : "bad"}
           onType={editor.onType}
           onDelete={editor.onDelete}
@@ -350,34 +359,35 @@ function Boards({ view, editor, pair, flip }: {
   pair: Pair;
   flip: boolean;
 }) {
+  const { t } = useI18n();
   const n = view.secretLength;
-  const mine = view.turns.map((t) => t.mine);
-  const theirs = view.turns.map((t) => t.theirs);
+  const mine = view.turns.map((turn) => turn.mine);
+  const theirs = view.turns.map((turn) => turn.theirs);
   const current = view.step === "turns";
   const opponentSecret = secretRow(mine, view.opponentSecret, n);
-  const row = (r: ClueRow | null, i: number, who: string) =>
-    r && r.tiles.length ? <Tiles tiles={r.tiles} clues={r.clues} length={n} small={who !== "Your"} flip={flip} label={`${who} guess ${i + 1}`} /> : <div className="emptyrow">No guess</div>;
+  const row = (r: ClueRow | null, i: number, whose: PublicGuest | null) =>
+    r && r.tiles.length ? <Tiles tiles={r.tiles} clues={r.clues} length={n} small={whose !== null} flip={flip} label={whose ? t("cipher.guessN", { name: whose.name, n: i + 1 }) : t("cipher.yourGuessN", { n: i + 1 })} /> : <div className="emptyrow">{t("cipher.noGuess")}</div>;
   const theirBoard = (
-    <section className="board board-theirs" aria-label={`${pair.them.name}'s guesses`}>
-      <h3 className="board-who"><MaskIcon mask={pair.them.mask} size={22} /> {pair.them.name}'s guesses <span className="board-sub">at {pair.watching ? `${pair.me.name}'s` : "your"} secret</span></h3>
-      <Line n="🔒" className="secretline"><Tiles tiles={view.secret ?? []} length={n} small label={pair.watching ? `${pair.me.name}'s secret` : "Your secret"} /></Line>
+    <section className="board board-theirs" aria-label={t("cipher.theirGuesses", { name: pair.them.name })}>
+      <h3 className="board-who"><MaskIcon mask={pair.them.mask} size={22} /> {t("cipher.theirGuesses", { name: pair.them.name })} <span className="board-sub">{pair.watching ? t("cipher.theirGuessesAtOwner", { name: pair.me.name }) : t("cipher.theirGuessesAtYours")}</span></h3>
+      <Line n="🔒" className="secretline"><Tiles tiles={view.secret ?? []} length={n} small label={pair.watching ? t("cipher.secretOf", { name: pair.me.name }) : t("cipher.yourSecret")} /></Line>
       <div className="board-rows">
-        {theirs.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, `${pair.them.name}'s`)}</Line>)}
+        {theirs.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, pair.them)}</Line>)}
         {current && (
-          <Line n={theirs.length + 1}><Tiles tiles={[]} length={n} small hidden={view.opponentGuessed} label={`${pair.them.name}'s guess`} /></Line>
+          <Line n={theirs.length + 1}><Tiles tiles={[]} length={n} small hidden={view.opponentGuessed} label={t("cipher.guessOf", { name: pair.them.name })} /></Line>
         )}
       </div>
-      {current && !pair.watching && <div className="board-note" role="status">{view.opponentGuessed ? `${pair.them.name} has guessed.` : `${pair.them.name} is guessing…`}</div>}
+      {current && !pair.watching && <div className="board-note" role="status">{t(view.opponentGuessed ? "cipher.hasGuessed" : "cipher.isGuessing", { name: pair.them.name })}</div>}
     </section>
   );
   const myBoard = (
-    <section className="board board-mine" aria-label="Your guesses">
-      <h3 className="board-who"><MaskIcon mask={pair.me.mask} size={22} /> {pair.watching ? `${pair.me.name}'s` : "Your"} guesses <span className="board-sub">at {pair.them.name}'s secret</span></h3>
+    <section className="board board-mine" aria-label={pair.watching ? t("cipher.ownerGuesses", { name: pair.me.name }) : t("cipher.myGuesses")}>
+      <h3 className="board-who"><MaskIcon mask={pair.me.mask} size={22} /> {pair.watching ? t("cipher.ownerGuesses", { name: pair.me.name }) : t("cipher.myGuesses")} <span className="board-sub">{t("cipher.atTheirs", { name: pair.them.name })}</span></h3>
       <Line n="🔒" className="secretline">
-        <Tiles tiles={opponentSecret} clues={view.opponentSecret ? undefined : opponentSecret.map((t) => (t ? "green" : null))} length={n} hidden label={`${pair.them.name}'s secret`} />
+        <Tiles tiles={opponentSecret} clues={view.opponentSecret ? undefined : opponentSecret.map((t) => (t ? "green" : null))} length={n} hidden label={t("cipher.secretOf", { name: pair.them.name })} />
       </Line>
       <div className="board-rows">
-        {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, pair.watching ? `${pair.me.name}'s` : "Your")}</Line>)}
+        {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, pair.watching ? pair.me : null)}</Line>)}
         {current && (
           <Line n={mine.length + 1} className={view.guess ? "locked" : "drafting"}>
             <Tiles
@@ -386,12 +396,12 @@ function Boards({ view, editor, pair, flip }: {
               cursor={view.guess || !editor ? undefined : editor.row.cursor}
               onSelect={view.guess || !editor ? undefined : editor.onSelect}
               onMove={view.guess || !editor ? undefined : editor.onMove}
-              label="Your guess"
+              label={t("cipher.yourGuess")}
             />
           </Line>
         )}
       </div>
-      {current && !pair.watching && <div className="board-note">{view.guess ? `Locked in. Waiting for ${pair.them.name}.` : "Your guess for this turn"}</div>}
+      {current && !pair.watching && <div className="board-note">{view.guess ? t("cipher.lockedIn", { name: pair.them.name }) : t("cipher.guessThisTurn")}</div>}
     </section>
   );
   return <div className="boards">{theirBoard}{myBoard}</div>;
@@ -399,6 +409,7 @@ function Boards({ view, editor, pair, flip }: {
 
 /** The turns: the header, the facing boards, and the tile keyboard docked below them. */
 function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView; now: number; act: Act; pair: Pair; wins: Record<string, number>; matchNo: number }) {
+  const { t } = useI18n();
   const n = view.secretLength;
   const editor = useTileRow(n);
   const guessing = view.step === "turns" && !view.guess && !pair.watching;
@@ -414,9 +425,9 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
           hasTiles={count > 0}
           canDeleteTile={canDelete(editor.row)}
           keys={view.tiles}
-          submit={`Submit guess · ${view.ready} of 2`}
+          submit={t("cipher.submit", { n: view.ready })}
           canSubmit={full !== null}
-          status={full ? "Any 9 tiles. It doesn't have to be true." : `${count} of ${n} tiles`}
+          status={full ? t("cipher.guessHint") : t("cipher.tilesCount", { count, n })}
           onType={editor.onType}
           onDelete={editor.onDelete}
           onClear={editor.onClear}
@@ -434,9 +445,11 @@ function ExplainerReplay({ match, paused, audible, onClose }: {
   audible: boolean;
   onClose: () => void;
 }) {
+  const { matchName, locale } = useI18n();
   return (
     <ExplainerPlayer
-      matchName={match.name}
+      captionLocale={locale}
+      matchName={matchName(match.name)}
       explainer={match.explainer}
       mode="replay"
       paused={paused}
@@ -459,6 +472,7 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
   salon: boolean;
   isHost: boolean;
 }) {
+  const { t, matchName, locale } = useI18n();
   const [watchingExplainer, setWatchingExplainer] = useState(false);
   const video = intro.step === "video";
   const role = soundRole(view);
@@ -470,11 +484,12 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
     return (
       <section className="intro video-intro">
         <div className="intro-title compact">
-          <p className="kicker">{`Match ${matchNo} of the ${salon ? "Soirée" : "series"}`}</p>
-          <h1>{name}</h1>
+          <p className="kicker">{t(salon ? "intro.matchOfSoiree" : "intro.matchOf", { n: matchNo })}</p>
+          <h1>{matchName(name)}</h1>
         </div>
         <ExplainerPlayer
-          matchName={name}
+          matchName={matchName(name)}
+          captionLocale={locale}
           explainer={explainer}
           mode="intro"
           startedAt={intro.startedAt}
@@ -485,9 +500,9 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
         {!watching && (
           <DockSlot>
             {isHost ? (
-              <button className="primary" onClick={() => act({ type: "skipIntro" })}>Skip intro for everyone</button>
+              <button className="primary" onClick={() => act({ type: "skipIntro" })}>{t("intro.skipHost")}</button>
             ) : (
-              <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipIntro" })}>Skip intro · {intro.ready} of {intro.of}</button>
+              <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipIntro" })}>{t("intro.skip", { ready: intro.ready, of: intro.of })}</button>
             )}
           </DockSlot>
         )}
@@ -498,9 +513,9 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
   return (
     <section className="intro">
       <div className="intro-title">
-        <p className="kicker">{`Match ${matchNo} of the ${salon ? "Soirée" : "series"}`}</p>
-        <h1>{name}</h1>
-        <p className="muted">{watching ? "Think time: the guests plan their strategy." : "Think time: plan your strategy."}</p>
+        <p className="kicker">{t(salon ? "intro.matchOfSoiree" : "intro.matchOf", { n: matchNo })}</p>
+        <h1>{matchName(name)}</h1>
+        <p className="muted">{t(watching ? "intro.thinkWatching" : "intro.think")}</p>
       </div>
       {watchingExplainer && (
         <ExplainerReplay
@@ -512,9 +527,9 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
       )}
       {!watching && (
         <DockSlot>
-          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of {intro.of}</button>
+          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>{t("intro.ready", { ready: intro.ready, of: intro.of })}</button>
           {!watchingExplainer && (
-            <button className="secondary" onClick={() => setWatchingExplainer(true)}>▶ Watch explainer</button>
+            <button className="secondary" onClick={() => setWatchingExplainer(true)}>{t("intro.watchExplainer")}</button>
           )}
         </DockSlot>
       )}
@@ -523,7 +538,9 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
 }
 
 /** The Rules card, as a panel of its own that scrolls inside itself. */
-function RulesCard({ card, matchId }: { card: RulesCardData; matchId: string }) {
+function RulesCard({ card: english, matchId }: { card: RulesCardData; matchId: string }) {
+  const { t, matchCard } = useI18n();
+  const card = matchCard(matchId, english);
   const list = (heading: string, items: string[]) => (
     <div className="rules-section">
       <h4>{heading}</h4>
@@ -531,17 +548,17 @@ function RulesCard({ card, matchId }: { card: RulesCardData; matchId: string }) 
     </div>
   );
   return (
-    <section className="rules-card" aria-label="Rules card">
+    <section className="rules-card" aria-label={t("rules.aria")}>
       <div className="rules-section">
-        <h4>Goal</h4>
+        <h4>{t("rules.goal")}</h4>
         <p>{card.goal}</p>
       </div>
-      {list("How it plays", card.play)}
-      {list("Winning", card.win)}
-      {list("Key limits", card.limits)}
+      {list(t("rules.play"), card.play)}
+      {list(t("rules.win"), card.win)}
+      {list(t("rules.limits"), card.limits)}
       {matchId === "the-quadrille" && (
         <div className="rules-section">
-          <h4>The five Figures</h4>
+          <h4>{t("rules.figures")}</h4>
           <FigurePatterns figures={FIGURES} />
         </div>
       )}
@@ -551,13 +568,14 @@ function RulesCard({ card, matchId }: { card: RulesCardData; matchId: string }) 
 
 /** Leaving forfeits the series, so it asks first. */
 function LeaveButton({ act, salon, onDone }: { act: Act; salon: boolean; onDone: () => void }) {
+  const { t } = useI18n();
   return (
     <ConfirmAction
-      label="Leave"
-      dialogLabel={salon ? "Leave the Soirée" : "Leave the series"}
-      message={salon ? "Leave the Soirée? You finish last from now on, below every guest who stays; the others play on." : "Leave and forfeit the series? Your opponent wins at once."}
-      confirmLabel="Yes, leave"
-      cancelLabel="Stay"
+      label={t("common.leave")}
+      dialogLabel={t(salon ? "leave.soiree" : "leave.series")}
+      message={t(salon ? "leave.messageSoiree" : "leave.messageSeries")}
+      confirmLabel={t("leave.confirm")}
+      cancelLabel={t("common.stay")}
       onConfirm={() => { act({ type: "leave" }); onDone(); }}
     />
   );
@@ -565,13 +583,14 @@ function LeaveButton({ act, salon, onDone }: { act: Act; salon: boolean; onDone:
 
 /** Ending the game closes the series or Soirée for everyone with no winner declared. */
 function EndGameButton({ act, salon, onDone }: { act: Act; salon: boolean; onDone: () => void }) {
+  const { t } = useI18n();
   return (
     <ConfirmAction
-      label="End game"
-      dialogLabel="End the game"
-      message={salon ? "End the Soirée for everyone? No winner will be declared." : "End the series for everyone? No winner will be declared."}
-      confirmLabel="Yes, end game"
-      cancelLabel="Keep playing"
+      label={t("endGame.label")}
+      dialogLabel={t("endGame.dialog")}
+      message={t(salon ? "endGame.messageSoiree" : "endGame.messageSeries")}
+      confirmLabel={t("endGame.confirm")}
+      cancelLabel={t("endGame.keep")}
       onConfirm={() => { act({ type: "endGame" }); onDone(); }}
     />
   );
@@ -582,6 +601,7 @@ const isActiveHost = (view: InGame): boolean =>
 
 /** The one menu sheet: the Rules card, Host pause/resume, the in-person switch, the guests, End game (Host) and Leave. */
 function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
+  const { t } = useI18n();
   const [rules, setRules] = useState(false);
   const [explainer, setExplainer] = useState(false);
   const rulesMatch = view.phase === "match" ? view.match : null;
@@ -591,14 +611,15 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
   const isHost = isActiveHost(view);
   const role = soundRole(view);
   return (
-    <Sheet label="Menu" onClose={onClose}>
+    <Sheet label={t("common.menu")} onClose={onClose}>
+      <LanguageSwitch />
       {rulesMatch && (
         <>
-          <button className="secondary" aria-expanded={rules} onClick={() => { setRules(!rules); if (!rules) setExplainer(false); }}>{rules ? "Hide the rules" : "Rules"}</button>
+          <button className="secondary" aria-expanded={rules} onClick={() => { setRules(!rules); if (!rules) setExplainer(false); }}>{t(rules ? "rules.hide" : "rules.show")}</button>
           {rules && <RulesCard card={rulesMatch.rulesCard} matchId={rulesMatch.matchId} />}
           {canReplay && (
             <>
-              <button className="secondary" aria-expanded={explainer} onClick={() => { setExplainer(!explainer); if (!explainer) setRules(false); }}>{explainer ? "Hide explainer" : "▶ Watch explainer"}</button>
+              <button className="secondary" aria-expanded={explainer} onClick={() => { setExplainer(!explainer); if (!explainer) setRules(false); }}>{t(explainer ? "intro.hideExplainer" : "intro.watchExplainer")}</button>
               {explainer && (
                 <ExplainerReplay
                   match={rulesMatch}
@@ -613,7 +634,7 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
       )}
       {inSeries && isHost && (
         <button className="secondary" onClick={() => { act({ type: view.paused ? "resume" : "pause" }); onClose(); }}>
-          {view.paused ? "▶ Resume game" : "⏸ Pause game"}
+          {t(view.paused ? "menu.resume" : "menu.pause")}
         </button>
       )}
       <InPersonSwitch view={view} act={act} />
@@ -625,7 +646,7 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
           <LeaveButton act={act} salon={view.kind === "salon"} onDone={onClose} />
         </>
       ) : (
-        <button className="destructive" onClick={() => { forgetSeat(); location.href = "/"; }}>Leave</button>
+        <button className="destructive" onClick={() => { forgetSeat(); location.href = "/"; }}>{t("common.leave")}</button>
       )}
     </Sheet>
   );
@@ -634,28 +655,32 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
 type InGame = Exclude<GuestView, { phase: "foyer" }>;
 
 /** What the finished match was, in a line: "You cracked Ben's secret". */
-function unmaskingHeadline(view: InGame, m: FinishedMatchView): string {
+function unmaskingHeadline(view: InGame, m: FinishedMatchView, i18n: I18n): string {
+  const { t, matchName } = i18n;
   const { me, them } = pairOf(view);
   const tie = "tie" in m.result;
+  const match = matchName(m.name);
   if (isOnlooker(view)) {
-    const winner = "winner" in m.result ? view.guests.find((g) => g.id === (m.result as { winner: string }).winner)?.name : null;
-    if (m.view.type === "cipher") return tie ? `${me.name} and ${them.name} cracked each other's secrets` : `${winner} cracked the other's secret`;
-    return tie ? `${m.name} ended in a tie` : `${winner} won ${m.name}`;
+    const winner = "winner" in m.result ? view.guests.find((g) => g.id === (m.result as { winner: string }).winner)?.name ?? "" : "";
+    if (m.view.type === "cipher") return tie ? t("unmask.cipherTieWatch", { a: me.name, b: them.name }) : t("unmask.cipherWinWatch", { name: winner });
+    return tie ? t("unmask.tie", { match }) : t("unmask.theyWon", { name: winner, match });
   }
   const won = !tie && "winner" in m.result && m.result.winner === view.you;
-  if (m.view.type === "cipher") return tie ? "You cracked each other's secrets" : won ? `You cracked ${them.name}'s secret` : `${them.name} cracked your secret`;
-  return tie ? `${m.name} ended in a tie` : won ? `You won ${m.name}` : `${them.name} won ${m.name}`;
+  if (m.view.type === "cipher") return tie ? t("unmask.cipherTie") : won ? t("unmask.cipherYouWon", { name: them.name }) : t("unmask.cipherTheyWon", { name: them.name });
+  return tie ? t("unmask.tie", { match }) : won ? t("unmask.youWon", { match }) : t("unmask.theyWon", { name: them.name, match });
 }
 
 /** The unmasking: the finished match as it ended, secrets and all, under a line saying how it went. */
 function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMatchView; now: number; act: Act }) {
+  const i18n = useI18n();
+  const { t, matchName } = i18n;
   const v = match.view;
   const salon = view.kind === "salon";
   return (
-    <section className="panel unmasking fade-in" aria-label="The unmasking">
-      <p className="kicker">The unmasking · {match.name}</p>
-      <h2 className="serif">{salon ? `${match.name}: the Ranking` : unmaskingHeadline(view, match)}</h2>
-      {salon && <RankingList ranking={match.ranking} points={view.series?.soiree?.rankings[view.series.soiree.rankings.length - 1]?.points ?? []} name={(id) => (!isOnlooker(view) && id === view.you ? "You" : nameOf(view, id))} />}
+    <section className="panel unmasking fade-in" aria-label={t("unmask.aria")}>
+      <p className="kicker">{t("unmask.kicker", { name: matchName(match.name) })}</p>
+      <h2 className="serif">{salon ? t("unmask.ranking", { name: matchName(match.name) }) : unmaskingHeadline(view, match, i18n)}</h2>
+      {salon && <RankingList ranking={match.ranking} points={view.series?.soiree?.rankings[view.series.soiree.rankings.length - 1]?.points ?? []} name={(id) => (!isOnlooker(view) && id === view.you ? t("common.you") : nameOf(view, id))} />}
       {!v ? null : v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "vigil" ? (match.vigil ? <VigilUnmasked unmasking={match.vigil} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
@@ -668,47 +693,49 @@ function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMat
 const nameOf = (view: Exclude<GuestView, { phase: "foyer" }>, id: string) => view.guests.find((g) => g.id === id)?.name ?? "";
 
 /** "1 – 0": your matches won, then the other guest's; in a Salon, your Soirée points. */
-function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>): string | null {
-  if (view.kind === "salon") return salonScore(view, isOnlooker(view));
+function seriesScore(view: Exclude<GuestView, { phase: "foyer" }>, i18n: I18n): string | null {
+  if (view.kind === "salon") return salonScore(view, isOnlooker(view), i18n);
   const { me, them } = pairOf(view), wins = view.series?.wins ?? {};
   return `${wins[me.id] ?? 0} – ${wins[them.id] ?? 0}`;
 }
 
 /** The end screen: the series winner, the score, each match's result, then Rematch, One more and Leave. */
 function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
+  const i18n = useI18n();
+  const { t, n, matchName } = i18n;
   const series = view.series;
   if (view.kind === "salon") return <SalonEnd view={view} now={now} act={act} />;
   const name = (id: string) => nameOf(view, id);
   const watching = isOnlooker(view);
-  const kicker = !series ? "The last curtain"
-    : watching ? (series.forfeitedBy ? `${name(series.forfeitedBy)} left, so the series goes to the other guest` : !series.winner ? "The Host ended the game early" : "The series")
-    : series.forfeitedBy ? (series.forfeitedBy === view.you ? `You left, so the series goes to ${name(series.winner ?? "")}` : `${name(series.forfeitedBy)} left, so the series goes to you`)
-    : !series.winner ? "The Host ended the game early"
-    : "The series";
+  const kicker = !series ? t("end.lastCurtain")
+    : watching ? (series.forfeitedBy ? t("end.forfeitWatch", { name: name(series.forfeitedBy) }) : !series.winner ? t("end.hostEnded") : t("end.series"))
+    : series.forfeitedBy ? (series.forfeitedBy === view.you ? t("end.youLeft", { name: name(series.winner ?? "") }) : t("end.theyLeft", { name: name(series.forfeitedBy) }))
+    : !series.winner ? t("end.hostEnded")
+    : t("end.series");
   return (
     <section className="series-end fade-in">
       {view.match && <Unmasking view={view} match={view.match} now={now} act={act} />}
       <div className="center">
         <p className="kicker">{kicker}</p>
-        <h1>{!series?.winner ? "The game is over" : series.winner === view.you && !watching ? "You win the series" : `${name(series.winner)} wins the series`}</h1>
-        {series && <h2 className="serif series-score">{seriesScore(view)}</h2>}
+        <h1>{!series?.winner ? t("end.over") : series.winner === view.you && !watching ? t("end.youWinSeries") : t("end.winsSeries", { name: name(series.winner) })}</h1>
+        {series && <h2 className="serif series-score">{seriesScore(view, i18n)}</h2>}
       </div>
       {series?.standings?.map((row) => (
         <div key={row.guest} className="panel row spread">
           <b className="serif">{name(row.guest)}</b>
-          <span className="small">{row.left ? "Left" : `${series.soiree!.points[row.guest] ?? 0} points`}</span>
+          <span className="small">{row.left ? t("end.left") : n("end.points", series.soiree!.points[row.guest] ?? 0)}</span>
         </div>
       ))}
       {series?.results.map((r, i) => (
         <div key={i} className="panel row spread">
-          <b className="serif">Match {i + 1} · {r.name}</b>
-          <span className="small">{r.winner === view.you && !watching ? "You won" : `${name(r.winner)} won`}</span>
+          <b className="serif">{t("end.matchLine", { n: i + 1, name: matchName(r.name) })}</b>
+          <span className="small">{r.winner === view.you && !watching ? t("end.youWon") : t("end.won", { name: name(r.winner) })}</span>
         </div>
       ))}
       {view.oneMore && <OneMore one={view.oneMore} act={act} watching={isOnlooker(view)} />}
       {series && !isOnlooker(view) && (
         <DockSlot>
-          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of {series.rematchOf}</button>
+          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{t("end.rematchCount", { label: t(series.rematched ? "end.rematchDone" : "end.rematch"), ready: series.rematchReady, of: series.rematchOf })}</button>
         </DockSlot>
       )}
     </section>
@@ -717,28 +744,30 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
 
 /** A Salon's end screen: the last unmasking, the winner or winners, the Soirée score with "Left" below, every match's Ranking, then Rematch and One more. */
 function SalonEnd({ view, now, act }: { view: Extract<GuestView, { phase: "ended" }>; now: number; act: Act }) {
+  const i18n = useI18n();
+  const { t, matchName } = i18n;
   const series = view.series;
   const soiree = series?.soiree ?? null;
   const watching = isOnlooker(view);
-  const name = (id: string) => (!watching && id === view.you ? "You" : nameOf(view, id));
+  const name = (id: string) => (!watching && id === view.you ? t("common.you") : nameOf(view, id));
   return (
     <section className="series-end fade-in">
       {view.match && <Unmasking view={view} match={view.match} now={now} act={act} />}
       <div className="center">
-        <p className="kicker">{soiree && soiree.winners.length > 0 ? "The Soirée" : "The Host ended the game early"}</p>
-        <h1>{soiree ? winnersLine(view, soiree) : "The game is over"}</h1>
+        <p className="kicker">{soiree && soiree.winners.length > 0 ? t("end.soiree") : t("end.hostEnded")}</p>
+        <h1>{soiree ? winnersLine(view, soiree, i18n) : t("end.over")}</h1>
       </div>
       {soiree && <SoireeScoreboard view={view} soiree={soiree} />}
       {soiree?.rankings.map((r, i) => (
         <div key={i} className="panel">
-          <b className="serif">Match {i + 1} · {r.name}</b>
-          <RankingList ranking={r.ranking} points={r.points} name={name} label={`Match ${i + 1} Ranking`} />
+          <b className="serif">{t("end.matchLine", { n: i + 1, name: matchName(r.name) })}</b>
+          <RankingList ranking={r.ranking} points={r.points} name={name} label={t("salon.matchRanking", { n: i + 1 })} />
         </div>
       ))}
       {view.oneMore && <OneMore one={view.oneMore} act={act} watching={watching} />}
       {series && !watching && (
         <DockSlot>
-          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{series.rematched ? "Rematch ✓" : "Rematch"} · {series.rematchReady} of {series.rematchOf}</button>
+          <button className="primary" disabled={series.rematched} onClick={() => act({ type: "rematch" })}>{t("end.rematchCount", { label: t(series.rematched ? "end.rematchDone" : "end.rematch"), ready: series.rematchReady, of: series.rematchOf })}</button>
         </DockSlot>
       )}
     </section>
@@ -747,17 +776,18 @@ function SalonEnd({ view, now, act }: { view: Extract<GuestView, { phase: "ended
 
 /** One more: the Host picks a match (unplayed first), then each guest accepts. */
 function OneMore({ one, act, watching }: { one: OneMoreView; act: Act; watching: boolean }) {
+  const { t, matchName } = useI18n();
   return (
     <div className="panel">
-      <p className="kicker">One more</p>
+      <p className="kicker">{t("oneMore.title")}</p>
       <div className="row">
         {one.choices.map((c) => (
-          <button key={c.id} disabled={!one.canPick} aria-pressed={one.picked === c.id} onClick={() => act({ type: "pickOneMore", match: c.id })}>{c.name}{c.played ? " (played)" : ""}</button>
+          <button key={c.id} disabled={!one.canPick} aria-pressed={one.picked === c.id} onClick={() => act({ type: "pickOneMore", match: c.id })}>{matchName(c.name)}{c.played ? t("oneMore.played") : ""}</button>
         ))}
       </div>
-      {!one.canPick && !one.picked && !watching && <p className="small muted">The Host picks a match.</p>}
+      {!one.canPick && !one.picked && !watching && <p className="small muted">{t("oneMore.hostPicks")}</p>}
       {one.picked && !watching && (
-        <button disabled={one.acceptedByYou} onClick={() => act({ type: "acceptOneMore" })}>{one.acceptedByYou ? "One more ✓" : "One more"} · {one.accepted} of {one.of}</button>
+        <button disabled={one.acceptedByYou} onClick={() => act({ type: "acceptOneMore" })}>{t("oneMore.count", { label: t(one.acceptedByYou ? "oneMore.done" : "oneMore.title"), accepted: one.accepted, of: one.of })}</button>
       )}
     </div>
   );
@@ -765,6 +795,8 @@ function OneMore({ one, act, watching }: { one: OneMoreView; act: Act; watching:
 
 /** The break: the series so far, in large type, and the next match. */
 function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "break" }>; now: number; act: Act }) {
+  const i18n = useI18n();
+  const { t, rich, matchName, matchSummary } = i18n;
   if (view.kind === "salon") return <SalonBreak view={view} now={now} act={act} />;
   const results = view.series?.results ?? [];
   const last = results[results.length - 1];
@@ -773,15 +805,15 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
       <CipherHead pair={pairOf(view)} wins={view.series?.wins ?? {}} />
       <Unmasking view={view} match={view.match} now={now} act={act} />
       <div className="center break-body">
-        <p className="kicker">The series so far</p>
-        <h1 className="break-score">{seriesScore(view)}</h1>
-        {last && <p className="small muted">Match {results.length}, {last.name}, went to {last.winner === view.you && !isOnlooker(view) ? "you" : nameOf(view, last.winner)}.</p>}
-        <p>Next: match {matchNoOf(view)}, <b className="serif break-next">{view.next.name}</b></p>
-        <p className="muted small break-summary">{view.next.rulesSummary}</p>
-        <p className="small muted">The break carries on by itself.</p>
+        <p className="kicker">{t("break.soFar")}</p>
+        <h1 className="break-score">{seriesScore(view, i18n)}</h1>
+        {last && <p className="small muted">{last.winner === view.you && !isOnlooker(view) ? t("break.lastMatchYou", { n: results.length, name: matchName(last.name) }) : t("break.lastMatch", { n: results.length, name: matchName(last.name), who: nameOf(view, last.winner) })}</p>}
+        <p>{rich("break.next", { n: matchNoOf(view), name: matchName(view.next.name) })}</p>
+        <p className="muted small break-summary">{matchSummary(view.next.rulesSummary)}</p>
+        <p className="small muted">{t("break.auto")}</p>
         {!isOnlooker(view) && (
           <DockSlot>
-            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of {view.of}</button>
+            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>{t("break.ready", { ready: view.ready, of: view.of })}</button>
           </DockSlot>
         )}
       </div>
@@ -791,20 +823,21 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
 
 /** A Salon's break: the unmasking, the Soirée score so far and the next match; "2 of 5 ready" on the docked button. */
 function SalonBreak({ view, now, act }: { view: Extract<GuestView, { phase: "break" }>; now: number; act: Act }) {
+  const { t, rich, matchName, matchSummary } = useI18n();
   const soiree = view.series?.soiree ?? null;
   const done = soiree?.rankings.length ?? 0;
   return (
     <section className="break fade-in">
       <Unmasking view={view} match={view.match} now={now} act={act} />
       <div className="center break-body">
-        <p className="kicker">The Soirée so far</p>
+        <p className="kicker">{t("break.soireeSoFar")}</p>
         {soiree && <SoireeScoreboard view={view} soiree={soiree} />}
-        <p>Next: match {done + 1}, <b className="serif break-next">{view.next.name}</b></p>
-        <p className="muted small break-summary">{view.next.rulesSummary}</p>
-        <p className="small muted">The break carries on by itself.</p>
+        <p>{rich("break.next", { n: done + 1, name: matchName(view.next.name) })}</p>
+        <p className="muted small break-summary">{matchSummary(view.next.rulesSummary)}</p>
+        <p className="small muted">{t("break.auto")}</p>
         {!isOnlooker(view) && (
           <DockSlot>
-            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>Ready · {view.ready} of {view.of}</button>
+            <button className="primary" disabled={view.readied} onClick={() => act({ type: "ready" })}>{t("break.ready", { ready: view.ready, of: view.of })}</button>
           </DockSlot>
         )}
       </div>
@@ -830,11 +863,12 @@ const matchNoOf = (view: Exclude<GuestView, { phase: "foyer" }>) => (view.kind =
 
 /** The running match's own screen, by match type. */
 function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "match" }>; now: number; act: Act }) {
+  const { t, matchName } = useI18n();
   const v = view.match.view;
   const demo = isOnlooker(view);
   if (view.kind === "salon" && v?.type !== "maskedHand") {
     // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
-    return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{view.match.name}</p> : <p className="muted center">{view.match.name} is under way.</p>}</SalonTable>;
+    return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{matchName(view.match.name)}</p> : <p className="muted center">{t("salon.underWay", { name: matchName(view.match.name) })}</p>}</SalonTable>;
   }
   if (!v) return null;
   if (v.type === "quadrille") return <div className={demo ? "watched" : undefined}><QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
@@ -848,21 +882,21 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
 }
 
 /** The header's phase label and the clock it runs, for the screen being shown. */
-function headerFor(view: InGame): { phase: string; deadline: number | null; lowMs?: number } {
-  if (view.phase === "break") return { phase: "Break", deadline: view.deadline, lowMs: 10_000 };
-  if (view.phase === "ended") return { phase: view.kind === "salon" ? "The Soirée" : "The series", deadline: null };
+function headerFor(view: InGame, { t, matchName }: I18n): { phase: string; deadline: number | null; lowMs?: number } {
+  if (view.phase === "break") return { phase: t("phase.break"), deadline: view.deadline, lowMs: 10_000 };
+  if (view.phase === "ended") return { phase: t(view.kind === "salon" ? "phase.soiree" : "phase.series"), deadline: null };
   const m = view.match;
-  if (m.intro) return { phase: m.intro.step === "video" ? "Explainer" : "Think time", deadline: m.intro.deadline, lowMs: m.intro.step === "video" ? 0 : 10_000 };
+  if (m.intro) return { phase: t(m.intro.step === "video" ? "phase.explainer" : "phase.think"), deadline: m.intro.deadline, lowMs: m.intro.step === "video" ? 0 : 10_000 };
   const v = m.view;
-  if (!v) return { phase: `Match ${matchNoOf(view)} · ${m.name}`, deadline: null };
-  if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline, lowMs: v.penalty ? 10_000 : 30_000 };
-  if (v.type === "vigil") return { phase: `Lot ${v.lot} of ${v.lots}`, deadline: v.step === "burning" ? null : v.deadline, lowMs: 0 };
+  if (!v) return { phase: t("phase.match", { match: matchNoOf(view), name: matchName(m.name) }), deadline: null };
+  if (v.type === "quadrille") return { phase: t("phase.round", { n: v.round }), deadline: v.deadline, lowMs: v.penalty ? 10_000 : 30_000 };
+  if (v.type === "vigil") return { phase: t("phase.lot", { lot: v.lot, lots: v.lots }), deadline: v.step === "burning" ? null : v.deadline, lowMs: 0 };
   if (v.type === "maskedHand") {
     const active = v.step === "betting" || v.step === "accusing";
-    return { phase: `Deal ${v.deal} of ${v.deals}`, deadline: v.turn?.deadline ?? v.deadline, lowMs: active ? 5_000 : 0 };
+    return { phase: t("phase.deal", { deal: v.deal, deals: v.deals }), deadline: v.turn?.deadline ?? v.deadline, lowMs: active ? 5_000 : 0 };
   }
-  if (v.type === "weave") return { phase: m.name, deadline: v.deadline };
-  return { phase: v.step === "secret" ? "Build your secret" : `Match ${matchNoOf(view)} · Turn ${v.turns.length + 1}`, deadline: v.deadline };
+  if (v.type === "weave") return { phase: matchName(m.name), deadline: v.deadline };
+  return { phase: v.step === "secret" ? t("phase.buildSecret") : t("phase.turn", { match: matchNoOf(view), turn: v.turns.length + 1 }), deadline: v.deadline };
 }
 
 /** The key that changes when the screen does, so the phases cross-fade under the header. */
@@ -873,22 +907,23 @@ function phaseKeyOf(view: InGame): string {
 
 /** Opaque overlay covering the play area while the Host has paused the game, hiding all boards, hands, clues, and cards. */
 function PauseOverlay({ view, act, error }: { view: InGame; act: Act; error: string | null }) {
+  const { t, rich } = useI18n();
   const isHost = isActiveHost(view);
   const vigilBurning = view.phase === "match" && view.match.view?.type === "vigil" && view.match.view.step === "burning";
   return (
-    <div className="pause-overlay fade-in" role="dialog" aria-modal="true" aria-label="Paused by Host">
+    <div className="pause-overlay fade-in" role="dialog" aria-modal="true" aria-label={t("pause.dialog")}>
       <div className="pause-badge" aria-hidden="true">⏸</div>
-      <p className="kicker">Play paused</p>
-      <h2>Paused by Host</h2>
+      <p className="kicker">{t("pause.kicker")}</p>
+      <h2>{t("pause.title")}</h2>
       <p className="muted small pause-note">
         {vigilBurning
-          ? "Your Candle is safe. Resuming starts a 3-second countdown before Candles burn."
-          : "The clock is frozen and play is hidden until the Host resumes."}
+          ? t("pause.candle")
+          : t("pause.frozen")}
       </p>
       {isHost ? (
-        <button className="primary pause-resume" onClick={() => act({ type: "resume" })}>▶ Resume</button>
+        <button className="primary pause-resume" onClick={() => act({ type: "resume" })}>{t("pause.resume")}</button>
       ) : (
-        <p className="ready">Waiting for the <b>Host</b> to resume.</p>
+        <p className="ready">{rich("pause.waitHost")}</p>
       )}
       {error && <p className="error pause-error" role="alert">{error}</p>}
     </div>
@@ -897,16 +932,18 @@ function PauseOverlay({ view, act, error }: { view: InGame; act: Act; error: str
 
 /** The screens once the Host has started: the match, then the end screen, all in one shell. */
 export function Game({ view, offset, act, error, code, links }: { view: InGame; offset: number; act: Act; error: string | null; code: string; links: Record<string, string> }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const now = useServerNow(offset);
   const displayNow = view.paused ? view.paused.at : now;
   const notice = useSound(view, displayNow);
   const [menu, setMenu] = useState(false);
-  const head = headerFor(view);
+  const head = headerFor(view, i18n);
   const isHost = isActiveHost(view);
   const canPause = isHost && (view.phase === "match" || view.phase === "break") && !view.paused;
   const pauseBtn = canPause ? (
-    <button className="secondary small pause-button" aria-label="Pause game" onClick={() => act({ type: "pause" })}>
-      <span aria-hidden="true">⏸</span> Pause
+    <button className="secondary small pause-button" aria-label={t("pause.buttonAria")} onClick={() => act({ type: "pause" })}>
+      <span aria-hidden="true">⏸</span> {t("pause.button")}
     </button>
   ) : undefined;
   return (
@@ -920,7 +957,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
             phase={head.phase}
             deadline={head.deadline}
             now={displayNow}
-            score={view.series ? seriesScore(view) : null}
+            score={view.series ? seriesScore(view, i18n) : null}
             lowMs={head.lowMs}
             paused={Boolean(view.paused)}
             onMenu={() => setMenu(true)}

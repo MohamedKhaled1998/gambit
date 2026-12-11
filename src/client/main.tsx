@@ -6,14 +6,17 @@ import { Game } from "./screens";
 import { Foyer, Full, Home, WatchOnly } from "./entrance";
 import { unlockOnFirstTap } from "./audio";
 import { Loading } from "./shell";
+import { I18nProvider, useI18n } from "./i18n";
+import type { UiKey } from "../i18n";
 
 function App() {
+  const { error: errorText, t } = useI18n();
   const [seat, setSeat] = useState(() => { claimRejoinLink(); return loadSeat(); });
   const [links, setLinks] = useState<Record<string, string>>({});
   const [view, setView] = useState<GuestView | null>(null);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<UiKey | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState(new URLSearchParams(location.search).get("code") ?? "");
   const [pendingJoin, setPendingJoin] = useState<{ code: string; name: string; role: "play" | "watch" } | null>(null);
@@ -22,7 +25,7 @@ function App() {
   const [watchOnly, setWatchOnly] = useState<{ code: string; name: string } | null>(null);
   const link = useRef<ReturnType<typeof connect> | null>(null);
 
-  function returnHome({ clearError, clearCode, notice: nextNotice }: { clearError: boolean; clearCode: boolean; notice?: string | null }) {
+  function returnHome({ clearError, clearCode, notice: nextNotice }: { clearError: boolean; clearCode: boolean; notice?: UiKey | null }) {
     forgetSeat();
     setPendingJoin(null);
     setSeat(null);
@@ -39,7 +42,7 @@ function App() {
     const handlers = {
       onView: (v: GuestView, o: number) => {
         if (v.phase === "ended" && v.cancelled) {
-          returnHome({ clearError: true, clearCode: true, notice: v.you === v.host ? "You cancelled the game." : "The Host cancelled the game." });
+          returnHome({ clearError: true, clearCode: true, notice: v.you === v.host ? "notice.youCancelled" : "notice.hostCancelled" });
           return;
         }
         setError(null); setOffset(o); setView(v);
@@ -55,7 +58,7 @@ function App() {
         else if (c === CLOSE_WATCH_ONLY && pendingJoin) { setPendingJoin(null); setWatchOnly({ code: pendingJoin.code, name: pendingJoin.name }); }
         else if (c === CLOSE_REMOVED) returnHome({ clearError: true, clearCode: true });
         else if (c === CLOSE_NO_SEAT) returnHome({ clearError: false, clearCode: false });
-        else if (c === CLOSE_TAKEN_OVER) setError("This game is open in another tab.");
+        else if (c === CLOSE_TAKEN_OVER) setError("open in another tab");
       },
     };
     const conn = connect(target.code, target.token, handlers, target.join, target.role);
@@ -86,13 +89,13 @@ function App() {
   }
   if (full) return <Full back={() => { setFull(false); setError(null); setPendingJoin(null); }} />;
   if (!seat && !view) {
-    return <Home name={name} setName={setName} code={code} setCode={setCode} error={error} notice={notice} host={create} join={() => { setNotice(null); setError(null); setPendingJoin({ code, name, role: "play" }); }} watch={() => { setNotice(null); setError(null); setPendingJoin({ code, name, role: "watch" }); }} />;
+    return <Home name={name} setName={setName} code={code} setCode={setCode} error={error && errorText(error)} notice={notice && t(notice)} host={create} join={() => { setNotice(null); setError(null); setPendingJoin({ code, name, role: "play" }); }} watch={() => { setNotice(null); setError(null); setPendingJoin({ code, name, role: "watch" }); }} />;
   }
-  if (!view) return <><Loading />{error && <p className="error loading-error">{error}</p>}</>;
+  if (!view) return <><Loading />{error && <p className="error loading-error">{errorText(error)}</p>}</>;
 
-  if (view.phase !== "foyer") return <Game view={view} offset={offset} code={seat?.code ?? ""} links={links} act={(a) => link.current?.act(a)} error={error} />;
-  return <Foyer view={view} code={seat?.code ?? ""} act={(a) => link.current?.act(a)} error={error} onLeave={() => returnHome({ clearError: true, clearCode: true })} />;
+  if (view.phase !== "foyer") return <Game view={view} offset={offset} code={seat?.code ?? ""} links={links} act={(a) => link.current?.act(a)} error={error && errorText(error)} />;
+  return <Foyer view={view} code={seat?.code ?? ""} act={(a) => link.current?.act(a)} error={error && errorText(error)} onLeave={() => returnHome({ clearError: true, clearCode: true })} />;
 }
 
 unlockOnFirstTap();
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><I18nProvider><App /></I18nProvider></StrictMode>);

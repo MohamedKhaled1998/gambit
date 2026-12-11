@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { THREADS_PER_COLOUR, WEAVE_COLOURS, type ClientAction, type PublicGuest, type Thread, type WeavePaths, type WeaveView } from "../shared/types";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
+import { useI18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
 
@@ -13,15 +14,9 @@ const ANCHOR = "#4a4a58";
 const ANCHORS: Record<string, string> = { X: "#4a4a58", Y: "#cfcac0" };
 const ink = (k: string) => (LIGHT.has(k) || k === "Y" ? "#12121a" : "#fff");
 
-const ROUND_END: Record<NonNullable<WeaveView["lastRound"]>["why"], string> = {
-  proved: "the Knot was unravelled",
-  "gave-up": "the Knot's answer was given up",
-  "unravel-timeout": "the Unravelling ran out of time",
-  "turn-timeout": "a turn ran out of time",
-};
-
 /** The Weave's match screen: the board, the tray of 14 colours below it, and a header with the round points, phase and clock. */
 export function WeaveScreen({ view, guests, you, now, act, demo = false }: { view: WeaveView; guests: PublicGuest[]; you: string; now: number; act: Act; /** An onlooker's view: names instead of "You", no controls. */ demo?: boolean }) {
+  const { t: tr, rich, path, weaveEnd, named } = useI18n();
   const mine = view.mover === you;
   const proving = view.step === "unravel" && view.unravel?.prover === you;
   const [giveUpAsk, setGiveUpAsk] = useState(false);
@@ -127,7 +122,9 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
   };
 
   const guest = (id: string) => guests.find((g) => g.id === id);
-  const phase = view.step === "choose" ? `Round ${view.round} · who goes first` : view.step === "unravel" ? `Round ${view.round} · the Unravelling` : view.step === "turns" ? `Round ${view.round} · ${view.board.name}` : "The match is over";
+  const boardName = named("board", view.board.id, view.board.name);
+  const they = tr("weave.they");
+  const phase = view.step === "choose" ? tr("weave.phaseChoose", { round: view.round }) : view.step === "unravel" ? tr("weave.phaseUnravel", { round: view.round }) : view.step === "turns" ? tr("weave.phaseTurns", { round: view.round, board: boardName }) : tr("weave.phaseOver");
   const ms = view.deadline === null ? null : view.deadline - now;
   const centre = (cell: number) => [(cell % cols) * 10 + 5, Math.floor(cell / cols) * 10 + 5] as const;
   const disc = (cell: number, k: string, anchor = false, faded = false) => {
@@ -142,14 +139,14 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
   };
 
   return (
-    <section className="fit weave-fit" aria-label="The Weave">
+    <section className="fit weave-fit" aria-label={tr("weave.aria")}>
       <div className="weave-head">
         {[...guests].sort((a, b) => (a.id === you ? -1 : b.id === you ? 1 : 0)).map((g, i) => (
           <div key={g.id} className={`weave-who${i === 1 ? " right" : ""}${view.mover === g.id ? " turn" : ""}`}>
             <MaskIcon mask={g.mask} size={34} />
             <div>
-              <div>{g.id === you && !demo ? "You" : g.name}</div>
-              <div className="weave-pips" aria-label={`${view.points[g.id] ?? 0} of ${view.roundsToWin} rounds`}>
+              <div>{g.id === you && !demo ? tr("common.you") : g.name}</div>
+              <div className="weave-pips" aria-label={tr("weave.roundsAria", { n: view.points[g.id] ?? 0, total: view.roundsToWin })}>
                 {Array.from({ length: view.roundsToWin }, (_, j) => <span key={j} className={`weave-pip${(view.points[g.id] ?? 0) > j ? " on" : ""}`} />)}
               </div>
             </div>
@@ -162,59 +159,59 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
 
       {view.lastRound && view.step !== "unravel" && view.step !== "turns" && (
         <div className="weave-result" role="status">
-          <h2>{view.lastRound.winner === you && !demo ? "You take the round" : `${guest(view.lastRound.winner)?.name ?? "They"} takes the round`}</h2>
-          <p className="muted">{`${ROUND_END[view.lastRound.why][0]!.toUpperCase()}${ROUND_END[view.lastRound.why].slice(1)}.`}</p>
+          <h2>{view.lastRound.winner === you && !demo ? tr("weave.youTake") : tr("weave.theyTake", { name: guest(view.lastRound.winner)?.name ?? they })}</h2>
+          <p className="muted">{weaveEnd(view.lastRound.why)}</p>
           <p className="weave-score">{view.points[you] ?? 0} – {view.points[guests.find((g) => g.id !== you)?.id ?? ""] ?? 0}</p>
         </div>
       )}
       {view.step === "unravel" && view.unravel && (
         <div className="weave-unravel">
           <p role="status" className="weave-status">
-            {proving && !demo ? <><b>{guest(view.unravel.caller)?.name ?? "They"} called a Knot.</b> Draw every path to prove the board isn't knotted.</> : <><b>{demo ? `${guest(view.unravel.caller)?.name ?? "They"} called a Knot.` : "You called a Knot."}</b> {guest(view.unravel.prover)?.name ?? "They"} is trying to untangle the board…</>}
+            {proving && !demo ? rich("weave.calledKnotProve", { name: guest(view.unravel.caller)?.name ?? they }) : <>{rich(demo ? "weave.calledKnotWatch" : "weave.calledKnotYou", { name: guest(view.unravel.caller)?.name ?? they })} {tr("weave.untangling", { name: guest(view.unravel.prover)?.name ?? they })}</>}
           </p>
-          <ul className="weave-checklist" aria-label="Pairs joined">
+          <ul className="weave-checklist" aria-label={tr("weave.checklistAria")}>
             {view.unravel.checklist.map((c) => (
               <li key={c.colour} className={c.ok ? "ok" : ""}>
-                <span style={{ background: HUES[c.colour] ?? ANCHOR, color: ink(c.colour) }} className="weave-chip-mini">{c.colour}</span> {c.ok ? "✓ joined" : `✕ ${c.reason}`}
+                <span style={{ background: HUES[c.colour] ?? ANCHOR, color: ink(c.colour) }} className="weave-chip-mini">{c.colour}</span> {c.ok ? tr("weave.joined") : tr("weave.notJoined", { reason: path(c.reason!) })}
               </li>
             ))}
           </ul>
-          <p className="hint">{proving && !demo ? "Drag from a Thread to its partner. For a Thread on its own, drag at least 5 squares and let go: its partner goes where you stop. Tap a path to erase it." : `You see each path as ${guest(view.unravel.prover)?.name ?? "they"} draws it.`}</p>
+          <p className="hint">{proving && !demo ? tr("weave.hintProve") : tr("weave.hintWatch", { name: guest(view.unravel.prover)?.name ?? tr("weave.theyDraw") })}</p>
           {proving && (
             <DockSlot>
               {giveUpAsk ? (
                 <>
-                  <span className="dock-note">Give up and lose the round?</span>
+                  <span className="dock-note">{tr("weave.giveUpAsk")}</span>
                   <div className="dock-row">
-                    <button className="destructive" onClick={() => { setGiveUpAsk(false); act({ type: "giveUp" }); }}>Yes, give up</button>
-                    <button className="secondary" onClick={() => setGiveUpAsk(false)}>Keep going</button>
+                    <button className="destructive" onClick={() => { setGiveUpAsk(false); act({ type: "giveUp" }); }}>{tr("weave.giveUpYes")}</button>
+                    <button className="secondary" onClick={() => setGiveUpAsk(false)}>{tr("weave.keepGoing")}</button>
                   </div>
                 </>
-              ) : <button className="destructive" onClick={() => setGiveUpAsk(true)}>Give up</button>}
+              ) : <button className="destructive" onClick={() => setGiveUpAsk(true)}>{tr("weave.giveUp")}</button>}
             </DockSlot>
           )}
         </div>
       )}
       {view.step === "choose" && (
         <div className="weave-choose">
-          <p className="kicker">{view.board.name}</p>
+          <p className="kicker">{boardName}</p>
           {view.round === 1 && !view.lastRound ? (
             <>
-              <div className="coin" aria-hidden="true">{view.chooser === you && !demo ? "You" : guest(view.chooser ?? "")?.name}</div>
-              <p className="muted">The coin picks {view.chooser === you && !demo ? "you" : guest(view.chooser ?? "")?.name} to choose.</p>
+              <div className="coin" aria-hidden="true">{view.chooser === you && !demo ? tr("common.you") : guest(view.chooser ?? "")?.name}</div>
+              <p className="muted">{view.chooser === you && !demo ? tr("weave.coinPicksYou") : tr("weave.coinPicks", { name: guest(view.chooser ?? "")?.name ?? they })}</p>
             </>
           ) : (
-            <p className="muted">{view.chooser === you && !demo ? "You lost the last round, so you choose." : `${guest(view.chooser ?? "")?.name ?? "They"} lost the last round, so they choose.`}</p>
+            <p className="muted">{view.chooser === you && !demo ? tr("weave.lostLast") : tr("weave.lostLastThey", { name: guest(view.chooser ?? "")?.name ?? they })}</p>
           )}
         </div>
       )}
       {view.step === "turns" && (
         <p role="status" className="weave-status">
-          {mine && !demo ? <>Your turn · drag <b>{view.place === 1 ? "one Thread" : "two Threads of different colours"}</b> onto the board ({pending.length} of {view.place}){pending.length > 0 && <button className="quiet small" onClick={() => setPending([])}>Clear</button>}</> : `${guest(view.mover ?? "")?.name ?? "They"} is placing…`}
+          {mine && !demo ? <>{rich(view.place === 1 ? "weave.yourTurnOne" : "weave.yourTurnTwo", { pending: pending.length, place: view.place })}{pending.length > 0 && <button className="quiet small" onClick={() => setPending([])}>{tr("weave.clear")}</button>}</> : tr("weave.placing", { name: guest(view.mover ?? "")?.name ?? they })}
         </p>
       )}
 
-      <svg ref={board} className="weave-board" viewBox={`-1 -1 ${cols * 10 + 2} ${rows.length * 10 + 2}`} onPointerDown={proving ? startPath : tap} style={{ touchAction: proving ? "none" : undefined }} role="img" aria-label={`${view.board.name}, ${rows.length} by ${cols}`}>
+      <svg ref={board} className="weave-board" viewBox={`-1 -1 ${cols * 10 + 2} ${rows.length * 10 + 2}`} onPointerDown={proving ? startPath : tap} style={{ touchAction: proving ? "none" : undefined }} role="img" aria-label={tr("weave.boardAria", { board: boardName, rows: rows.length, cols })}>
         {rows.flatMap((row, r) => [...row].map((ch, c) => (ch === "#" ? null : <rect key={`${r}-${c}`} x={c * 10 + 0.25} y={r * 10 + 0.25} width={9.5} height={9.5} rx={0.6} fill="#ddd5c3" stroke="#12121a" strokeWidth={0.25} />)))}
         {rows.flatMap((row, r) => [...row].map((ch, c) => (ch === "." || ch === "#" ? null : disc(r * cols + c, ch, true))))}
         {view.step === "turns" && view.threads.slice(view.threads.length === 1 ? -1 : -2).map((t) => { const [x, y] = centre(t.cell); return <circle key={`ring-${t.cell}`} cx={x} cy={y} r={4.6} fill="none" stroke="#c9a24a" strokeWidth={0.8} />; })}
@@ -229,7 +226,7 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
       {/* The tray belongs to the turns: the prototype hides it while choosing who goes first and during the Unravelling. */}
       {view.step === "turns" && <div className="weave-tray" style={{ opacity: mine ? 1 : 0.55 }}>
         {WEAVE_COLOURS.map((k) => (
-          <button key={k} className={`weave-chip${left(k) <= 0 ? " out" : ""}${lone(k) ? " lone" : ""}`} style={{ background: HUES[k], color: ink(k) }} disabled={!canAdd(k)} onPointerDown={(e) => startDrag(e, k)} aria-label={`${k}, ${Math.max(0, left(k))} left${lone(k) ? ", one is alone on the board" : ""}`}>
+          <button key={k} className={`weave-chip${left(k) <= 0 ? " out" : ""}${lone(k) ? " lone" : ""}`} style={{ background: HUES[k], color: ink(k) }} disabled={!canAdd(k)} onPointerDown={(e) => startDrag(e, k)} aria-label={`${tr("weave.chipAria", { colour: k, n: Math.max(0, left(k)) })}${lone(k) ? tr("weave.chipLone") : ""}`}>
             {k}
             <sub>{Math.max(0, left(k))}</sub>
             {lone(k) && <span className="weave-lone" aria-hidden="true">●</span>}
@@ -239,20 +236,20 @@ export function WeaveScreen({ view, guests, you, now, act, demo = false }: { vie
       {mine && !demo && view.step === "turns" && (
         <DockSlot>
           <div className="dock-row">
-            <button className="primary" disabled={pending.length !== view.place} onClick={() => act({ type: "placeThreads", threads: pending })}>Place {view.place === 1 ? "it" : "them"}</button>
-            <button className="danger" disabled={view.place === 1} title="Claim the board can't be untangled" onClick={() => act({ type: "callKnot" })}>Call a Knot</button>
+            <button className="primary" disabled={pending.length !== view.place} onClick={() => act({ type: "placeThreads", threads: pending })}>{tr(view.place === 1 ? "weave.placeIt" : "weave.placeThem")}</button>
+            <button className="danger" disabled={view.place === 1} title={tr("weave.callKnotTitle")} onClick={() => act({ type: "callKnot" })}>{tr("weave.callKnot")}</button>
           </div>
         </DockSlot>
       )}
       {view.step === "choose" && (view.chooser === you && !demo ? (
         <>
-          <p className="hint">If the clock runs out, you go first.</p>
+          <p className="hint">{tr("weave.timeoutHint")}</p>
           <DockSlot>
-            <button className="primary" onClick={() => act({ type: "chooseFirst", first: "me" })}>I go first</button>
-            <button className="secondary" onClick={() => act({ type: "chooseFirst", first: "you" })}>You go first</button>
+            <button className="primary" onClick={() => act({ type: "chooseFirst", first: "me" })}>{tr("weave.iFirst")}</button>
+            <button className="secondary" onClick={() => act({ type: "chooseFirst", first: "you" })}>{tr("weave.youFirst")}</button>
           </DockSlot>
         </>
-      ) : <p role="status" className="weave-status">{guest(view.chooser ?? "")?.name ?? "They"} is choosing…</p>)}
+      ) : <p role="status" className="weave-status">{tr("weave.choosing", { name: guest(view.chooser ?? "")?.name ?? they })}</p>)}
       {drag && <div className="weave-ghost" style={{ left: drag.x, top: drag.y, background: HUES[drag.colour], color: ink(drag.colour) }}>{drag.colour}</div>}
     </section>
   );

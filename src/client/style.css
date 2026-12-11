@@ -1,14 +1,14 @@
-:root { color-scheme: dark; --ink: #12121a; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; --amethyst: #8a4fbf; }
+:root { color-scheme: dark; --serif: "Bodoni Moda", "Amiri", serif; --sans: Inter, "Noto Sans Arabic", system-ui, sans-serif; --ink: #12121a; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; --amethyst: #8a4fbf; }
 * { scrollbar-width: thin; scrollbar-color: #c9a24a66 transparent; }
 input[type="checkbox"] { accent-color: var(--leaf); }
-body { margin: 0; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 100vh; }
+body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--sans); font-variant-numeric: tabular-nums; min-height: 100vh; }
 /* The gold glow and paper grain sit on their own fixed layer, painted once: a fixed body background repaints the whole screen on every scroll and every tick. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
   background-image: radial-gradient(circle at 100% 0, rgba(201,162,74,.22), transparent 38%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .94 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 /* The antique-gold hairline frame. */
 body::after { content: ""; position: fixed; inset: 6px; border: 1px solid var(--leaf); pointer-events: none; z-index: 5; opacity: .7; }
 main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
-h1, h2, h3 { font-family: "Bodoni Moda", serif; font-weight: 500; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; }
 h1 em, h2 em, .kicker { font-style: italic; }
 button { transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease); }
 input, button { font: inherit; padding: .6rem .8rem; margin: .25rem 0; border: 1px solid var(--leaf); background: transparent; color: var(--paper); }
@@ -16,13 +16,13 @@ button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
 ul { list-style: none; padding: 0; }
 .party li, .match-checklist li, .colour-strip li, .salon-ranking li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
 .error { color: var(--paper); font-style: italic; }
-.caption { font: italic 500 1.05rem/1.45 "Bodoni Moda", serif; text-align: center; color: var(--leaf); padding: .25rem .75rem; margin: .5rem auto; }
+.caption { font: italic 500 1.05rem/1.45 var(--serif); text-align: center; color: var(--leaf); padding: .25rem .75rem; margin: .5rem auto; }
 .notice { font-weight: bold; text-align: center; margin: 0.5rem 0; }
 
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
 .entrance > h1 { animation: rise-in .6s var(--ease); }
-.kicker { font-family: "Bodoni Moda", serif; font-style: italic; color: var(--leaf); margin: 0 0 -.5rem; letter-spacing: .04em; }
+.kicker { font-family: var(--serif); font-style: italic; color: var(--leaf); margin: 0 0 -.5rem; letter-spacing: .04em; }
 @media (prefers-reduced-motion: reduce) { .entrance > h1 { animation: none; } }
 @media (max-width: 480px) { main { padding: 1.5rem .75rem; } }
 
@@ -36,7 +36,7 @@ button:hover:not(:disabled) { background: #c9a24a22; }
 
 /* The Cipher's tiles: cream paper in bold Bodoni, clues in the house's bright emerald, gold and red. */
 .tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
-.t { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--ink); font: 700 clamp(.8rem, 4.6vw, 1.45rem) "Bodoni Moda", serif; border-radius: 2px; box-shadow: inset 0 -2px 0 #0003; }
+.t { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--ink); font: 700 clamp(.8rem, 4.6vw, 1.45rem) var(--serif); border-radius: 2px; box-shadow: inset 0 -2px 0 #0003; }
 button.t { min-height: 0; margin: 0; padding: 0; border: 0; width: 100%; border-radius: 2px; background: var(--paper); color: var(--ink); transition: transform .12s var(--ease), opacity .12s var(--ease), box-shadow .12s var(--ease); }
 button.t:hover:not(:disabled) { background: var(--paper); }
 button.t:focus-visible { outline: 2px solid #fff; outline-offset: 2px; z-index: 3; }
@@ -50,7 +50,7 @@ button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 .t.drop-target, button.t.drop-target, button.t.blank.drop-target { box-shadow: inset 0 0 0 2px #fff, 0 0 10px #c9a24a99; transform: scale(1.06); z-index: 2; }
 .t-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -65%) scale(1.1); width: 2.3rem; box-shadow: 0 8px 20px #000a; }
 .t.green { background: var(--emerald); color: #fff; } .t.yellow { background: var(--gold); color: var(--ink); } .t.red { background: var(--red); color: #fff; }
-.t i { position: absolute; top: 1px; right: 2px; font: 600 .5em Inter, sans-serif; font-style: normal; opacity: .9; }
+.t i { position: absolute; top: 1px; inset-inline-end: 2px; font: 600 .5em var(--sans); font-style: normal; opacity: .9; }
 .t.flip { animation: flip .5s var(--ease) both; }
 @keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
 .tiles.sm .t { font-size: clamp(.55rem, 2.4vw, .95rem); }
@@ -72,8 +72,8 @@ button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 .dock { position: sticky; bottom: 0; z-index: 4; background: #12121af2; border-top: 1px solid #c9a24a55; box-shadow: 0 -8px 16px #12121acc; padding: .5rem 0 .6rem; }
 .check { min-height: 1.3rem; font-size: .85rem; margin: 0 0 .3rem; opacity: .8; } .check.ok { color: #7fd4a8; opacity: 1; } .check.bad { color: #f09a90; opacity: 1; }
 .kb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.kb button { margin: 0; padding: .65rem 0; font: 700 1.15rem "Bodoni Moda", serif; }
-.kb .wide { grid-column: span 2; font: 600 .85rem Inter, sans-serif; } .kb .wide.half { grid-column: span 4; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
+.kb button { margin: 0; padding: .65rem 0; font: 700 1.15rem var(--serif); }
+.kb .wide { grid-column: span 2; font: 600 .85rem var(--sans); } .kb .wide.half { grid-column: span 4; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
 
 /* Explainer video intro and think time. */
 .intro { display: flex; flex-direction: column; gap: .9rem; }
@@ -91,27 +91,27 @@ button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 .explainer-controls button { margin: 0; flex: none; }
 .explainer-scrub { flex: 1; min-width: 0; margin: 0; padding: 0; accent-color: var(--leaf); border: 0; background: transparent; cursor: pointer; }
 .explainer-time { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.explainer-caption { font: italic 500 1.05rem/1.45 "Bodoni Moda", serif; text-align: center; min-height: 3rem; margin: 0 auto; max-width: 34rem; color: var(--paper); }
+.explainer-caption { font: italic 500 1.05rem/1.45 var(--serif); text-align: center; min-height: 3rem; margin: 0 auto; max-width: 34rem; color: var(--paper); }
 .explainer-unmute, .explainer-back { align-self: center; }
 @media (prefers-reduced-motion: reduce) { .cipher-head, .intro, .boards { animation: none; } }
 
 /* The Weave: the board scales to the phone's width, the tray of 14 colours sits below it. */
 .weave-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0 .6rem; border-bottom: 1px solid #c9a24a55; margin-bottom: .6rem; }
-.weave-who { display: flex; align-items: center; gap: .4rem; } .weave-who.right { order: 3; flex-direction: row-reverse; text-align: right; }
+.weave-who { display: flex; align-items: center; gap: .4rem; } .weave-who.right { order: 3; flex-direction: row-reverse; text-align: end; }
 .weave-who.turn > div:first-of-type { color: var(--leaf); }
 .weave-mid { order: 2; text-align: center; }
 .weave-pips { display: flex; gap: 3px; } .weave-pip { width: .6rem; height: .6rem; border: 1px solid var(--leaf); transform: rotate(45deg); } .weave-pip.on { background: var(--leaf); }
 .weave-phase { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
-.weave-clock { font-family: "Bodoni Moda", serif; font-size: 1.5rem; text-align: center; } .weave-clock.low { color: #e46a5e; }
+.weave-clock { font-family: var(--serif); font-size: 1.5rem; text-align: center; } .weave-clock.low { color: #e46a5e; }
 .weave-status { text-align: center; min-height: 1.3rem; }
 .weave-choose { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
 .weave-board { width: 100%; max-width: 28rem; height: auto; display: block; margin: .3rem auto 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .weave-tray { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: .6rem auto 0; max-width: 28rem; }
-.weave-chip { aspect-ratio: 1; border-radius: 50%; padding: 0; margin: 0; position: relative; font-family: "Bodoni Moda", serif; font-weight: 700; font-size: 1.05rem; border: 2px solid transparent; touch-action: none; }
+.weave-chip { aspect-ratio: 1; border-radius: 50%; padding: 0; margin: 0; position: relative; font-family: var(--serif); font-weight: 700; font-size: 1.05rem; border: 2px solid transparent; touch-action: none; }
 .weave-chip:disabled { opacity: .4; } .weave-chip.out { opacity: .18; }
-.weave-chip sub { position: absolute; bottom: -2px; right: -2px; font: 600 .6rem Inter, sans-serif; background: var(--ink); color: var(--paper); border: 1px solid var(--leaf); border-radius: 999px; padding: 0 .25rem; }
+.weave-chip sub { position: absolute; bottom: -2px; inset-inline-end: -2px; font: 600 .6rem var(--sans); background: var(--ink); color: var(--paper); border: 1px solid var(--leaf); border-radius: 999px; padding: 0 .25rem; }
 .weave-chip.lone { outline: 2px dashed var(--leaf); outline-offset: 2px; }
-.weave-lone { position: absolute; top: -4px; left: -2px; font-size: .55rem; color: var(--leaf); }
+.weave-lone { position: absolute; top: -4px; inset-inline-start: -2px; font-size: .55rem; color: var(--leaf); }
 .weave-actions { display: flex; gap: .5rem; justify-content: center; margin-top: .6rem; }
 .weave-actions button { margin: 0; }
 button.danger { border-color: #e46a5e; color: #f3b3ab; }
@@ -120,12 +120,12 @@ button.danger { border-color: #e46a5e; color: #f3b3ab; }
 .muted { opacity: .65; }
 .weave-choose { text-align: center; } .weave-choose .coin { margin: .4rem auto; } .weave-choose p { margin: .3rem 0; }
 .weave-result { text-align: center; animation: blurin .7s var(--ease); } .weave-result h2 { font-size: 1.8rem; margin: .4rem 0 .1rem; } .weave-result p { margin: .1rem 0; }
-.weave-score { font: 500 1.5rem "Bodoni Moda", serif; }
+.weave-score { font: 500 1.5rem var(--serif); }
 /* The Unravelling's checklist: one coloured dot per pair, green when joined, red with the reason when not. */
 .weave-checklist { display: flex; flex-wrap: wrap; gap: .3rem .7rem; justify-content: center; font-size: .78rem; margin: .5rem 0; }
 .weave-checklist li { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; color: #f09a90; } .weave-checklist li.ok { color: #7fd4a8; }
-.weave-chip-mini { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: 50%; font: 700 .6rem "Bodoni Moda", serif; border: 1px solid #0006; }
-.weave-ghost { position: fixed; z-index: 60; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.1rem "Bodoni Moda", serif; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 6px 18px #0009; }
+.weave-chip-mini { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: 50%; font: 700 .6rem var(--serif); border: 1px solid #0006; }
+.weave-ghost { position: fixed; z-index: 60; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.1rem var(--serif); pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 6px 18px #0009; }
 
 /* The Quadrille: 5 columns by 6 rows, your side at the bottom, as the prototype's variant B. */
 .quad-head .first { font-size: .7rem; color: var(--leaf); } .weave-phase.dim { opacity: .6; font-size: .68rem; }
@@ -139,7 +139,7 @@ button.danger { border-color: #e46a5e; color: #f3b3ab; }
 .quad-sq.dest { box-shadow: inset 0 0 0 3px #fff; }
 .quad-sq.from { background: #c9a24a18; }
 /* The Crown is a ringed coin; an Escort is a diamond. Both take a finger's drag without scrolling the page. */
-.quad-pc { width: 76%; height: 76%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.2rem "Bodoni Moda", serif; box-shadow: 0 2px 6px #0008; touch-action: none; position: relative; z-index: 1; transition: opacity .25s var(--ease), transform .25s var(--ease); }
+.quad-pc { width: 76%; height: 76%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 1.2rem var(--serif); box-shadow: 0 2px 6px #0008; touch-action: none; position: relative; z-index: 1; transition: opacity .25s var(--ease), transform .25s var(--ease); }
 .quad-pc.mine { background: var(--leaf); color: var(--ink); } .quad-pc.foe { background: #7a2e55; color: var(--paper); border: 1px solid #f0c0d8; }
 .quad-pc.crown { box-shadow: 0 2px 6px #0008, inset 0 0 0 2px #0002, 0 0 0 2px #ffffff33; }
 .quad-pc.escort { width: 58%; height: 58%; border-radius: 4px; transform: rotate(45deg); } .quad-pc.escort > span { transform: rotate(-45deg); }
@@ -154,24 +154,24 @@ button.danger { border-color: #e46a5e; color: #f3b3ab; }
 .quad-fig { width: 3.4rem; border: 1px solid #c9a24a88; padding: 3px; background: var(--paper); color: var(--ink); position: relative; text-align: center; touch-action: none; transition: transform .3s var(--ease), opacity .3s var(--ease); }
 .quad-fig .g { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; }
 .quad-fig .g i { aspect-ratio: 1; background: #fff; } .quad-fig .g i.on { background: #8b8b92; } .quad-fig .g i.c { background: #7a2e55; }
-.quad-fig .nm { font: 600 .6rem Inter, sans-serif; margin-top: 2px; }
+.quad-fig .nm { font: 600 .6rem var(--sans); margin-top: 2px; }
 .quad-fig.down { background: repeating-linear-gradient(45deg, #3a2240, #3a2240 4px, #2a1830 4px, #2a1830 8px); border-color: var(--leaf); color: var(--leaf); min-height: 4.15rem; display: flex; align-items: center; justify-content: center; }
 .quad-fig.used { opacity: .4; } .quad-fig.next { outline: 3px solid var(--leaf); outline-offset: 2px; transform: translateY(-4px); }
-.quad-fig.out { opacity: .35; } .quad-fig.out::before { content: "sits out"; position: absolute; top: -1.1rem; left: 0; right: 0; font: .6rem Inter, sans-serif; color: var(--paper); }
+.quad-fig.out { opacity: .35; } .quad-fig.out::before { content: attr(data-out); position: absolute; top: -1.1rem; inset-inline: 0; font: .6rem var(--sans); color: var(--paper); }
 .quad-fig.out.down::before { content: none; } .quad-fig.drag { opacity: .3; }
 .slotnum { font-size: .6rem; opacity: .6; text-align: center; }
 .quad-fig .nm { color: var(--ink); } .quad-fig.down .nm { color: var(--leaf); }
-.coin { width: 5rem; height: 5rem; border-radius: 50%; margin: 1rem auto; border: 2px solid var(--leaf); display: flex; align-items: center; justify-content: center; font: italic 500 1rem "Bodoni Moda", serif; background: radial-gradient(circle at 35% 30%, #e6c878, #8a6a24); color: var(--ink); animation: spin 1.2s var(--ease); }
+.coin { width: 5rem; height: 5rem; border-radius: 50%; margin: 1rem auto; border: 2px solid var(--leaf); display: flex; align-items: center; justify-content: center; font: italic 500 1rem var(--serif); background: radial-gradient(circle at 35% 30%, #e6c878, #8a6a24); color: var(--ink); animation: spin 1.2s var(--ease); }
 @keyframes spin { from { transform: rotateY(0); } to { transform: rotateY(1080deg); } }
 .quad-status { text-align: center; font-size: .9rem; margin: .4rem 0; min-height: 1.3rem; } .quad-status b { color: var(--leaf); }
 .quad-actions { display: flex; gap: .5rem; justify-content: center; margin-bottom: .6rem; } .quad-actions button { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .quad-pc.pulse, .coin { animation: none; } }
-.banner { text-align: center; border: 1px solid var(--leaf); padding: .5rem; margin: .4rem 0; font-family: "Bodoni Moda", serif; font-style: italic; } .banner b { font-style: normal; color: var(--leaf); }
+.banner { text-align: center; border: 1px solid var(--leaf); padding: .5rem; margin: .4rem 0; font-family: var(--serif); font-style: italic; } .banner b { font-style: normal; color: var(--leaf); }
 .caps { text-align: center; font-size: .75rem; opacity: .75; margin: .2rem 0; min-height: 1rem; }
 
 /* House helpers, as the prototypes name them. */
 .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; } .spread { justify-content: space-between; } .center { text-align: center; justify-content: center; }
-.small { font-size: .8rem; } .serif { font-family: "Bodoni Moda", serif; font-weight: 500; }
+.small { font-size: .8rem; } .serif { font-family: var(--serif); font-weight: 500; }
 button.small { padding: .35rem .6rem; font-size: .8rem; }
 .fade-in { animation: blurin 1.1s var(--ease); }
 
@@ -183,24 +183,24 @@ button.small { padding: .35rem .6rem; font-size: .8rem; }
 .entrance-lede { margin: 0 0 .6rem; }
 .entrance .entrance-field { flex-direction: column; align-items: stretch; gap: .3rem; }
 .entrance .entrance-field input { width: 100%; box-sizing: border-box; margin: 0; font-size: 1.05rem; }
-.entrance .entrance-field .entrance-code-input { text-align: center; font: 500 2rem "Bodoni Moda", serif; letter-spacing: .3em; text-transform: uppercase; padding: .4rem 0 .4rem .3em; }
+.entrance .entrance-field .entrance-code-input { text-align: center; font: 500 2rem var(--serif); letter-spacing: .3em; text-transform: uppercase; padding: .4rem 0 .4rem .3em; }
 .entrance-code-input::placeholder { color: #efe6d244; }
 .entrance-step { margin: 0 0 .5rem; }
 .entrance-wide { width: 100%; margin: 0; }
-.entrance-or { display: flex; align-items: center; gap: .8rem; margin: 1rem 0 .3rem; font: italic 1rem "Bodoni Moda", serif; color: var(--leaf); }
+.entrance-or { display: flex; align-items: center; gap: .8rem; margin: 1rem 0 .3rem; font: italic 1rem var(--serif); color: var(--leaf); }
 .entrance-or::before, .entrance-or::after { content: ""; flex: 1; border-top: 1px solid #c9a24a55; }
-.foyer-code { font: 500 2.4rem "Bodoni Moda", serif; letter-spacing: .3em; padding-left: .3em; margin-top: .2rem; }
+.foyer-code { font: 500 2.4rem var(--serif); letter-spacing: .3em; padding-inline-start: .3em; margin-top: .2rem; }
 .foyer-guest { min-height: 2.4rem; } .foyer-guest + .foyer-guest { margin-top: .5rem; }
 .foyer-guest button { margin: 0; }
 .foyer-start { margin-top: 1rem; }
-.entrance .hint { text-align: left; }
+.entrance .hint { text-align: start; }
 
 /* The break: the series so far in a big Bodoni score. */
 .break-body { margin-top: 2rem; }
 .break-body .kicker { margin: 0; }
 h1.break-score { font-size: 4rem; margin: .1rem 0 .4rem; }
 .break-next { font-size: 1.15rem; }
-.break-summary { max-width: 26rem; margin-left: auto; margin-right: auto; }
+.break-summary { max-width: 26rem; margin-inline: auto; }
 
 /* The end screen: the winner, the score, a panel per match, Rematch and Leave. */
 .series-end .kicker { margin: 0; }
@@ -248,9 +248,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .shell-header { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid #c9a24a55; position: relative; z-index: 3; }
 .shell-header .menu-button { justify-self: start; margin: 0; padding: 0; font-size: 1.3rem; width: var(--tap); }
 .shell-phase { text-align: center; line-height: 1.1; }
-.shell-clock { font: 600 var(--text-xl) "Bodoni Moda", serif; color: #fff; text-shadow: 0 0 14px #c9a24a99; } .shell-clock.low { color: #ff8a7d; text-shadow: 0 0 14px #e46a5e99; } .shell-clock.is-paused { color: var(--leaf); text-shadow: none; opacity: .85; }
+.shell-clock { font: 600 var(--text-xl) var(--serif); color: #fff; text-shadow: 0 0 14px #c9a24a99; } .shell-clock.low { color: #ff8a7d; text-shadow: 0 0 14px #e46a5e99; } .shell-clock.is-paused { color: var(--leaf); text-shadow: none; opacity: .85; }
 .shell-right { justify-self: end; display: flex; align-items: center; gap: var(--space-2); }
-.shell-score { font: 500 var(--text-lg) "Bodoni Moda", serif; text-align: right; white-space: nowrap; }
+.shell-score { font: 500 var(--text-lg) var(--serif); text-align: end; white-space: nowrap; }
 .pause-button { margin: 0; display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
 .shell-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .pause-overlay { position: absolute; inset: 0; z-index: 20; background: radial-gradient(circle at 50% 35%, #231e2c 0%, var(--ink) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-5); text-align: center; }
@@ -276,7 +276,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .sheet-grip { width: 2.5rem; height: 4px; border-radius: 2px; background: #c9a24a88; align-self: center; }
 .sheet-title { margin: 0 0 var(--space-1); font-size: var(--text-md); }
 .sheet .rules-card { max-height: 45dvh; overflow-y: auto; border: 1px solid #c9a24a55; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
-.rules-section h4 { margin: 0 0 var(--space-1); font: 600 var(--text-xs) Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); }
+.rules-section h4 { margin: 0 0 var(--space-1); font: 600 var(--text-xs) var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); }
 .rules-section p { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
 .rules-section ul { list-style: disc; margin: 0; padding-inline-start: 1.15rem; display: flex; flex-direction: column; gap: var(--space-1); }
 .rules-section li { font-size: var(--text-sm); line-height: 1.45; }
@@ -285,13 +285,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .confirm-dialog { display: flex; flex-direction: column; gap: var(--space-2); }
 .confirm-dialog p { margin: 0; }
 .confirm-dialog .row button { flex: 1; margin: 0; }
-.sheet .hint { text-align: left; margin: 0; }
+.sheet .hint { text-align: start; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .sheet-backdrop { animation: none; } }
 
 /* The loading frame, between taking a seat and the first view. */
 .loading { height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; }
 .loading p { margin: 0; } .loading-mask { animation: breathe 1.8s ease-in-out infinite; }
-.loading-error { position: fixed; bottom: var(--space-5); left: 0; right: 0; text-align: center; }
+.loading-error { position: fixed; bottom: var(--space-5); inset-inline: 0; text-align: center; }
 @keyframes breathe { 50% { opacity: .45; transform: scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .loading-mask { animation: none; } }
 
@@ -341,9 +341,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   &.weave-fit .hint { margin: 0; font-size: var(--text-xs); }
   &.weave-fit .weave-choose, &.weave-fit .weave-result { flex: none; }
   /* The Quadrille: the rival's Routine, the board, your Routine, and one status line. */
-  &.quad-fit .rowlbl { flex: none; margin: 0; display: flex; align-items: center; gap: var(--space-2); text-align: left; }
-  &.quad-fit .quad-cycle { margin-left: auto; }
-  &.quad-fit .quad-lbl .weave-pips { margin-left: auto; } &.quad-fit .quad-lbl .quad-cycle { margin-left: 0; }
+  &.quad-fit .rowlbl { flex: none; margin: 0; display: flex; align-items: center; gap: var(--space-2); text-align: start; }
+  &.quad-fit .quad-cycle { margin-inline-start: auto; }
+  &.quad-fit .quad-lbl .weave-pips { margin-inline-start: auto; } &.quad-fit .quad-lbl .quad-cycle { margin-inline-start: 0; }
   &.quad-fit .quad-lbl.turn > span { color: var(--leaf); }
   &.quad-fit .quad-figrow { flex: none; margin: 0; }
   &.quad-fit .quad-fig { width: min(3.1rem, 15vw); }
@@ -382,7 +382,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .series-choice .match-checklist li { padding: 0.25rem 0; }
 
 /* Onlookers: the Gallery strip, the "watching" band, and a stage they can look at but not touch. */
-.watch-band { text-align: center; font: italic 500 .85rem/1 "Bodoni Moda", serif; letter-spacing: .08em; color: #c9a24a; border: 1px solid #c9a24a55; border-radius: 999px; padding: .35rem .8rem; margin: .25rem auto; width: fit-content; }
+.watch-band { text-align: center; font: italic 500 .85rem/1 var(--serif); letter-spacing: .08em; color: #c9a24a; border: 1px solid #c9a24a55; border-radius: 999px; padding: .35rem .8rem; margin: .25rem auto; width: fit-content; }
 .gallery { margin: .75rem 0; }
 .gallery-strip { display: flex; flex-wrap: wrap; gap: .5rem .75rem; list-style: none; padding: 0; margin: .25rem 0 0; }
 .gallery-strip li { display: flex; align-items: center; gap: .35rem; }
@@ -432,7 +432,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vigil-countdown-pill.on { border-color: var(--leaf); background: #c9a24a1f; }
 .vigil-note { margin: 0; font-size: var(--text-sm); opacity: .82; }
 
-.vigil-result { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); font: 600 var(--text-md) "Bodoni Moda", serif; padding: var(--space-2) var(--space-3); border: 1px solid var(--leaf); border-radius: var(--radius-md); background: #c9a24a1c; margin: 0; }
+.vigil-result { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); font: 600 var(--text-md) var(--serif); padding: var(--space-2) var(--space-3); border: 1px solid var(--leaf); border-radius: var(--radius-md); background: #c9a24a1c; margin: 0; }
 button.primary.vigil-button { min-height: 64px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button.primary.vigil-button.is-holding { background: transparent; color: var(--leaf); border: 2px solid var(--leaf); box-shadow: 0 0 18px #c9a24a44; }
 button.primary.vigil-button.is-burning { background: var(--gold); color: var(--ink); border-color: #fff4cf; box-shadow: 0 0 24px #f7b95566; }
@@ -444,7 +444,7 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 .vigil-bid-bar { width: 100%; max-width: 4.5rem; height: 4px; border-radius: 999px; background: #ffffff14; overflow: hidden; }
 .vigil-bid-bar i { display: block; height: 100%; background: currentColor; }
 .vigil-won-who { color: var(--leaf); font-weight: 600; }
-.vigil-why, .vigil-left.decided { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }
+.vigil-why, .vigil-left.decided { font-weight: 600; border-inline-start: 3px solid var(--leaf); padding-inline-start: var(--space-2); }
 
 /* The Masked Hand & Masked Table: tactile paper cards, plum backs, velvet baize, custom controls. */
 .mh-fit { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; text-align: center; }
@@ -466,7 +466,7 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 .mh-seat.safe, .mh-me.safe { border-color: var(--emerald); background: #1d9a6b14; }
 .mh-seat.dim, .mh-me.dim { opacity: .62; }
 .mh-seat-main, .mh-me-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.mh-seat-id { display: flex; align-items: center; gap: var(--space-2); min-width: 0; text-align: left; }
+.mh-seat-id { display: flex; align-items: center; gap: var(--space-2); min-width: 0; text-align: start; }
 .mh-seat-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mh-seat-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--text-sm); }
 .mh-seat-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; opacity: .88; }
@@ -502,12 +502,12 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
   background: var(--paper); color: var(--ink);
   border: 1px solid var(--leaf); border-radius: var(--radius-md);
   box-shadow: inset 0 0 0 2px #c9a24a33, 0 3px 8px #0008;
-  font-family: "Bodoni Moda", serif; font-variant-numeric: tabular-nums;
+  font-family: var(--serif); font-variant-numeric: tabular-nums;
 }
 .mh-num { font-size: 1.45rem; font-weight: 700; line-height: 1; }
-.mh-pip { position: absolute; font: 700 .58rem/1 "Bodoni Moda", serif; opacity: .75; }
-.mh-pip.tl { top: 3px; left: 4px; }
-.mh-pip.br { bottom: 3px; right: 4px; transform: rotate(180deg); }
+.mh-pip { position: absolute; font: 700 .58rem/1 var(--serif); opacity: .75; }
+.mh-pip.tl { top: 3px; inset-inline-start: 4px; }
+.mh-pip.br { bottom: 3px; inset-inline-end: 4px; transform: rotate(180deg); }
 .mh-card.back {
   background: repeating-linear-gradient(45deg, #3a2240, #3a2240 4px, #26162c 4px, #26162c 8px);
   color: var(--leaf); border-color: #c9a24a99; box-shadow: inset 0 0 0 2px #c9a24a2a, 0 2px 6px #0006;
@@ -521,7 +521,7 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 @keyframes mh-flip { from { transform: rotateY(90deg); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mh-card.reveal { animation: none; } }
 
-.mh-winner { margin: 0; font: 600 var(--text-md) "Bodoni Moda", serif; color: var(--leaf); }
+.mh-winner { margin: 0; font: 600 var(--text-md) var(--serif); color: var(--leaf); }
 .mh-hit { color: #ff9f94; font-weight: 700; }
 .mh-accusations { list-style: none; padding: 0; margin: 0; font-size: var(--text-xs); display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 24rem; }
 .mh-accusations li { padding: 3px 8px; border-radius: var(--radius-sm); background: #12121a88; border: 1px solid #ffffff16; }
@@ -547,7 +547,7 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 .mh-rank-pill { min-height: 34px; padding: 2px 4px; margin: 0; font-size: .72rem; font-weight: 600; border-color: #c9a24a55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mh-rank-pill.active { background: var(--leaf); color: var(--ink); border-color: var(--leaf); }
 .mh-num-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.mh-num-tile { min-height: 34px; padding: 0; margin: 0; font: 700 var(--text-sm) "Bodoni Moda", serif; border-color: #c9a24a55; }
+.mh-num-tile { min-height: 34px; padding: 0; margin: 0; font: 700 var(--text-sm) var(--serif); border-color: #c9a24a55; }
 .mh-num-tile.active { background: var(--paper); color: var(--ink); border-color: var(--leaf); box-shadow: 0 0 0 1px var(--leaf); }
 .mh-self-warn { margin: 0; font-size: var(--text-xs); color: #ffd089; text-align: center; font-weight: 600; }
 
@@ -560,7 +560,7 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 .mh-unmask-guest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .mh-unmask-name { font-weight: 600; min-width: 3.5rem; }
 .mh-unmask-events { border-top: 1px solid #ffffff1a; padding-top: var(--space-1); }
-.mh-why { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }
+.mh-why { font-weight: 600; border-inline-start: 3px solid var(--leaf); padding-inline-start: var(--space-2); }
 
 /* The Salon: the other guests above the stage in seat order, you below it. */
 .salon-table { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; flex: 1; }
@@ -577,3 +577,13 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 .salon-score .is-you { border-color: var(--leaf); background: #c9a24a18; }
 .salon-score .is-winner b { color: var(--leaf); }
 .disconnected { font-style: italic; }
+
+/* Arabic: letters join, so no letter spacing and no fake italics; the clock, scores and counts stay in Western digits. */
+:lang(ar) *:not(.foyer-code):not(.entrance-code-input) { letter-spacing: 0 !important; }
+:lang(ar) .kicker, :lang(ar) .caption, :lang(ar) .explainer-caption, :lang(ar) .watch-band, :lang(ar) .banner, :lang(ar) .coin { font-style: normal; }
+:lang(ar) { text-transform: none; }
+/* Mirror the corner glow with the page. */
+[dir="rtl"] body::before { transform: translateZ(0) scaleX(-1); }
+/* A language switch sits under the Home and Foyer cards and in the menus. */
+.language-switch { margin: var(--space-2) 0; }
+.language-switch button { min-height: 2.4rem; }
