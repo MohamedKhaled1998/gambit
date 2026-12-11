@@ -33,19 +33,19 @@ const matchView = (s: GameState, guest = "g0") => (view(s, guest) as Extract<Gue
 
 describe("Pausing and resuming", () => {
   it("allows only the Host to pause and resume during an active match, think time, or break", () => {
-    const prelude = started(1_000);
-    expect(apply(prelude, { type: "pause", guest: "g1" }, 1_500)).toEqual({ ok: false, reason: "only the Host can do that" });
+    const intro = started(1_000);
+    expect(apply(intro, { type: "pause", guest: "g1" }, 1_500)).toEqual({ ok: false, reason: "only the Host can do that" });
 
-    const pausedPrelude = must(prelude, { type: "pause", guest: "g0" }, 1_500);
-    expect(nextDeadline(pausedPrelude)).toBeNull();
-    expect(view(pausedPrelude, "g0").paused).toEqual({ at: 1_500 });
-    expect(view(pausedPrelude, "g1").paused).toEqual({ at: 1_500 });
+    const pausedIntro = must(intro, { type: "pause", guest: "g0" }, 1_500);
+    expect(nextDeadline(pausedIntro)).toBeNull();
+    expect(view(pausedIntro, "g0").paused).toEqual({ at: 1_500 });
+    expect(view(pausedIntro, "g1").paused).toEqual({ at: 1_500 });
 
-    expect(apply(pausedPrelude, { type: "resume", guest: "g1" }, 2_000)).toEqual({ ok: false, reason: "only the Host can do that" });
+    expect(apply(pausedIntro, { type: "resume", guest: "g1" }, 2_000)).toEqual({ ok: false, reason: "only the Host can do that" });
 
-    const resumedPrelude = must(pausedPrelude, { type: "resume", guest: "g0" }, 5_000);
-    expect(view(resumedPrelude, "g0").paused).toBeNull();
-    expect(nextDeadline(resumedPrelude)).not.toBeNull();
+    const resumedIntro = must(pausedIntro, { type: "resume", guest: "g0" }, 5_000);
+    expect(view(resumedIntro, "g0").paused).toBeNull();
+    expect(nextDeadline(resumedIntro)).not.toBeNull();
   });
 
   it("rejects pause and resume in the Foyer and on the end screen", () => {

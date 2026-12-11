@@ -77,10 +77,8 @@ button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 
 /* Explainer video intro and think time. */
 .intro { display: flex; flex-direction: column; gap: .9rem; }
-.intro-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #c9a24a55; padding-bottom: .4rem; }
 .intro-title { text-align: center; margin: 2rem 0 .5rem; } .intro-title h1 { font-size: clamp(2.4rem, 9vw, 3.4rem); margin: .3rem 0 0; }
 .intro-title.compact { margin: .5rem 0 0; } .intro-title.compact h1 { font-size: clamp(1.7rem, 6vw, 2.3rem); }
-.intro-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center; }
 
 .explainer { display: flex; flex-direction: column; gap: .65rem; min-height: 0; }
 .explainer-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: radial-gradient(circle at 50% 35%, #231e2c 0%, var(--ink) 75%); border: 1px solid #c9a24a66; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; }

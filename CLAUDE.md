@@ -1,10 +1,10 @@
 # Gambit
 
-Gambit is the repo codename for **Two-Faced**, a one-on-one party game played on phones from a web link: two guests join a Foyer and play a series, the best of three matches, with a 30 s break between them. Each match is taught by a Prelude, then think time. The design is approved; the work now is building the one-on-one prototype.
+Gambit is the repo codename for **Two-Faced**, a one-on-one party game played on phones from a web link: two guests join a Foyer and play a series, the best of three matches, with a 30 s break between them. Each match is taught by an Explainer, then think time. The design is approved; the work now is building the one-on-one prototype.
 
 ## Read first
 
-- `GLOSSARY.md`: the game's vocabulary. Use its words in code, tests, commits and game text (guest, series, match, Foyer, Prelude, think time, secret, guess, clue…), never the terms it lists under _Avoid_.
+- `GLOSSARY.md`: the game's vocabulary. Use its words in code, tests, commits and game text (guest, series, match, Foyer, Explainer, think time, secret, guess, clue…), never the terms it lists under _Avoid_.
 - `docs/design/game-design.md`: every rule, number and timing. `docs/design/match-library.md`: every match. When code and these docs disagree, the docs win; if they're silent or contradict each other, stop and ask rather than invent a rule.
 - `docs/adr/`: architecture decisions. Don't contradict one silently.
 - The spec and tickets live in ClickUp: [[spec] Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3). A ticket's acceptance criteria are its definition of done.

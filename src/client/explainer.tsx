@@ -14,6 +14,11 @@ function activeCaption(cues: readonly CaptionCue[], timeSeconds: number, duratio
   return cue?.text ?? "";
 }
 
+function pastAudioTrackEnd(a: HTMLAudioElement, targetSeconds: number): boolean {
+  const dur = Number.isFinite(a.duration) ? a.duration : Infinity;
+  return targetSeconds >= dur - 0.05 || (a.ended && targetSeconds >= a.currentTime - 0.05);
+}
+
 export interface ExplainerPlayerProps {
   matchName: string;
   explainer: ExplainerView;
@@ -63,32 +68,44 @@ export function ExplainerPlayer({
   const isMuted = mode === "intro" ? !audible : replayMuted;
   const shouldPlay = !paused && (mode === "intro" ? syncedTime < duration : playing);
 
-  // Reset asset error state when the match/video changes.
+  // Sync replay mute state when the viewer's audible/in-person routing changes.
+  useEffect(() => {
+    setReplayMuted(!audible);
+  }, [audible]);
+
+  // Reset asset error state and transport when the video, locale, or mode changes.
   useEffect(() => {
     setVideoError(false);
     setAudioError(false);
     setAutoplayBlocked(false);
     setLocalTime(0);
     setPlaying(true);
-  }, [explainer.video, mode]);
+    audioRef.current?.load();
+  }, [explainer.video, locale, mode]);
 
-  // Cleanup audio and video cleanly on unmount or phase exit so sound never lingers.
+  // Cleanup <video> whenever it unmounts, changes asset, or swaps to placeholder.
   useEffect(() => {
     const v = videoRef.current;
-    const a = audioRef.current;
     return () => {
       if (v) {
         v.pause();
         v.removeAttribute("src");
         v.load();
       }
+    };
+  }, [videoError, explainer.video]);
+
+  // Cleanup <audio> whenever it unmounts or swaps asset/locale.
+  useEffect(() => {
+    const a = audioRef.current;
+    return () => {
       if (a) {
         a.pause();
         a.src = "";
         a.load();
       }
     };
-  }, []);
+  }, [explainer.video, locale]);
 
   // Fallback timer in replay mode when the MP4 asset is not rendered yet.
   useEffect(() => {
@@ -126,11 +143,15 @@ export function ExplainerPlayer({
     if (a && !audioError) {
       a.muted = isMuted;
       const target = mode === "intro" ? syncedTime : (v && !videoError ? v.currentTime : localTime);
+      if (pastAudioTrackEnd(a, target)) {
+        if (!a.paused) a.pause();
+        return;
+      }
       if (Math.abs(a.currentTime - target) > 0.35) {
         try { a.currentTime = target; } catch { /* ignore seek before metadata */ }
       }
       if (shouldPlay && !isMuted) {
-        if (a.paused) {
+        if (a.paused && !autoplayBlocked) {
           void a.play()
             .then(() => setAutoplayBlocked(false))
             .catch(() => setAutoplayBlocked(true));
@@ -139,7 +160,7 @@ export function ExplainerPlayer({
         a.pause();
       }
     }
-  }, [mode, syncedTime, localTime, shouldPlay, isMuted, videoError, audioError]);
+  }, [mode, syncedTime, localTime, shouldPlay, isMuted, videoError, audioError, autoplayBlocked]);
 
   const seekTo = (t: number) => {
     const clamped = Math.max(0, Math.min(duration, t));
@@ -150,24 +171,33 @@ export function ExplainerPlayer({
       try { v.currentTime = clamped; } catch { /* ignore */ }
     }
     if (a && !audioError) {
-      try { a.currentTime = clamped; } catch { /* ignore */ }
+      try { a.currentTime = Math.min(clamped, Number.isFinite(a.duration) ? a.duration : clamped); } catch { /* ignore */ }
     }
   };
 
+  const tryPlayAudioFromGesture = (atTime: number) => {
+    const a = audioRef.current;
+    if (!a || audioError || pastAudioTrackEnd(a, atTime)) return;
+    a.muted = false;
+    try { a.currentTime = atTime; } catch { /* ignore */ }
+    void a.play()
+      .then(() => setAutoplayBlocked(false))
+      .catch(() => setAutoplayBlocked(true));
+  };
+
   const togglePlay = () => {
-    if (localTime >= duration) seekTo(0);
-    setPlaying((p) => !p);
+    const v = videoRef.current;
+    const atEnd = (v && !videoError && v.ended) || localTime >= duration;
+    const nextTime = atEnd ? 0 : localTime;
+    if (atEnd) seekTo(0);
+    const nextPlaying = !playing;
+    setPlaying(nextPlaying);
+    if (nextPlaying && !paused && !isMuted) tryPlayAudioFromGesture(nextTime);
   };
 
   const unmuteVoiceover = () => {
     setReplayMuted(false);
-    const a = audioRef.current;
-    if (!a || audioError) return;
-    a.muted = false;
-    try { a.currentTime = syncedTime; } catch { /* ignore */ }
-    void a.play()
-      .then(() => setAutoplayBlocked(false))
-      .catch(() => {});
+    tryPlayAudioFromGesture(syncedTime);
   };
 
   const captionText = activeCaption(cues, syncedTime, duration);
@@ -201,6 +231,7 @@ export function ExplainerPlayer({
         )}
 
         <audio
+          key={`${explainer.video}-${locale}`}
           ref={audioRef}
           preload="auto"
           muted={isMuted}
@@ -242,7 +273,10 @@ export function ExplainerPlayer({
             <button
               type="button"
               className="quiet small"
-              onClick={() => setReplayMuted((m) => !m)}
+              onClick={() => {
+                if (replayMuted) unmuteVoiceover();
+                else setReplayMuted(true);
+              }}
               aria-label={replayMuted ? "Unmute voiceover" : "Mute voiceover"}
             >
               {replayMuted ? "🔇" : "🔊"}

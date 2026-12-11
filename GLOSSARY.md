@@ -131,15 +131,15 @@ _Avoid_: Leaderboard, result, standings
 ## Teaching the rules
 
 **Narrator**:
-The unseen, unnamed voice of the house; it teaches each match in its Prelude and only announces phases after that. It never speaks a guest's name.
+The unseen, unnamed voice of the house; it teaches each match in its Explainer and only announces phases after that. It never speaks a guest's name.
 _Avoid_: Announcer, MC, host, game master
 
-**Prelude**:
-The narrated, captioned play-through of a match's rules and worked example on its own screens, shown before the match is first played in a series; a guest can skip it, and the match moves on early once both have.
-_Avoid_: Explainer video, tutorial, how-to
+**Explainer**:
+The short (~45–60 s), language-neutral, captioned explainer video with localized voiceover, shown before a match is first played in a series or Soirée; the Host can skip it immediately for everyone, or it ends early once every present guest has skipped, and any guest can watch it on demand during think time or from the Rules menu.
+_Avoid_: Prelude, tutorial, how-to
 
 **Think time**:
-The time after a Prelude, of a length the match sets (longer on first play), when guests plan a strategy; they can replay the Prelude or read the Rules card, and play starts once both are ready.
+The time after an Explainer, of a length the match sets (longer on first play), when guests plan a strategy; they can watch the Explainer on demand or read the Rules card, and play starts once all present guests are ready.
 _Avoid_: Planning phase, warm-up, practice
 
 **Rules card**:

@@ -15,9 +15,6 @@ export interface ScriptLine {
   text: string;
   /** Locale for per-locale explainer voiceover tracks; omitted for language-neutral/shared lines. */
   locale?: NarrationLocale;
-  /** Optional surrounding context sent to TTS so adjacent lines match phrasing; never spoken. */
-  previous?: string;
-  next?: string;
 }
 
 /** The voice and settings every file is generated with, kept in each file's manifest. */

@@ -97,7 +97,7 @@ describe("the explainer video's voiceover", () => {
   const play = () => must(seated(), { type: "start", guest: "g0" }, 1_000);
 
   it("plays on the Speaker's phone and a remote guest's, never on an in-person guest's or onlooker's, which show captions only", () => {
-    const withOnlooker = must(play(), { type: "join", guest: "o", name: "Watcher", role: "watch" }, 1_100);
+    const withOnlooker = must(play(), { type: "join", guest: "o", name: "Onlooker", role: "watch" }, 1_100);
     expect(introAudible(soundRole(view(withOnlooker, "g0")), view(withOnlooker, "g0"))).toBe(true);
     expect(introAudible("remote", view(withOnlooker, "g1"))).toBe(true);
     expect(introAudible(soundRole(view(withOnlooker, "g1")), view(withOnlooker, "g1"))).toBe(false);

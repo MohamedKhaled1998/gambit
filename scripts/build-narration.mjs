@@ -57,23 +57,26 @@ unknownIn("--redo", redo);
 if (redo.length > 0 && process.argv.includes("--pace-only")) { console.error("--redo speaks lines again, so it can't be used with --pace-only."); process.exit(1); }
 
 const plan = planBuild(script, voiceId, onDisk, redo);
-// Pacing: the takes come back at different speeds, so each is gently time-stretched toward the median speaking rate
-// (letters per second of actual speech), within ±20% so no line sounds processed. Every served file is also trimmed of
-// dead air at either end and levelled to one loudness. The factors are kept in pace.json; a line is re-encoded only
+// Pacing: the takes come back at different speeds, so each is gently time-stretched toward its locale's median speaking
+// rate (letters per second of actual speech), within ±20% so no line sounds processed. Every served file is also trimmed
+// of dead air at either end and levelled to one loudness. The factors are kept in pace.json; a line is re-encoded only
 // when its factor moves or its master is new.
 const PACE = { file: "content/narration/pace.json", most: 0.2, silence: "-42dB", loudness: -18 };
-/** Letters as spoken, not as written: "18+63=9^2" is said "eighteen plus sixty-three equals nine to the power of two". */
+/** English number & operator expansion so spoken length matches written digits/symbols. */
 const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 const say = (n) => n < 20 ? ONES[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? ONES[n % 10] : "")
   : n < 1000 ? ONES[Math.floor(n / 100)] + "hundred" + (n % 100 ? "and" + say(n % 100) : "") : String(n).split("").map((d) => ONES[Number(d)]).join("");
 const SIGNS = { "+": "plus", "-": "minus", "−": "minus", "×": "times", "÷": "dividedby", "^": "tothepowerof", "=": "equals" };
-const spoken = (text) => text.replace(/(?<=\d)\s*([+\-−×÷^=])\s*(?=\d)/g, (_, c) => ` ${SIGNS[c]} `).replace(/\d+/g, (d) => ` ${say(Number(d))} `);
-const lettersOf = (text) => (spoken(text).match(/\p{L}/gu) ?? []).length;
-const durationOf = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString());
+const spokenEn = (text) => text.replace(/(?<=\d)\s*([+\-−×÷^=])\s*(?=\d)/g, (_, c) => ` ${SIGNS[c]} `).replace(/\d+/g, (d) => ` ${say(Number(d))} `);
+const lettersOf = (line) => {
+  const expanded = !line.locale || line.locale === "en" ? spokenEn(line.text) : line.text;
+  return Math.max(1, (expanded.match(/\p{L}/gu) ?? []).length);
+};
+const probeDuration = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString());
 /** Seconds of speech in a take: its length without the silence before the first word and after the last. */
 function speechSeconds(wav) {
-  const total = durationOf(wav);
+  const total = probeDuration(wav);
   const log = spawnSync("ffmpeg", ["-hide_banner", "-i", wav, "-af", `silencedetect=noise=${PACE.silence}:d=0.2`, "-f", "null", "-"]).stderr.toString();
   const starts = [...log.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
   const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
@@ -122,8 +125,6 @@ if (plan.generate.length > 0) {
             stability: NARRATION_SETTINGS.stability, similarity_boost: NARRATION_SETTINGS.similarityBoost,
             style: NARRATION_SETTINGS.style, use_speaker_boost: NARRATION_SETTINGS.speakerBoost,
           },
-          ...(line.previous ? { previous_text: line.previous } : {}),
-          ...(line.next ? { next_text: line.next } : {}),
         }),
       });
       if (res.status !== 403) break;
@@ -149,15 +150,25 @@ if (plan.generate.length > 0) {
   }
 }
 const lines = script;
-const rates = new Map(lines.map((line) => [line.id, lettersOf(line.text) / speechSeconds(path(line.id, "wav"))]));
-const sorted = [...rates.values()].sort((a, b) => a - b);
-const target = sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)] : 0;
+const rates = new Map(lines.map((line) => [line.id, lettersOf(line) / speechSeconds(path(line.id, "wav"))]));
+const groups = new Map();
+for (const line of lines) {
+  const group = line.locale ?? "shared";
+  if (!groups.has(group)) groups.set(group, []);
+  groups.get(group).push(rates.get(line.id));
+}
+const targets = new Map();
+for (const [group, vals] of groups) {
+  const sorted = [...vals].sort((a, b) => a - b);
+  targets.set(group, sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)] : 0);
+}
 const paceWas = existsSync(PACE.file) ? JSON.parse(readFileSync(PACE.file, "utf8")) : {};
-const pace = {};
+const pace = { ...paceWas };
 const fresh = new Set([...plan.generate, ...plan.encode].map((l) => l.id));
 let encoded = 0;
 for (const line of lines) {
-  const factor = Math.round(Math.min(1 + PACE.most, Math.max(1 - PACE.most, target / rates.get(line.id))) * 100) / 100;
+  const target = targets.get(line.locale ?? "shared") ?? 0;
+  const factor = target > 0 ? Math.round(Math.min(1 + PACE.most, Math.max(1 - PACE.most, target / rates.get(line.id))) * 100) / 100 : 1;
   pace[line.id] = factor;
   if (!fresh.has(line.id) && paceWas[line.id] === factor) continue;
   encode(line, factor);
@@ -165,18 +176,18 @@ for (const line of lines) {
 }
 ensureDir(PACE.file);
 writeFileSync(PACE.file, JSON.stringify(pace, null, 2) + "\n");
-console.log(`narration: ${plan.generate.length} spoken, ${encoded} encoded, ${lines.length - encoded} up to date; pace ${target.toFixed(1)} letters a second`);
+const paceSummary = [...targets.entries()].map(([g, t]) => `${g}: ${t.toFixed(1)}`).join(", ");
+console.log(`narration: ${plan.generate.length} spoken, ${encoded} encoded, ${lines.length - encoded} up to date${paceSummary ? `; pace ${paceSummary} letters/s` : ""}`);
 
 // Each explainer voiceover track must fit within its video duration.
 const lib = join(tmpdir(), `narration-library-${process.pid}.mjs`);
 buildSync({ entryPoints: ["src/content/library.ts"], bundle: true, format: "esm", platform: "node", outfile: lib, logLevel: "silent" });
 const { LIBRARY } = await import(pathToFileURL(lib).href);
-const seconds = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString());
 const tooShort = LIBRARY.flatMap((def) =>
   locales.flatMap((locale) => {
     const file = path(`${locale}/${def.explainer.video}`, "opus");
     if (!existsSync(file)) return [];
-    const take = seconds(file);
+    const take = probeDuration(file);
     return take > def.explainer.durationSeconds ? [`${def.id} (${locale}) explainer lasts ${def.explainer.durationSeconds} s but its narration takes ${take.toFixed(1)} s`] : [];
   }),
 );

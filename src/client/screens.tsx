@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CLUE_MARKS, type ExplainerView, type IntroView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
+import { CLUE_MARKS, type ExplainerView, type IntroView, type MatchSeen, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
 import { introAudible, soundRole } from "../shared/sound";
 import { checkSecret } from "../engine/cipher/secret";
 import { canDelete, clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "../shared/cipher-tiles";
@@ -427,6 +427,25 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
   );
 }
 
+/** Shared on-demand explainer video replay used by both the think screen and the menu sheet. */
+function ExplainerReplay({ match, paused, audible, onClose }: {
+  match: Pick<MatchSeen, "name" | "explainer">;
+  paused: boolean;
+  audible: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <ExplainerPlayer
+      matchName={match.name}
+      explainer={match.explainer}
+      mode="replay"
+      paused={paused}
+      audible={audible}
+      onClose={onClose}
+    />
+  );
+}
+
 /** The synced explainer video intro, then think time before the match's own phases. */
 function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching, salon, isHost }: {
   view: Extract<GuestView, { phase: "match" }>;
@@ -484,10 +503,8 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
         <p className="muted">{watching ? "Think time: the guests plan their strategy." : "Think time: plan your strategy."}</p>
       </div>
       {watchingExplainer && (
-        <ExplainerPlayer
-          matchName={name}
-          explainer={explainer}
-          mode="replay"
+        <ExplainerReplay
+          match={{ name, explainer }}
           paused={Boolean(view.paused)}
           audible={role !== "inPerson"}
           onClose={() => setWatchingExplainer(false)}
@@ -568,6 +585,7 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
   const [rules, setRules] = useState(false);
   const [explainer, setExplainer] = useState(false);
   const rulesMatch = view.phase === "match" ? view.match : null;
+  const canReplay = Boolean(rulesMatch && rulesMatch.intro?.step !== "video");
   const inSeries = view.phase !== "ended";
   const hasLeft = Boolean(view.series?.standings?.some((s) => s.guest === view.you && s.left));
   const isHost = isActiveHost(view);
@@ -578,16 +596,18 @@ function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: st
         <>
           <button className="secondary" aria-expanded={rules} onClick={() => { setRules(!rules); if (!rules) setExplainer(false); }}>{rules ? "Hide the rules" : "Rules"}</button>
           {rules && <RulesCard card={rulesMatch.rulesCard} matchId={rulesMatch.matchId} />}
-          <button className="secondary" aria-expanded={explainer} onClick={() => { setExplainer(!explainer); if (!explainer) setRules(false); }}>{explainer ? "Hide explainer" : "▶ Watch explainer"}</button>
-          {explainer && (
-            <ExplainerPlayer
-              matchName={rulesMatch.name}
-              explainer={rulesMatch.explainer}
-              mode="replay"
-              paused={Boolean(view.paused)}
-              audible={role !== "inPerson"}
-              onClose={() => setExplainer(false)}
-            />
+          {canReplay && (
+            <>
+              <button className="secondary" aria-expanded={explainer} onClick={() => { setExplainer(!explainer); if (!explainer) setRules(false); }}>{explainer ? "Hide explainer" : "▶ Watch explainer"}</button>
+              {explainer && (
+                <ExplainerReplay
+                  match={rulesMatch}
+                  paused={Boolean(view.paused)}
+                  audible={role !== "inPerson"}
+                  onClose={() => setExplainer(false)}
+                />
+              )}
+            </>
           )}
         </>
       )}
