@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CUES, preludeAudible, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole, type CueId, type SoundRole } from "../shared/sound";
+import { CUES, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole, type CueId, type SoundRole } from "../shared/sound";
 import type { GuestView } from "../shared/types";
 
 /**
@@ -175,13 +175,13 @@ export function useMusicOff(): [boolean, (off: boolean) => void] {
     musicListeners.forEach((f) => f());
   }];
 }
-/** The game's music, one track per moment: the Foyer and the end, the Prelude, think time and the break, and play. */
+/** The game's music, one track per moment: the Foyer and the end, the explainer video, think time and the break, and play. */
 export type Track = "opening" | "prelude" | "think" | "play";
 /** Which track a view plays, or none. */
 export function trackFor(view: GuestView): Track | null {
   if (view.phase === "foyer" || view.phase === "ended") return "opening";
   if (view.phase === "break") return "think";
-  if (view.match.intro) return view.match.intro.step === "prelude" ? "prelude" : "think";
+  if (view.match.intro) return view.match.intro.step === "video" ? "prelude" : "think";
   return "play";
 }
 /**
@@ -316,25 +316,10 @@ export function useSound(view: GuestView, now: number): string | null {
     void speak(`line-${view.narrator.id}-${view.narrator.first ? "first" : "short"}`, view.narrator.startedAt - now);
   }, [key, running, Boolean(view.paused)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The Prelude's beats, each spoken at its place on the game's clock, so both phones stay in step; an in-person guest's phone only shows captions.
-  const prelude = view.phase === "match" ? view.match.intro?.prelude ?? null : null;
-  const preludeKey = prelude ? `prelude:${prelude.startedAt}` : null;
-  useEffect(() => {
-    if (!prelude || !preludeKey || !running || view.paused || spoken.current.has(preludeKey)) return;
-    spoken.current.add(preludeKey);
-    if (!preludeAudible(role, view) || view.phase !== "match") return;
-    let at = prelude.startedAt;
-    prelude.beats.forEach((b, i) => {
-      if (now - at <= LATE_MS) void speak(`prelude-${view.phase === "match" ? view.match.matchId : ""}-${i + 1}`, at - now);
-      at += b.seconds * 1000;
-    });
-  }, [preludeKey, running, Boolean(view.paused)]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The music drops under the Narrator: for the whole of a Prelude, and while a phase's line is being spoken.
-  const talking = !view.paused && (!!prelude || (!!view.narrator && now >= view.narrator.startedAt && now < view.narrator.startedAt + view.narrator.seconds * 1000));
+  // The music drops under the Narrator: for the whole of the explainer video intro, and while a phase's line is being spoken.
+  const videoIntro = view.phase === "match" && view.match.intro?.step === "video";
+  const talking = !view.paused && (videoIntro || (!!view.narrator && now >= view.narrator.startedAt && now < view.narrator.startedAt + view.narrator.seconds * 1000));
   useEffect(() => { duckMusic(talking); }, [talking]);
-
-  // Leaving the Prelude, or replaying it, cuts off what is left of the last run.
-  useEffect(() => { stopSpeaking(); }, [preludeKey, view.phase === "match" && !view.match.intro]);
 
   return notice?.text ?? null;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { THE_WEAVE } from "../../src/content/weave";
 import { LIBRARY } from "../../src/content/library";
 import { entryProblems } from "../../src/content/entry-checks";
+import { narrationScript } from "../../src/content/narration-script";
 import { viewFor } from "../../src/engine/game";
 import type { GameState, GuestView } from "../../src/shared/types";
 import { foyerWith, intoPlay, must, playMatch } from "./sim";
@@ -41,47 +42,21 @@ describe("The Weave in the library", () => {
   });
 });
 
-describe("The Weave's Prelude and think time", () => {
-  const preludeMs = THE_WEAVE.prelude.reduce((n, b) => n + b.seconds, 0) * 1000;
-  const prelude = () => match(started(weaveSeed())).intro!.prelude!;
+describe("The Weave's explainer video and think time", () => {
+  const explainerMs = THE_WEAVE.explainer.durationSeconds * 1000;
 
-  it("opens The Weave's first play with the Prelude, then 2 minutes of think time", () => {
+  it("opens The Weave's first play with the explainer video, then 2 minutes of think time", () => {
     const s = started(weaveSeed());
-    expect(match(s).intro).toMatchObject({ step: "prelude", deadline: T0 + preludeMs });
-    expect(preludeMs).toBeGreaterThanOrEqual(90_000);
-    expect(preludeMs).toBeLessThanOrEqual(180_000);
-    const after = must(s, { type: "tick" }, T0 + preludeMs);
-    expect(match(after).intro).toMatchObject({ step: "think", deadline: T0 + preludeMs + 120_000 });
+    expect(match(s).intro).toMatchObject({ step: "video", deadline: T0 + explainerMs });
+    expect(explainerMs).toBeGreaterThanOrEqual(30_000);
+    expect(explainerMs).toBeLessThanOrEqual(90_000);
+    const after = must(s, { type: "tick" }, T0 + explainerMs);
+    expect(match(after).intro).toMatchObject({ step: "think", deadline: T0 + explainerMs + 120_000 });
     expect(match(intoPlay(s, 5_000)).view).toMatchObject({ type: "weave", step: "choose" });
   });
 
-  it("teaches in the order of the ticket, with a real-screen picture for every beat", () => {
-    const p = prelude();
-    expect(p.pictures).toHaveLength(p.beats.length);
-    const said = p.beats.map((b) => b.caption.toLowerCase());
-    const at = (re: RegExp) => said.findIndex((c) => re.test(c));
-    const order = [/board/, /goal/, /cross/, /through a (piece|thread)/, /shorter than six/, /one thread/, /alone|lone/, /knot/, /give up|gives up/, /first to (win )?two rounds|two rounds/, /worked example/].map(at);
-    expect(order.every((i) => i >= 0), JSON.stringify(order)).toBe(true);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(p.beats.every((b) => b.seconds > 0 && b.caption.trim().length > 0)).toBe(true);
-  });
-
-  it("draws the examples on The Little Hall with the engine's own path checks", () => {
-    const { beats, pictures } = prelude();
-    const reasons = pictures.map((v) => v.unravel?.checklist.filter((c) => !c.ok).map((c) => c.reason) ?? []);
-    expect(pictures.every((v) => v.board.name === "The Little Hall")).toBe(true);
-    const flat = reasons.flat();
-    expect(flat).toEqual(expect.arrayContaining(["shares a square with another path", "passes through a piece", "shorter than 6 squares"]));
-    // One valid path is drawn, to teach the goal.
-    expect(pictures.some((v) => v.unravel && v.unravel.checklist.some((c) => c.colour === "X" && c.ok))).toBe(true);
-    expect(beats).toHaveLength(pictures.length);
-  });
-
-  it("ends the worked example in a failed Unravelling that leaves the board split in two", () => {
-    const { pictures } = prelude();
-    const last = pictures[pictures.length - 1]!;
-    expect(last.step).toBe("unravel");
-    expect(last.unravel!.checklist.some((c) => !c.ok)).toBe(true);
-    expect(last.threads.length).toBe(7);
+  it("puts narration for its explainer video in the per-locale narration script", () => {
+    const lines = narrationScript(LIBRARY).map((l) => l.id);
+    expect(lines).toContain(`en/${THE_WEAVE.explainer.video}`);
   });
 });

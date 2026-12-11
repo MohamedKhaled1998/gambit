@@ -8,7 +8,7 @@ const T0 = 1_000;
 const SEATS = ["ana", "ben", "cleo", "dev", "eli", "fay"];
 const DEF: MaskedHandDef = {
   id: "the-masked-table", name: "The Masked Table", type: "maskedHand", kind: "salon", guestCounts: [3, 4, 5, 6],
-  rulesSummary: "", rulesCard: { goal: "", play: [], win: [], limits: [] }, prelude: [], thinkSeconds: { first: 120, later: 30 },
+  rulesSummary: "", rulesCard: { goal: "", play: [], win: [], limits: [] }, explainer: { video: "masked-table", durationSeconds: 55, script: { en: "Masked Table." }, captions: { en: [{ startSeconds: 0, endSeconds: 55, text: "Masked Table." }] } }, thinkSeconds: { first: 120, later: 30 },
   ...MASKED_TABLE_SETTINGS,
 };
 const start = (n: number, seed = 7) => maskedHand.start(DEF, SEATS.slice(0, n), seed, T0).state;

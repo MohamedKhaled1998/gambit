@@ -17,7 +17,7 @@ const DEF: VigilDef = {
   guestCounts: [2],
   rulesSummary: "",
   rulesCard: { goal: "", play: [], win: [], limits: [] },
-  prelude: [],
+  explainer: { video: "vigil", durationSeconds: 48, script: { en: "Vigil." }, captions: { en: [{ startSeconds: 0, endSeconds: 48, text: "Vigil." }] } },
   thinkSeconds: { first: 90, later: 30 },
   candleSeconds: 180,
   lots: 9,

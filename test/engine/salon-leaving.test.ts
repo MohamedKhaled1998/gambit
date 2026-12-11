@@ -24,8 +24,13 @@ const reason = (s: GameState, a: Action) => {
 const stayers = (s: GameState) => s.guests.map((g) => g.id).filter((g) => !(s.left ?? []).includes(g));
 function intoPlay(s: GameState, now = 100): GameState {
   while (s.phase === "match" && s.match?.intro) {
-    const type = s.match.intro.step === "prelude" ? "skipPrelude" : "ready";
-    for (const g of stayers(s)) s = must(s, { type, guest: g }, now);
+    if (s.match.intro.step === "video") {
+      const host = s.guests.find((g) => g.id === s.host && !(s.left ?? []).includes(g.id));
+      if (host) s = must(s, { type: "skipIntro", guest: host.id }, now);
+      else for (const g of stayers(s)) if (s.match?.intro?.step === "video") s = must(s, { type: "skipIntro", guest: g }, now);
+    } else {
+      for (const g of stayers(s)) if (s.match?.intro?.step === "think") s = must(s, { type: "ready", guest: g }, now);
+    }
   }
   return s;
 }
@@ -81,15 +86,17 @@ describe("a guest leaving a Soirée", () => {
 
   it("no longer holds up a step everyone acts in at once", () => {
     let s = must(salon(3), { type: "leave", guest: "g2" }, 5);
-    s = must(s, { type: "skipPrelude", guest: "g0" }, 6);
-    s = must(s, { type: "skipPrelude", guest: "g1" }, 6);
+    s = must(s, { type: "skipIntro", guest: "g0" }, 6);
     expect(s.match!.intro!.step).toBe("think");
+    s = must(s, { type: "ready", guest: "g0" }, 7);
+    s = must(s, { type: "ready", guest: "g1" }, 7);
+    expect(s.match!.intro).toBeNull();
   });
 
   it("is rejected twice, and a guest who left can't act", () => {
     const s = must(salon(4), { type: "leave", guest: "g2" }, 5);
     expect(reason(s, { type: "leave", guest: "g2" })).toBe("you have left");
-    expect(reason(s, { type: "skipPrelude", guest: "g2" })).toBe("you have left");
+    expect(reason(s, { type: "skipIntro", guest: "g2" })).toBe("you have left");
   });
 
   it("lists leavers below every guest who stayed, marked left, later leavers above earlier ones", () => {

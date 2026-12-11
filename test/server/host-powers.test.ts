@@ -157,7 +157,7 @@ describe("pausing and resuming over WebSockets", () => {
     expect(await alarm()).toBeNull();
 
     // Gameplay actions are rejected while paused.
-    bo.client.send({ type: "action", id: "skip-paused", action: { type: "skipPrelude" } });
+    bo.client.send({ type: "action", id: "skip-paused", action: { type: "skipIntro" } });
     await bo.client.until(() => bo.client.errors().includes("the game is paused"));
 
     // Host resumes 30 seconds later: alarm is rescheduled to now + remainingMs and advances on alarm.

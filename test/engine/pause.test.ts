@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { apply, newGame, nextDeadline, viewFor } from "../../src/engine/game";
-import { preludeBeatAt, type Action, type GameState, type GuestView, type MaskedHandView, type QuadrilleView, type VigilView, type WeaveView } from "../../src/shared/types";
+import { type Action, type GameState, type GuestView, type MaskedHandView, type QuadrilleView, type VigilView, type WeaveView } from "../../src/shared/types";
 import { foyerWith, intoPlay, must, playMatch } from "./sim";
 
 const started = (at = 1_000, matchId?: string) => {
@@ -18,9 +18,12 @@ const salonStarted = (n = 3, at = 1_000, matchId = "the-masked-table") => {
 const intoAllPlay = (state: GameState, now: number) => {
   let s = state;
   while (s.phase === "match" && s.match?.intro) {
-    const type = s.match.intro.step === "prelude" ? "skipPrelude" : "ready";
-    for (const g of s.guests) {
-      if (s.phase === "match" && s.match?.intro) s = must(s, { type, guest: g.id }, now);
+    if (s.match.intro.step === "video") {
+      s = must(s, { type: "skipIntro", guest: s.host! }, now);
+    } else {
+      for (const g of s.guests) {
+        if (s.phase === "match" && s.match?.intro?.step === "think") s = must(s, { type: "ready", guest: g.id }, now);
+      }
     }
   }
   return s;
@@ -91,9 +94,8 @@ describe("Actions while paused", () => {
     const blocked: Action[] = [
       { type: "tick" },
       { type: "pause", guest: "g0" },
-      { type: "skipPrelude", guest: "g0" },
+      { type: "skipIntro", guest: "g0" },
       { type: "ready", guest: "g0" },
-      { type: "replayPrelude", guest: "g0" },
       { type: "submitSecret", guest: "g0", tiles: [..."18+63=9^2"] },
       { type: "submitGuess", guest: "g0", tiles: [..."123456789"] },
       { type: "chooseFirst", guest: "g0", first: "me" },
@@ -121,19 +123,19 @@ describe("Actions while paused", () => {
   });
 
   it("still allows resume, endGame, leave, and presence while paused", () => {
-    const base = started(1_000);
-    const skippedOne = must(base, { type: "skipPrelude", guest: "g0" }, 1_100);
-    const paused = must(skippedOne, { type: "pause", guest: "g0" }, 1_200);
+    const base = must(started(1_000), { type: "skipIntro", guest: "g0" }, 1_050);
+    const readiedOne = must(base, { type: "ready", guest: "g0" }, 1_100);
+    const paused = must(readiedOne, { type: "pause", guest: "g0" }, 1_200);
 
-    // Presence updates disconnected status without advancing the paused Prelude!
+    // Presence updates disconnected status without advancing paused think time!
     const absent = must(paused, { type: "presence", present: ["g0"] }, 2_000);
     expect(absent.phase).toBe("match");
-    expect(matchView(absent).intro?.step).toBe("prelude");
+    expect(matchView(absent).intro?.step).toBe("think");
     expect(view(absent, "g0").guests.find((g) => g.id === "g1")?.disconnected).toBe(true);
 
     // Once resumed, the ready/presence rule takes effect.
     const resumed = must(absent, { type: "resume", guest: "g0" }, 10_000);
-    expect(matchView(resumed).intro?.step).toBe("think");
+    expect(matchView(resumed).intro).toBeNull();
 
     const p2 = must(resumed, { type: "pause", guest: "g0" }, 11_000);
     const ended = must(p2, { type: "endGame", guest: "g0" }, 11_400);
@@ -159,29 +161,26 @@ describe("Actions while paused", () => {
 });
 
 describe("Exact clock and timestamp preservation across phases", () => {
-  it("preserves Prelude beats and remaining Prelude deadline", () => {
+  it("preserves video intro startedAt and remaining deadline across pause and resume", () => {
     const s = started(1_000);
     const initialDeadline = nextDeadline(s)!;
     const paused = must(s, { type: "pause", guest: "g0" }, 10_000);
     const remaining = initialDeadline - 10_000;
-    const beatBefore = preludeBeatAt(matchView(s).intro!.prelude!.beats, 10_000 - matchView(s).intro!.prelude!.startedAt);
 
     const resumed = must(paused, { type: "resume", guest: "g0" }, 70_000);
     expect(nextDeadline(resumed)).toBe(70_000 + remaining);
     const intro = matchView(resumed).intro!;
-    const beatAfter = preludeBeatAt(intro.prelude!.beats, 70_000 - intro.prelude!.startedAt);
-    expect(beatAfter).toBe(beatBefore);
-    expect(70_000 - intro.prelude!.startedAt).toBe(9_000);
+    expect(intro.step).toBe("video");
+    expect(70_000 - intro.startedAt).toBe(9_000);
   });
 
-  it("preserves Think time deadline and replayPrelude startedAt", () => {
-    let s = must(must(started(1_000), { type: "skipPrelude", guest: "g0" }, 1_000), { type: "skipPrelude", guest: "g1" }, 1_000);
-    s = must(s, { type: "replayPrelude", guest: "g0" }, 5_000);
+  it("preserves Think time deadline across pause and resume", () => {
+    const s = must(started(1_000), { type: "skipIntro", guest: "g0" }, 1_000);
     const thinkEnd = nextDeadline(s)!; // 1_000 + 90_000
     const paused = must(s, { type: "pause", guest: "g0" }, 15_000);
     const resumed = must(paused, { type: "resume", guest: "g0" }, 50_000);
     expect(nextDeadline(resumed)).toBe(50_000 + (thinkEnd - 15_000));
-    expect(50_000 - matchView(resumed).intro!.prelude!.startedAt).toBe(10_000);
+    expect(matchView(resumed).intro?.step).toBe("think");
   });
 
   it("preserves Break deadline and ready counter", () => {

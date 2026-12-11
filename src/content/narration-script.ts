@@ -7,11 +7,15 @@ import { NARRATOR, type NarratorLineDef } from "./narrator";
  * and the plan that decides what the API must (re)generate. Pure; `scripts/build-narration.mjs` does the I/O.
  */
 
+export type NarrationLocale = "en" | "ar";
+
 export interface ScriptLine {
-  /** The file's name, without extension; also the audio the client asks for. */
+  /** The file's name, without extension (e.g. `en/cipher` or `line-hello-first`); also the path under `narration/`. */
   id: string;
   text: string;
-  /** The Prelude beats either side, sent as context so a beat is said as part of the run, not on its own; never spoken. */
+  /** Locale for per-locale explainer voiceover tracks; omitted for language-neutral/shared lines. */
+  locale?: NarrationLocale;
+  /** Optional surrounding context sent to TTS so adjacent lines match phrasing; never spoken. */
   previous?: string;
   next?: string;
 }
@@ -38,6 +42,7 @@ export const NARRATION_SETTINGS = {
 export interface Manifest {
   id: string;
   script: string;
+  locale?: NarrationLocale;
   model: string;
   voice: string;
   /** The voice's id at the provider; the key is never kept. */
@@ -46,18 +51,26 @@ export interface Manifest {
   scriptHash: string;
 }
 
-/** Every line to speak: each Narrator line in full and short, and every beat of every Prelude. */
-export function narrationScript(library: readonly MatchDef[] = LIBRARY, narrator: Record<string, NarratorLineDef> = NARRATOR): ScriptLine[] {
+/** Every line to speak: each Narrator line in full and short, and each explainer video voiceover track per requested locale. */
+export function narrationScript(
+  library: readonly MatchDef[] = LIBRARY,
+  narrator: Record<string, NarratorLineDef> = NARRATOR,
+  locales: readonly NarrationLocale[] = ["en"],
+): ScriptLine[] {
   const lines: ScriptLine[] = [];
+  const seen = new Set<string>();
   for (const [id, line] of Object.entries(narrator)) {
     lines.push({ id: `line-${id}-first`, text: line.first }, { id: `line-${id}-short`, text: line.short });
   }
-  for (const def of library) {
-    def.prelude.forEach((beat, i) => {
-      const previous = def.prelude[i - 1]?.caption;
-      const next = def.prelude[i + 1]?.caption;
-      lines.push({ id: `prelude-${def.id}-${i + 1}`, text: beat.caption, ...(previous ? { previous } : {}), ...(next ? { next } : {}) });
-    });
+  for (const locale of locales) {
+    for (const def of library) {
+      const text = def.explainer.script[locale]?.trim();
+      if (!text) continue;
+      const id = `${locale}/${def.explainer.video}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      lines.push({ id, text, locale });
+    }
   }
   return lines;
 }
@@ -74,11 +87,12 @@ const SPOKEN_WITH = { stability: NARRATION_SETTINGS.stability, similarityBoost: 
 export const manifestFor = (line: ScriptLine, voiceId: string, format: string = NARRATION_SETTINGS.format): Manifest => ({
   id: line.id,
   script: line.text,
+  ...(line.locale ? { locale: line.locale } : {}),
   model: NARRATION_SETTINGS.model,
   voice: voiceId,
   voiceId,
   settings: { ...SPOKEN_WITH, format, provider: NARRATION_SETTINGS.provider },
-  scriptHash: hashOf(line.text, NARRATION_SETTINGS.provider, NARRATION_SETTINGS.model, voiceId, JSON.stringify(SPOKEN_WITH)),
+  scriptHash: hashOf(line.text, line.locale ?? "", NARRATION_SETTINGS.provider, NARRATION_SETTINGS.model, voiceId, JSON.stringify(SPOKEN_WITH)),
 });
 
 /** What is on disk for one line. */

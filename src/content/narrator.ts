@@ -13,5 +13,5 @@ export interface NarratorLineDef {
   short: string;
 }
 
-/** The Narrator's lines by id. None yet: each match's Prelude and the series' phases bring theirs. */
+/** The Narrator's lines by id. None yet: each match's explainer video and the series' phases bring theirs. */
 export const NARRATOR: Record<LineId, NarratorLineDef> = {};

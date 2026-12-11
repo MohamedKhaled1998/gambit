@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { apply, newGame, viewFor } from "../../src/engine/game";
+import { newGame, viewFor } from "../../src/engine/game";
 import { NARRATOR } from "../../src/content/narrator";
 import { LIBRARY } from "../../src/content/library";
-import { IN_PERSON_CUE_VOLUME, preludeAudible, cueVolume, cuesBetween, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
-import { PRELUDE_GUESTS, type Action, type GameState, type GuestView } from "../../src/shared/types";
+import { MEDIA_BASE_URL, explainerAudioUrl, explainerVideoUrl } from "../../src/shared/media";
+import { IN_PERSON_CUE_VOLUME, cueVolume, cuesBetween, introAudible, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
+import type { GameState, GuestView } from "../../src/shared/types";
 import { must } from "./sim";
 
 function seated(): GameState {
@@ -12,6 +13,15 @@ function seated(): GameState {
   return must(s, { type: "setInPerson", guest: "g1", inPerson: true });
 }
 const view = (s: GameState, id: string) => viewFor(s, id) as GuestView;
+
+describe("media URL helpers", () => {
+  it("resolves explainer video and per-locale voiceover URLs from MEDIA_BASE_URL", () => {
+    expect(MEDIA_BASE_URL).toBe("");
+    expect(explainerVideoUrl("cipher")).toBe("/video/cipher.mp4");
+    expect(explainerAudioUrl("cipher", "en", "opus")).toBe("/narration/en/cipher.opus");
+    expect(explainerAudioUrl("vigil", "ar", "m4a")).toBe("/narration/ar/vigil.m4a");
+  });
+});
 
 describe("sound routing", () => {
   it("makes the Host's phone the Speaker, an in-person guest's silent, and every other guest remote", () => {
@@ -61,41 +71,45 @@ describe("sound routing", () => {
 });
 
 describe("what the Narrator says", () => {
-  // Ana and Ben are the made-up guests of a Prelude's worked example, not guests of the game.
-  const made = /\b(Ana|Ben)\b/g;
+  const demoNames = /\b(Ana|Ben|Cleo|Dev|Cy|Dana|Eli)\b/i;
   const lines = Object.values(NARRATOR).flatMap((l) => [l.first, l.short]);
   const names = ["Guest 0", "Guest 1"];
 
   it("never names a guest in a scene-setting line", () => {
     for (const l of lines) {
-      expect(l).not.toMatch(made);
+      expect(l).not.toMatch(demoNames);
       for (const n of names) expect(l).not.toContain(n);
     }
   });
 
-  it("names only the made-up guests in a Prelude", () => {
-    const allowed = new Set(PRELUDE_GUESTS.map((g) => g.name));
-    for (const m of LIBRARY) for (const beat of m.prelude) {
-      expect(beat.caption.replace(made, "")).not.toMatch(/\b(Guest|Dana|Eli)\b/);
-      for (const n of beat.caption.match(made) ?? []) expect(allowed.has(n)).toBe(true);
+  it("never uses demo guest names or real guest names in explainer scripts or captions", () => {
+    for (const m of LIBRARY) {
+      const texts = [m.explainer.script.en, ...m.explainer.captions.en.map((c) => c.text)];
+      for (const t of texts) {
+        expect(t).not.toMatch(demoNames);
+        for (const n of names) expect(t).not.toContain(n);
+      }
     }
   });
 });
 
-describe("the Prelude's narration", () => {
+describe("the explainer video's voiceover", () => {
   const play = () => must(seated(), { type: "start", guest: "g0" }, 1_000);
-  it("plays on the Speaker's phone and a remote guest's, never on an in-person guest's, which shows captions only", () => {
-    const s = play();
-    expect(preludeAudible(soundRole(view(s, "g0")), view(s, "g0"))).toBe(true);
-    expect(preludeAudible("remote", view(s, "g1"))).toBe(true);
-    expect(preludeAudible(soundRole(view(s, "g1")), view(s, "g1"))).toBe(false);
+
+  it("plays on the Speaker's phone and a remote guest's, never on an in-person guest's or onlooker's, which show captions only", () => {
+    const withOnlooker = must(play(), { type: "join", guest: "o", name: "Watcher", role: "watch" }, 1_100);
+    expect(introAudible(soundRole(view(withOnlooker, "g0")), view(withOnlooker, "g0"))).toBe(true);
+    expect(introAudible("remote", view(withOnlooker, "g1"))).toBe(true);
+    expect(introAudible(soundRole(view(withOnlooker, "g1")), view(withOnlooker, "g1"))).toBe(false);
+    expect(introAudible(soundRole(view(withOnlooker, "o")), view(withOnlooker, "o"))).toBe(false);
   });
 
-  it("plays only while a Prelude is showing", () => {
-    expect(preludeAudible("speaker", view(seated(), "g0"))).toBe(false);
+  it("plays only while the first-play video intro is showing", () => {
+    expect(introAudible("speaker", view(seated(), "g0"))).toBe(false);
     let s = play();
-    s = must(must(s, { type: "skipPrelude", guest: "g0" }, 2_000), { type: "skipPrelude", guest: "g1" }, 2_000);
-    expect(preludeAudible("speaker", view(s, "g0"))).toBe(false);
-    expect(preludeAudible("speaker", view(must(s, { type: "replayPrelude", guest: "g1" }, 3_000), "g0"))).toBe(true);
+    s = must(s, { type: "skipIntro", guest: "g0" }, 2_000);
+    expect(introAudible("speaker", view(s, "g0"))).toBe(false);
+    s = must(must(s, { type: "ready", guest: "g0" }, 3_000), { type: "ready", guest: "g1" }, 3_000);
+    expect(introAudible("speaker", view(s, "g0"))).toBe(false);
   });
 });

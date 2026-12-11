@@ -66,7 +66,7 @@ export function arbState(): fc.Arbitrary<GameState> {
         if (r.ok) s = r.state;
       }
       if (stage === "guessing" || stage === "paused") {
-        for (const [step, id, tiles] of [["start", "g0"], ["skipPrelude", "g0"], ["skipPrelude", "g1"], ["ready", "g0"], ["ready", "g1"], ["submitSecret", "g0", [..."18+63=9^2"]], ["submitSecret", "g1", [..."2×3^2=9×2"]], ["submitGuess", "g0", [..."123456789"]]] as const) {
+        for (const [step, id, tiles] of [["start", "g0"], ["skipIntro", "g0"], ["ready", "g0"], ["ready", "g1"], ["submitSecret", "g0", [..."18+63=9^2"]], ["submitSecret", "g1", [..."2×3^2=9×2"]], ["submitGuess", "g0", [..."123456789"]]] as const) {
           const r = apply(s, { type: step, guest: id, ...(tiles ? { tiles: [...tiles] } : {}) } as never, 0);
           if (r.ok) s = r.state;
         }

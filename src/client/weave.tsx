@@ -21,7 +21,7 @@ const ROUND_END: Record<NonNullable<WeaveView["lastRound"]>["why"], string> = {
 };
 
 /** The Weave's match screen: the board, the tray of 14 colours below it, and a header with the round points, phase and clock. */
-export function WeaveScreen({ view, guests, you, now, act, demo = false }: { view: WeaveView; guests: PublicGuest[]; you: string; now: number; act: Act; /** The Prelude's worked example: names instead of "You". */ demo?: boolean }) {
+export function WeaveScreen({ view, guests, you, now, act, demo = false }: { view: WeaveView; guests: PublicGuest[]; you: string; now: number; act: Act; /** An onlooker's view: names instead of "You", no controls. */ demo?: boolean }) {
   const mine = view.mover === you;
   const proving = view.step === "unravel" && view.unravel?.prover === you;
   const [giveUpAsk, setGiveUpAsk] = useState(false);

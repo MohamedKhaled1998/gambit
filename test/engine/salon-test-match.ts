@@ -31,7 +31,7 @@ const entry = (id: string, name: string, guestCounts: number[]): MatchDef =>
     guestCounts,
     rulesSummary: "A test match.",
     rulesCard: { goal: "A test match.", play: ["A test match."], win: ["A test match."], limits: ["A test match."] },
-    prelude: [{ seconds: 5, caption: "A test match." }],
+    explainer: { video: "test-salon", durationSeconds: 5, script: { en: "A test match." }, captions: { en: [{ startSeconds: 0, endSeconds: 5, text: "A test match." }] } },
     thinkSeconds: { first: 30, later: 10 },
   }) as MatchDef;
 

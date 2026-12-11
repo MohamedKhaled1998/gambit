@@ -18,16 +18,11 @@ import {
   MAX_ONLOOKERS,
   type Action,
   type ApplyResult,
-  type CipherDef,
-  type WeaveDef,
-  type QuadrilleDef,
   type CipherView,
   type WeaveView,
   type QuadrilleView,
-  type MaskedHandDef,
   type MaskedHandUnmasking,
   type MaskedHandView,
-  type VigilDef,
   type VigilUnmasking,
   type VigilView,
   type Intro,
@@ -40,15 +35,10 @@ import {
   type MatchRun,
 } from "../shared/types";
 import { LIBRARY } from "../content/library";
-import { clues } from "./cipher/clues";
 import { drawMask } from "./masks";
 import { MATCH_TYPES, type MatchType } from "./match-type";
 import { drawInt, shuffle } from "./random";
 import { narratorView } from "./narrate";
-import { preludeQuadrilleView } from "./quadrille/prelude";
-import { preludeMaskedHandView } from "./masked-hand/prelude";
-import { preludeVigilView } from "./vigil/prelude";
-import { preludeWeaveView } from "./weave/prelude";
 
 /** The rules engine: pure, with no clock, no Math.random and no platform imports. */
 
@@ -117,7 +107,6 @@ function resumeState(state: GameState, now: number): GameState {
   if (next.narration !== null) next.narration.startedAt += elapsed;
   if (next.match?.intro) {
     next.match.intro.startedAt += elapsed;
-    if (next.match.intro.replayAt !== null) next.match.intro.replayAt += elapsed;
   }
   if (next.phase === "match" && next.match && !next.match.intro) {
     const run = matchOf(next.match);
@@ -301,9 +290,8 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
       if (blocked) return reject(blocked);
       return { ok: true, state: startSeries(state.kind === "salon" ? closeDoors(state) : state, now) };
     }
-    case "skipPrelude":
-    case "ready":
-    case "replayPrelude": {
+    case "skipIntro":
+    case "ready": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (action.type === "ready" && state.phase === "break") return breakReady(state, action.guest, now);
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
@@ -352,7 +340,7 @@ function endBreakIfReady(state: GameState, now: number): GameState {
   return startNext(state, now);
 }
 
-/** The break is over: the next match's Prelude or think time begins. */
+/** The break is over: the next match's explainer video intro or think time begins. */
 function startNext(state: GameState, now: number): GameState {
   const def = state.series!.next!;
   return startMatch({ ...state, series: { ...state.series!, next: null, breakReady: [] } }, def, now);
@@ -371,7 +359,7 @@ function matchPresence(before: GameState, after: GameState, now: number): GameSt
   return matchState === run.state ? after : settle(after, matchState, now);
 }
 
-/** A guest's action to the match in play, once its Prelude and think time are over. */
+/** A guest's action to the match in play, once its explainer video intro and think time are over. */
 function matchAction(state: GameState, action: Action & { guest: GuestId }, now: number): ApplyResult {
   if (state.match!.intro) return reject("no such step is running");
   const run = matchOf(state.match!);
@@ -438,35 +426,34 @@ function draw(seed: number, played: string[], allowed: string[], state: GameStat
   return [def, next, fresh.length > 0 ? [...played, def.id] : [def.id]];
 }
 
-/** Starts a match of `def`: its definition is copied into the state, and its Prelude (first play in the series) or think time opens. */
+/** Starts a match of `def`: its definition is copied into the state, and its explainer video intro (first play in the series) or think time opens. */
 function startMatch(state: GameState, def: MatchDef, now: number): GameState {
   const taught = state.series!.taught.includes(def.id);
   const series = { ...state.series!, taught: taught ? state.series!.taught : [...state.series!.taught, def.id] };
   return openIntro({ ...state, series, phase: "match", narration: null }, def, taught, now);
 }
 
-const preludeMs = (def: MatchDef): number => def.prelude.reduce((n, b) => n + b.seconds, 0) * 1000;
+const explainerMs = (def: MatchDef): number => Math.round(def.explainer.durationSeconds * 1000);
 
-/** The Prelude (unless `later`), or think time, before the match's own phases. */
+/** The explainer video intro (unless `later`), or think time, before the match's own phases. */
 function openIntro(state: GameState, def: MatchDef, later: boolean, now: number): GameState {
-  const prelude = !later && def.prelude.length > 0;
-  const intro: Intro = { step: prelude ? "prelude" : "think", later, startedAt: now, acted: [], replayAt: null };
-  return { ...state, match: { def, state: null, intro }, deadline: now + (prelude ? preludeMs(def) : thinkMs(def, later)) };
+  const video = !later && def.explainer.durationSeconds > 0;
+  const intro: Intro = { step: video ? "video" : "think", later, startedAt: now, acted: [] };
+  return { ...state, match: { def, state: null, intro }, deadline: now + (video ? explainerMs(def) : thinkMs(def, later)) };
 }
 
 const thinkMs = (def: MatchDef, later: boolean): number => (later ? def.thinkSeconds.later : def.thinkSeconds.first) * 1000;
 
-/** Skipping, readying and replaying: the Prelude and think time's actions. */
-function introAction(state: GameState, action: Extract<Action, { type: "skipPrelude" | "ready" | "replayPrelude" }>, now: number): ApplyResult {
+/** Skipping and readying: the explainer video intro and think time's actions. Host skip is immediate. */
+function introAction(state: GameState, action: Extract<Action, { type: "skipIntro" | "ready" }>, now: number): ApplyResult {
   const intro = state.match!.intro;
-  const wanted = action.type === "skipPrelude" ? "prelude" : "think";
+  const wanted = action.type === "skipIntro" ? "video" : "think";
   if (!intro || intro.step !== wanted) return reject("no such step is running");
   if (state.deadline !== null && now >= state.deadline) return reject("time is up");
   const next = structuredClone(state);
   const i = next.match!.intro!;
-  if (action.type === "replayPrelude") {
-    i.replayAt = now;
-    return { ok: true, state: next };
+  if (action.type === "skipIntro" && action.guest === state.host) {
+    return { ok: true, state: advanceIntro(next, now) };
   }
   if (i.acted.includes(action.guest)) return reject("you have already submitted");
   i.acted.push(action.guest);
@@ -476,7 +463,7 @@ function introAction(state: GameState, action: Extract<Action, { type: "skipPrel
 /** The guests who are here: seated, not absent. */
 const presentGuests = (state: GameState): GuestId[] => state.guests.map((g) => g.id).filter((id) => !state.absent.includes(id));
 
-/** The Prelude or think time ends once every guest who is here has acted; an absent guest never holds it up, and nobody being here doesn't end it. */
+/** The explainer video intro or think time ends once every guest who is here has acted; an absent guest never holds it up, and nobody being here doesn't end it. */
 function endIntroIfReady(state: GameState, now: number): GameState {
   const intro = state.match?.intro;
   if (state.paused || state.phase !== "match" || !intro) return state;
@@ -537,11 +524,11 @@ function leaveSoiree(state: GameState, guest: GuestId, now: number): ApplyResult
   return { ok: true, state: endBreakIfReady(endIntroIfReady(next, now), now) };
 }
 
-/** The Prelude is over, or think time is: on to think time, or to play. */
+/** The explainer video intro is over, or think time is: on to think time, or to play. */
 function advanceIntro(state: GameState, now: number): GameState {
   const { def, intro } = state.match!;
-  if (intro!.step === "prelude") {
-    return { ...state, match: { def, state: null, intro: { ...intro!, step: "think", startedAt: now, acted: [], replayAt: null } }, deadline: now + thinkMs(def, intro!.later) };
+  if (intro!.step === "video") {
+    return { ...state, match: { def, state: null, intro: { ...intro!, step: "think", startedAt: now, acted: [] } }, deadline: now + thinkMs(def, intro!.later) };
   }
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
   const [matchSeed, seed] = drawInt(state.seed, 0, 0x7fffffff);
@@ -565,7 +552,7 @@ function settle(state: GameState, matchState: unknown, now: number, def = state.
   const ranking = rankingOf(next, def, matchState);
   if (ranking && state.kind === "salon") return finishSalonMatch(next, def, ranking, now);
   if (ranking && ranking[0]!.length > 1) {
-    // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the Prelude and thinks for the later length.
+    // A tie is replayed with fresh secrets, drawn from the advanced seed, and never counts: it skips the explainer video and thinks for the later length.
     return openIntro(state, def, true, now);
   }
   if (ranking) return finishMatch(next, def, ranking[0]![0]!, now);
@@ -699,7 +686,15 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       if (!state.match) return null;
       const { def, intro } = state.match;
       const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView);
-      return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, intro: intro && introView(state, intro, guest), view } };
+      const explainer = {
+        video: def.explainer.video,
+        durationSeconds: def.explainer.durationSeconds,
+        captions: {
+          en: def.explainer.captions.en.map((c) => ({ ...c })),
+          ...(def.explainer.captions.ar ? { ar: def.explainer.captions.ar.map((c) => ({ ...c })) } : {}),
+        },
+      };
+      return { ...seated, phase: "match", match: { matchId: def.id, name: def.name, rulesSummary: def.rulesSummary, rulesCard: def.rulesCard, explainer, intro: intro && introView(state, intro, guest), view } };
     }
     case "break": {
       if (!state.series?.next || state.deadline === null || !state.match) return null;
@@ -751,41 +746,13 @@ function finishedView(state: GameState, match: MatchRun, guest: GuestId): Finish
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {
-  const def = state.match!.def;
-  const at = intro.step === "prelude" ? intro.startedAt : intro.replayAt;
-  const cipher = def.type === "cipher" ? (def as CipherDef) : null;
-  const weave = def.type === "weave" ? (def as WeaveDef) : null;
-  const quad = def.type === "quadrille" ? (def as QuadrilleDef) : null;
-  const tiles = (s: string) => [...s];
-  const handDef = def.type === "maskedHand" ? (def as MaskedHandDef) : null;
-  const vigilDef = def.type === "vigil" ? (def as VigilDef) : null;
   return {
     step: intro.step,
     deadline: state.deadline!,
     ready: intro.acted.filter((g) => !state.absent.includes(g)).length,
     of: presentGuests(state).length,
     acted: intro.acted.includes(guest),
-    prelude:
-      at === null
-        ? null
-        : {
-            beats: def.prelude.map((b) => ({ ...b })),
-            startedAt: at,
-            example: cipher && {
-              anaSecret: tiles(cipher.example.anaSecret),
-              benSecret: tiles(cipher.example.benSecret),
-              turn: {
-                mine: { tiles: tiles(cipher.example.anaGuess), clues: clues(tiles(cipher.example.anaGuess), tiles(cipher.example.benSecret)) },
-                theirs: { tiles: tiles(cipher.example.benGuess), clues: clues(tiles(cipher.example.benGuess), tiles(cipher.example.anaSecret)) },
-              },
-            },
-            tiles: cipher ? [...cipher.tiles] : [],
-            secretLength: cipher?.secretLength ?? 0,
-            pictures: weave ? def.prelude.map((b) => preludeWeaveView(weave, b.picture)) : [],
-            quadrilles: quad ? def.prelude.map((b) => preludeQuadrilleView(quad, b.quadrille)) : [],
-            vigils: vigilDef ? def.prelude.map((b) => preludeVigilView(vigilDef, b.vigil)) : [],
-            maskedHands: handDef ? def.prelude.map((b) => preludeMaskedHandView(handDef, b.maskedHand)) : [],
-          },
+    startedAt: intro.startedAt,
   };
 }
 

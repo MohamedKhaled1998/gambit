@@ -185,7 +185,7 @@ describe("The Cipher's turns", () => {
     s = guess(s, "g0", first.g1!, at);
     s = guess(s, "g1", first.g0!, at);
     expect(s.phase).toBe("match");
-    // The replay skips the Prelude and thinks for the later length before its secret step.
+    // The replay skips the explainer video and thinks for the later length before its secret step.
     expect(nextDeadline(s)).toBe(at + 30_000);
     s = intoPlay(s, at + 1_000);
     expect(cipherView(s, "g0")).toMatchObject({ step: "secret", secret: null, submitted: false, ready: 0, turns: [] });

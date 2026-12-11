@@ -3,13 +3,14 @@
 // nothing changed needs no API key. The key comes from ELEVENLABS_API_KEY, never from the repo.
 //   ELEVENLABS_API_KEY=... npm run build:narration   (ELEVENLABS_VOICE_ID=... speaks with another voice)
 //   npm run build:narration -- --pace-only   (no key: re-pace and re-encode the takes already on disk)
-//   npm run build:narration -- --redo prelude-the-vigil-2,line-break-short   (speak these lines again; an id ending in * is a prefix)
+//   npm run build:narration -- --redo en/vigil,line-break-short   (speak these lines again; an id ending in * is a prefix)
+//   npm run build:narration -- --locales en,ar   (build specific locales; defaults to en)
 // The best format the ElevenLabs plan allows is used: 44.1 kHz WAV needs Pro, so a lower plan falls back to 24 kHz WAV,
 // then MP3. ELEVENLABS_FORMAT asks for one format only. An MP3 take is turned into
 // the WAV master here.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
@@ -28,6 +29,7 @@ const voiceId = process.env.ELEVENLABS_VOICE_ID || NARRATION_SETTINGS.voice;
 // Lossless first; each format the plan refuses is dropped for the rest of the run.
 const formats = process.env.ELEVENLABS_FORMAT ? [process.env.ELEVENLABS_FORMAT] : [NARRATION_SETTINGS.format, "wav_24000", "mp3_44100_192", "mp3_44100_128"];
 const path = (id, ext) => (ext === "wav" || ext === "json" ? join(masters, `${id}.${ext}`) : join(served, `${id}.${ext}`));
+const ensureDir = (file) => mkdirSync(dirname(file), { recursive: true });
 const onDisk = (id) => ({
   manifest: existsSync(path(id, "json")) ? JSON.parse(readFileSync(path(id, "json"), "utf8")) : null,
   wav: existsSync(path(id, "wav")),
@@ -40,10 +42,11 @@ const listFlag = (name) => {
   const i = process.argv.indexOf(name);
   if (i < 0) return null;
   const value = process.argv[i + 1];
-  if (!value || value.startsWith("--")) { console.error(`${name} needs a comma-separated list of line ids.`); process.exit(1); }
+  if (!value || value.startsWith("--")) { console.error(`${name} needs a comma-separated list of values.`); process.exit(1); }
   return value.split(",").map((s) => s.trim()).filter(Boolean);
 };
-const script = narrationScript();
+const locales = listFlag("--locales") ?? ["en"];
+const script = narrationScript(undefined, undefined, locales);
 const unknownIn = (flag, names) => {
   const { unknown } = pickLines(script, names);
   if (unknown.length > 0) { console.error(`${flag}: no line is called ${unknown.join(", ")}.`); process.exit(1); }
@@ -81,9 +84,13 @@ function speechSeconds(wav) {
 const trim = `silenceremove=start_periods=1:start_threshold=${PACE.silence},areverse,silenceremove=start_periods=1:start_threshold=${PACE.silence},areverse`;
 const encode = (line, factor) => {
   const wav = path(line.id, "wav");
+  const opus = path(line.id, "opus");
+  const m4a = path(line.id, "m4a");
+  ensureDir(opus);
+  ensureDir(m4a);
   const af = `${trim},atempo=${factor},loudnorm=I=${PACE.loudness}:TP=-1.5:LRA=7,apad=pad_dur=0.15`;
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-af", af, "-ar", "48000", "-c:a", "libopus", "-b:a", "48k", path(line.id, "opus")]);
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-af", af, "-ar", "48000", "-c:a", "aac", "-b:a", "64k", path(line.id, "m4a")]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-af", af, "-ar", "48000", "-c:a", "libopus", "-b:a", "48k", opus]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-af", af, "-ar", "48000", "-c:a", "aac", "-b:a", "64k", m4a]);
 };
 
 // --pace-only keeps the takes on disk, even ones made with older settings, and only re-paces and re-encodes them.
@@ -127,20 +134,24 @@ if (plan.generate.length > 0) {
     }
     if (!res.ok) throw new Error(`ElevenLabs refused ${line.id}: ${res.status} ${await res.text()}`);
     const audio = Buffer.from(await res.arrayBuffer());
-    if (format.startsWith("wav_")) writeFileSync(path(line.id, "wav"), audio);
+    const wavFile = path(line.id, "wav");
+    const jsonFile = path(line.id, "json");
+    ensureDir(wavFile);
+    ensureDir(jsonFile);
+    if (format.startsWith("wav_")) writeFileSync(wavFile, audio);
     else {
-      const take = join(tmpdir(), `narration-${process.pid}-${line.id}.${format.split("_")[0]}`);
+      const take = join(tmpdir(), `narration-${process.pid}-${line.id.replace(/\//g, "-")}.${format.split("_")[0]}`);
       writeFileSync(take, audio);
-      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", take, path(line.id, "wav")]);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", take, wavFile]);
     }
-    writeFileSync(path(line.id, "json"), JSON.stringify(manifestFor(line, voiceId, format), null, 2) + "\n");
+    writeFileSync(jsonFile, JSON.stringify(manifestFor(line, voiceId, format), null, 2) + "\n");
     console.log(`spoke ${line.id}`);
   }
 }
 const lines = script;
 const rates = new Map(lines.map((line) => [line.id, lettersOf(line.text) / speechSeconds(path(line.id, "wav"))]));
 const sorted = [...rates.values()].sort((a, b) => a - b);
-const target = sorted[Math.floor(sorted.length / 2)];
+const target = sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)] : 0;
 const paceWas = existsSync(PACE.file) ? JSON.parse(readFileSync(PACE.file, "utf8")) : {};
 const pace = {};
 const fresh = new Set([...plan.generate, ...plan.encode].map((l) => l.id));
@@ -152,20 +163,24 @@ for (const line of lines) {
   encode(line, factor);
   encoded++;
 }
+ensureDir(PACE.file);
 writeFileSync(PACE.file, JSON.stringify(pace, null, 2) + "\n");
 console.log(`narration: ${plan.generate.length} spoken, ${encoded} encoded, ${lines.length - encoded} up to date; pace ${target.toFixed(1)} letters a second`);
 
-// Each Prelude beat lasts a set number of seconds and the next line starts when it ends, so a take longer than its beat
-// would talk over the next one. Fail the build and name the beats to lengthen in the match library.
+// Each explainer voiceover track must fit within its video duration.
 const lib = join(tmpdir(), `narration-library-${process.pid}.mjs`);
 buildSync({ entryPoints: ["src/content/library.ts"], bundle: true, format: "esm", platform: "node", outfile: lib, logLevel: "silent" });
 const { LIBRARY } = await import(pathToFileURL(lib).href);
 const seconds = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString());
-const tooShort = LIBRARY.flatMap((def) => def.prelude.flatMap((beat, i) => {
-  const take = seconds(path(`prelude-${def.id}-${i + 1}`, "opus"));
-  return take > beat.seconds ? [`${def.id} beat ${i + 1} lasts ${beat.seconds} s but its narration takes ${take.toFixed(1)} s`] : [];
-}));
+const tooShort = LIBRARY.flatMap((def) =>
+  locales.flatMap((locale) => {
+    const file = path(`${locale}/${def.explainer.video}`, "opus");
+    if (!existsSync(file)) return [];
+    const take = seconds(file);
+    return take > def.explainer.durationSeconds ? [`${def.id} (${locale}) explainer lasts ${def.explainer.durationSeconds} s but its narration takes ${take.toFixed(1)} s`] : [];
+  }),
+);
 if (tooShort.length > 0) {
-  console.error(`Prelude beats shorter than their narration:\n  ${tooShort.join("\n  ")}`);
+  console.error(`Explainer videos shorter than their narration:\n  ${tooShort.join("\n  ")}`);
   process.exit(1);
 }

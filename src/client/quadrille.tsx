@@ -114,10 +114,10 @@ function usePieceSlides(board: React.RefObject<HTMLDivElement | null>) {
 }
 
 /** The Quadrille's match screen, as the prototype's variant B: your side at the bottom, tap or drag a piece, then Confirm. */
-export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = null, demo = false }: { view: QuadrilleView; guests: PublicGuest[]; you: string; now: number; act: Act; /** A piece shown selected, for the Prelude. */ lit?: string | null; /** The Prelude's worked example: names instead of "You", and no Confirm. */ demo?: boolean }) {
+export function QuadrilleScreen({ view, guests, you, now, act, demo = false }: { view: QuadrilleView; guests: PublicGuest[]; you: string; now: number; act: Act; /** An onlooker's view: names instead of "You", and no Confirm. */ demo?: boolean }) {
   const foe = guests.find((g) => g.id !== you)!.id;
   const name = (id: string) => guests.find((g) => g.id === id)?.name ?? "";
-  const [selected, setSelected] = useState<string | null>(preview);
+  const [selected, setSelected] = useState<string | null>(null);
   const [pending, setPending] = useState<Square | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -125,7 +125,7 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
   const mine = view.step === "moves" && view.mover === you;
   // A new turn clears the last pick: a change of mover or step, a take, or any move landing (a penalty move leaves the same mover).
   const landed = view.last ? `${view.last.piece}:${view.last.to?.row},${view.last.to?.column}:${view.last.guest}` : "";
-  useEffect(() => { setSelected(preview); setPending(null); }, [view.mover, view.step, view.pieces.length, landed, view.cycle, view.round]);
+  useEffect(() => { setSelected(null); setPending(null); }, [view.mover, view.step, view.pieces.length, landed, view.cycle, view.round]);
 
   // Your own side is at the bottom: when your Throne is on row 0, the board is turned half a circle.
   const turned = view.thrones[you]!.row === 0;
@@ -173,7 +173,7 @@ export function QuadrilleScreen({ view, guests, you, now, act, lit: preview = nu
 
   const last = view.last;
   const figureName = (id: string) => view.figures.find((f) => f.id === id)?.name;
-  // Who the words speak to: you, or no one when the screen is watched (an onlooker, the Prelude), so every guest is named.
+  // Who the words speak to: you, or no one when the screen is watched by an onlooker, so every guest is named.
   const me = demo ? null : you;
   const who = (g: string) => (g === me ? "You" : name(g));
   const why: Record<string, string> = {

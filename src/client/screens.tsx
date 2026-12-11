@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { CLUE_MARKS, PRELUDE_GUESTS, PRELUDE_TABLE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
+import { CLUE_MARKS, type ExplainerView, type IntroView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
+import { introAudible, soundRole } from "../shared/sound";
 import { checkSecret } from "../engine/cipher/secret";
 import { canDelete, clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "../shared/cipher-tiles";
 import { MaskIcon } from "./mask";
 import { forgetSeat, rejoinLink } from "./connection";
 import { Caption } from "./caption";
 import { useSound } from "./audio";
+import { ExplainerPlayer } from "./explainer";
 import { WeaveScreen } from "./weave";
 import { FigurePatterns, QuadrilleScreen } from "./quadrille";
 import { VigilScreen, VigilUnmasked } from "./vigil";
@@ -80,7 +82,7 @@ export function InPersonSwitch({ view, act }: { view: GuestView; act: Act }) {
   );
 }
 
-/** The Cipher's guests: you on the left, your opponent on the right. Outside a game (the Prelude), Ana and Ben. */
+/** The Cipher's guests: you on the left, your opponent on the right. */
 type Pair = { me: PublicGuest; them: PublicGuest; /** An onlooker is watching: no "You", no keypad. */ watching?: boolean };
 
 /** The match header: both masks with their series pips. The phase and the clock are the shell's. */
@@ -425,75 +427,80 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
   );
 }
 
-const SCENE_CLUES: Partial<Record<PreludeScene, Clue[]>> = { green: ["green"], yellow: ["green", "yellow"], red: ["green", "yellow", "red"] };
+/** The synced explainer video intro, then think time before the match's own phases. */
+function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching, salon, isHost }: {
+  view: Extract<GuestView, { phase: "match" }>;
+  intro: IntroView;
+  explainer: ExplainerView;
+  now: number;
+  act: Act;
+  name: string;
+  matchNo: number;
+  watching: boolean;
+  salon: boolean;
+  isHost: boolean;
+}) {
+  const [watchingExplainer, setWatchingExplainer] = useState(false);
+  const video = intro.step === "video";
+  const role = soundRole(view);
+  useEffect(() => {
+    if (video) setWatchingExplainer(false);
+  }, [video, view.match.matchId]);
 
-/** The Prelude's picture for a scene, drawn with the match's real tiles and boards, played by Ana and Ben. */
-function PreludeScreen({ prelude, scene, beat }: { prelude: PreludeView; scene: PreludeScene | undefined; beat: number }) {
-  const picture = prelude.pictures[beat];
-  const quad = prelude.quadrilles[beat];
-  const vigil = prelude.vigils[beat];
-  const hand = prelude.maskedHands[beat];
-  if (hand) return <div className="prelude-masked-hand" style={{ pointerEvents: "none" }} aria-live="off"><MaskedHandScreen view={hand} guests={PRELUDE_TABLE_GUESTS.filter((g) => g.id in hand.stacks)} you="ana" act={() => {}} demo /></div>;
-  if (vigil) return <div className="prelude-vigil" style={{ pointerEvents: "none" }} aria-live="off"><VigilScreen view={vigil} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} demo /></div>;
-  if (quad) return <div className="prelude-quadrille" style={{ pointerEvents: "none" }} aria-live="off"><QuadrilleScreen view={quad.view} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} lit={quad.light} demo /></div>;
-  // The Weave's Prelude draws the match's real screen from the picture the engine built, for Ana to watch Ben.
-  if (picture) return <div className="prelude-weave" style={{ pointerEvents: "none" }} aria-live="off"><WeaveScreen view={picture} guests={PRELUDE_GUESTS} you="ana" now={0} act={() => {}} demo /></div>;
-  const ex = prelude.example;
-  if (!ex) return null;
-  const n = prelude.secretLength;
-  if (scene === "title") return <p className="prelude-cast">{PRELUDE_GUESTS.map((g) => <span key={g.id}><MaskIcon mask={g.mask} size={44} /> {g.name}</span>)}</p>;
-  if (scene === "tiles" || scene === "rules") {
+  if (video) {
     return (
-      <>
-        <div className="symbols" aria-label="The tiles">{prelude.tiles.map((t, i) => <span key={t} className="t" style={{ animationDelay: `${i * 80}ms` }}>{t}</span>)}</div>
-        {scene === "rules" && <Tiles tiles={ex.anaSecret} length={n} label="Ana's secret" />}
-      </>
-    );
-  }
-  const shown = SCENE_CLUES[scene ?? "win"];
-  // A clue not yet taught is drawn as a plain tile.
-  const row = (r: ClueRow): ClueRow => ({ tiles: r.tiles, clues: r.clues.map((c) => (!shown || shown.includes(c) ? c : null)) as unknown as Clue[] });
-  const guessed = scene !== "secrets";
-  const view: CipherView = {
-    type: "cipher", step: "turns", secret: ex.anaSecret, opponentSecret: null, submitted: false, ready: 0, deadline: null, tiles: prelude.tiles, secretLength: n,
-    turns: scene === "guesses" || !guessed ? [] : [{ mine: row(ex.turn.mine), theirs: row(ex.turn.theirs) }],
-    guess: null, opponentGuessed: false,
-  };
-  return <Boards view={{ ...view, step: "done" }} editor={null} pair={{ me: PRELUDE_GUESTS[0]!, them: PRELUDE_GUESTS[1]! }} flip />;
-}
-
-/** The Prelude, then think time: a full-screen card, with both phones reading the same beat off the game's clock. */
-function IntroPhase({ intro, now, act, name, matchNo, watching, salon }: { intro: IntroView; now: number; act: Act; name: string; matchNo: number; watching: boolean; salon: boolean }) {
-  const p = intro.prelude;
-  const beat = p ? preludeBeatAt(p.beats, now - p.startedAt) : null;
-  const current = p && beat !== null ? p.beats[beat]! : null;
-  const prelude = intro.step === "prelude";
-  return (
-    <section className={`intro${prelude ? " prelude" : ""}`}>
-      {p && <div className="stepbar" aria-hidden="true">{p.beats.map((_, i) => <span key={i} className={beat !== null && i <= beat ? "on" : ""} />)}</div>}
-      {(!current || current.scene === "title" || !prelude) && (
-        <div className="intro-title">
+      <section className="intro video-intro">
+        <div className="intro-title compact">
           <p className="kicker">{`Match ${matchNo} of the ${salon ? "Soirée" : "series"}`}</p>
           <h1>{name}</h1>
-          {!prelude && <p className="muted">{watching ? "Think time: the guests plan their strategy." : "Think time: plan your strategy."}</p>}
         </div>
-      )}
-      {p && current && (
-        <div className="intro-stage" key={beat}>
-          <PreludeScreen prelude={p} scene={current.scene} beat={beat!} />
-          <p className="prelude-caption" role="status">{current.caption}</p>
-        </div>
-      )}
-      {!watching && <DockSlot>
-        {prelude ? (
-          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipPrelude" })}>Skip the Prelude · {intro.ready} of {intro.of}</button>
-        ) : (
-          <>
-            <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of {intro.of}</button>
-            <button className="secondary" onClick={() => act({ type: "replayPrelude" })}>▶ Replay the Prelude</button>
-          </>
+        <ExplainerPlayer
+          matchName={name}
+          explainer={explainer}
+          mode="intro"
+          startedAt={intro.startedAt}
+          now={now}
+          paused={Boolean(view.paused)}
+          audible={introAudible(role, view)}
+        />
+        {!watching && (
+          <DockSlot>
+            {isHost ? (
+              <button className="primary" onClick={() => act({ type: "skipIntro" })}>Skip intro for everyone</button>
+            ) : (
+              <button className="primary" disabled={intro.acted} onClick={() => act({ type: "skipIntro" })}>Skip intro · {intro.ready} of {intro.of}</button>
+            )}
+          </DockSlot>
         )}
-      </DockSlot>}
+      </section>
+    );
+  }
+
+  return (
+    <section className="intro">
+      <div className="intro-title">
+        <p className="kicker">{`Match ${matchNo} of the ${salon ? "Soirée" : "series"}`}</p>
+        <h1>{name}</h1>
+        <p className="muted">{watching ? "Think time: the guests plan their strategy." : "Think time: plan your strategy."}</p>
+      </div>
+      {watchingExplainer && (
+        <ExplainerPlayer
+          matchName={name}
+          explainer={explainer}
+          mode="replay"
+          paused={Boolean(view.paused)}
+          audible={role !== "inPerson"}
+          onClose={() => setWatchingExplainer(false)}
+        />
+      )}
+      {!watching && (
+        <DockSlot>
+          <button className="primary" disabled={intro.acted} onClick={() => act({ type: "ready" })}>I'm ready · {intro.ready} of {intro.of}</button>
+          {!watchingExplainer && (
+            <button className="secondary" onClick={() => setWatchingExplainer(true)}>▶ Watch explainer</button>
+          )}
+        </DockSlot>
+      )}
     </section>
   );
 }
@@ -559,16 +566,29 @@ const isActiveHost = (view: InGame): boolean =>
 /** The one menu sheet: the Rules card, Host pause/resume, the in-person switch, the guests, End game (Host) and Leave. */
 function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
   const [rules, setRules] = useState(false);
+  const [explainer, setExplainer] = useState(false);
   const rulesMatch = view.phase === "match" ? view.match : null;
   const inSeries = view.phase !== "ended";
   const hasLeft = Boolean(view.series?.standings?.some((s) => s.guest === view.you && s.left));
   const isHost = isActiveHost(view);
+  const role = soundRole(view);
   return (
     <Sheet label="Menu" onClose={onClose}>
       {rulesMatch && (
         <>
-          <button className="secondary" aria-expanded={rules} onClick={() => setRules(!rules)}>{rules ? "Hide the rules" : "Rules"}</button>
+          <button className="secondary" aria-expanded={rules} onClick={() => { setRules(!rules); if (!rules) setExplainer(false); }}>{rules ? "Hide the rules" : "Rules"}</button>
           {rules && <RulesCard card={rulesMatch.rulesCard} matchId={rulesMatch.matchId} />}
+          <button className="secondary" aria-expanded={explainer} onClick={() => { setExplainer(!explainer); if (!explainer) setRules(false); }}>{explainer ? "Hide explainer" : "▶ Watch explainer"}</button>
+          {explainer && (
+            <ExplainerPlayer
+              matchName={rulesMatch.name}
+              explainer={rulesMatch.explainer}
+              mode="replay"
+              paused={Boolean(view.paused)}
+              audible={role !== "inPerson"}
+              onClose={() => setExplainer(false)}
+            />
+          )}
         </>
       )}
       {inSeries && isHost && (
@@ -812,7 +832,7 @@ function headerFor(view: InGame): { phase: string; deadline: number | null; lowM
   if (view.phase === "break") return { phase: "Break", deadline: view.deadline, lowMs: 10_000 };
   if (view.phase === "ended") return { phase: view.kind === "salon" ? "The Soirée" : "The series", deadline: null };
   const m = view.match;
-  if (m.intro) return { phase: m.intro.step === "prelude" ? "Prelude" : "Think time", deadline: m.intro.deadline, lowMs: m.intro.step === "prelude" ? 0 : 10_000 };
+  if (m.intro) return { phase: m.intro.step === "video" ? "Explainer" : "Think time", deadline: m.intro.deadline, lowMs: m.intro.step === "video" ? 0 : 10_000 };
   const v = m.view;
   if (!v) return { phase: `Match ${matchNoOf(view)} · ${m.name}`, deadline: null };
   if (v.type === "quadrille") return { phase: `Round ${v.round}`, deadline: v.deadline, lowMs: v.penalty ? 10_000 : 30_000 };
@@ -893,7 +913,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
         {notice && <p className="notice" role="status">{notice}</p>}
         {view.phase === "match" ? (
           view.match.intro
-            ? <IntroPhase intro={view.match.intro} now={displayNow} act={act} name={view.match.name} matchNo={matchNoOf(view)} watching={isOnlooker(view)} salon={view.kind === "salon"} />
+            ? <IntroPhase view={view} intro={view.match.intro} explainer={view.match.explainer} now={displayNow} act={act} name={view.match.name} matchNo={matchNoOf(view)} watching={isOnlooker(view)} salon={view.kind === "salon"} isHost={isHost} />
             : <MatchScreen view={view} now={displayNow} act={act} />
         ) : view.phase === "break" ? (
           <BreakScreen view={view} now={displayNow} act={act} />

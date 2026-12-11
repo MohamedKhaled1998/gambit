@@ -24,13 +24,13 @@ const reason = (s: GameState, a: Action) => {
 };
 const matchGuests = (s: GameState) => (s.match!.state as TestSalonState).guests;
 
-/** Gets a started Salon through its Prelude and think time so the match type has started. */
+/** Gets a started Salon through its explainer video and think time so the match type has started. */
 function intoMatch(s: GameState): GameState {
   const ids = s.guests.map((g) => g.id);
   let t = s;
   while (t.match?.intro) {
-    const type = t.match.intro.step === "prelude" ? "skipPrelude" : "ready";
-    for (const guest of ids) t = must(t, { type, guest }, 100);
+    if (t.match.intro.step === "video") t = must(t, { type: "skipIntro", guest: t.host! }, 100);
+    else for (const guest of ids) if (t.match?.intro?.step === "think") t = must(t, { type: "ready", guest }, 100);
   }
   return t;
 }
@@ -155,9 +155,9 @@ describe("starting a Salon", () => {
     expect(playing.guests.map((g) => g.id)).toEqual(order);
     // Every screen lists the guests in seat order.
     expect(viewFor(playing, "g0")!.guests.map((g) => g.id)).toEqual(order);
-    // Ready doesn't end think time until all five have tapped.
-    const mid = must(must(started, { type: "skipPrelude", guest: "g0" }, 100), { type: "skipPrelude", guest: "g1" }, 100);
-    expect(mid.match!.intro!.step).toBe("prelude");
+    // Ready doesn't end think time until all five have tapped; non-Host skip doesn't end video intro early.
+    const mid = must(must(started, { type: "skipIntro", guest: "g1" }, 100), { type: "skipIntro", guest: "g2" }, 100);
+    expect(mid.match!.intro!.step).toBe("video");
   });
 });
 

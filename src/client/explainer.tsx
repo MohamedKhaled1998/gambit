@@ -1,0 +1,273 @@
+import { useEffect, useRef, useState } from "react";
+import { explainerAudioUrl, explainerVideoUrl } from "../shared/media";
+import type { CaptionCue, ExplainerView } from "../shared/types";
+
+function formatTime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function activeCaption(cues: readonly CaptionCue[], timeSeconds: number, durationSeconds: number): string {
+  const cue =
+    cues.find((c) => timeSeconds >= c.startSeconds && timeSeconds < c.endSeconds) ??
+    (timeSeconds >= durationSeconds && cues.length > 0 ? cues[cues.length - 1] : null);
+  return cue?.text ?? "";
+}
+
+export interface ExplainerPlayerProps {
+  matchName: string;
+  explainer: ExplainerView;
+  mode: "intro" | "replay";
+  /** Server timestamp when first-play intro started (intro mode). */
+  startedAt?: number;
+  /** Current synchronized server timestamp (intro mode). */
+  now?: number;
+  /** True while the Host has paused the game. */
+  paused?: boolean;
+  /** Whether this device plays the explainer voiceover aloud in intro mode (or starts unmuted in replay mode). */
+  audible: boolean;
+  /** Locale for voiceover track and captions. */
+  locale?: "en" | "ar";
+  /** Callback to close on-demand replay (replay mode). */
+  onClose?: () => void;
+}
+
+/** Synced explainer video + localized voiceover + caption player for first-play intro and on-demand replay. */
+export function ExplainerPlayer({
+  matchName,
+  explainer,
+  mode,
+  startedAt = 0,
+  now = 0,
+  paused = false,
+  audible,
+  locale = "en",
+  onClose,
+}: ExplainerPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const [videoError, setVideoError] = useState(false);
+  const [audioError, setAudioError] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+
+  // Replay-mode local transport state.
+  const [playing, setPlaying] = useState(true);
+  const [localTime, setLocalTime] = useState(0);
+  const [replayMuted, setReplayMuted] = useState(!audible);
+
+  const cues = explainer.captions[locale] ?? explainer.captions.en;
+  const duration = Math.max(1, explainer.durationSeconds);
+
+  const syncedTime = mode === "intro" ? Math.max(0, Math.min(duration, (now - startedAt) / 1000)) : localTime;
+  const isMuted = mode === "intro" ? !audible : replayMuted;
+  const shouldPlay = !paused && (mode === "intro" ? syncedTime < duration : playing);
+
+  // Reset asset error state when the match/video changes.
+  useEffect(() => {
+    setVideoError(false);
+    setAudioError(false);
+    setAutoplayBlocked(false);
+    setLocalTime(0);
+    setPlaying(true);
+  }, [explainer.video, mode]);
+
+  // Cleanup audio and video cleanly on unmount or phase exit so sound never lingers.
+  useEffect(() => {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    return () => {
+      if (v) {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      }
+      if (a) {
+        a.pause();
+        a.src = "";
+        a.load();
+      }
+    };
+  }, []);
+
+  // Fallback timer in replay mode when the MP4 asset is not rendered yet.
+  useEffect(() => {
+    if (mode !== "replay" || !videoError || !playing || paused) return;
+    const stepMs = 100;
+    const id = setInterval(() => {
+      setLocalTime((prev) => {
+        const next = prev + stepMs / 1000;
+        if (next >= duration) {
+          setPlaying(false);
+          return duration;
+        }
+        return next;
+      });
+    }, stepMs);
+    return () => clearInterval(id);
+  }, [mode, videoError, playing, paused, duration]);
+
+  // Keep <video> and <audio> synced to clock (intro) or local transport (replay).
+  useEffect(() => {
+    const v = videoRef.current;
+    const a = audioRef.current;
+
+    if (v && !videoError) {
+      if (mode === "intro" && Math.abs(v.currentTime - syncedTime) > 0.4) {
+        try { v.currentTime = syncedTime; } catch { /* ignore seek before metadata */ }
+      }
+      if (shouldPlay) {
+        if (v.paused) void v.play().catch(() => {});
+      } else if (!v.paused) {
+        v.pause();
+      }
+    }
+
+    if (a && !audioError) {
+      a.muted = isMuted;
+      const target = mode === "intro" ? syncedTime : (v && !videoError ? v.currentTime : localTime);
+      if (Math.abs(a.currentTime - target) > 0.35) {
+        try { a.currentTime = target; } catch { /* ignore seek before metadata */ }
+      }
+      if (shouldPlay && !isMuted) {
+        if (a.paused) {
+          void a.play()
+            .then(() => setAutoplayBlocked(false))
+            .catch(() => setAutoplayBlocked(true));
+        }
+      } else if (!a.paused) {
+        a.pause();
+      }
+    }
+  }, [mode, syncedTime, localTime, shouldPlay, isMuted, videoError, audioError]);
+
+  const seekTo = (t: number) => {
+    const clamped = Math.max(0, Math.min(duration, t));
+    setLocalTime(clamped);
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (v && !videoError) {
+      try { v.currentTime = clamped; } catch { /* ignore */ }
+    }
+    if (a && !audioError) {
+      try { a.currentTime = clamped; } catch { /* ignore */ }
+    }
+  };
+
+  const togglePlay = () => {
+    if (localTime >= duration) seekTo(0);
+    setPlaying((p) => !p);
+  };
+
+  const unmuteVoiceover = () => {
+    setReplayMuted(false);
+    const a = audioRef.current;
+    if (!a || audioError) return;
+    a.muted = false;
+    try { a.currentTime = syncedTime; } catch { /* ignore */ }
+    void a.play()
+      .then(() => setAutoplayBlocked(false))
+      .catch(() => {});
+  };
+
+  const captionText = activeCaption(cues, syncedTime, duration);
+  const pct = Math.max(0, Math.min(100, (syncedTime / duration) * 100));
+
+  return (
+    <div className="explainer">
+      <div className="explainer-stage">
+        {!videoError ? (
+          <video
+            ref={videoRef}
+            className="explainer-video"
+            src={explainerVideoUrl(explainer.video)}
+            muted
+            playsInline
+            preload="auto"
+            onTimeUpdate={() => {
+              if (mode === "replay" && videoRef.current) setLocalTime(videoRef.current.currentTime);
+            }}
+            onEnded={() => {
+              if (mode === "replay") setPlaying(false);
+            }}
+            onError={() => setVideoError(true)}
+          />
+        ) : (
+          <div className="explainer-placeholder" aria-label={`${matchName} explainer stage`}>
+            <p className="kicker">Explainer</p>
+            <h2 className="serif">{matchName}</h2>
+            <p className="small muted">Synced visual guide · {formatTime(syncedTime)} / {formatTime(duration)}</p>
+          </div>
+        )}
+
+        <audio
+          ref={audioRef}
+          preload="auto"
+          muted={isMuted}
+          onError={() => setAudioError(true)}
+        >
+          <source src={explainerAudioUrl(explainer.video, locale, "opus")} type='audio/ogg; codecs="opus"' />
+          <source src={explainerAudioUrl(explainer.video, locale, "m4a")} type="audio/mp4" onError={() => setAudioError(true)} />
+        </audio>
+      </div>
+
+      {mode === "intro" && (
+        <div className="explainer-progress" aria-hidden="true">
+          <span style={{ width: `${pct}%` }} />
+        </div>
+      )}
+
+      {mode === "replay" && (
+        <div className="explainer-controls">
+          <button
+            type="button"
+            className="secondary small"
+            onClick={togglePlay}
+            aria-label={playing ? "Pause explainer" : "Play explainer"}
+          >
+            {playing ? "⏸ Pause" : "▶ Play"}
+          </button>
+          <input
+            type="range"
+            className="explainer-scrub"
+            aria-label="Seek explainer"
+            min={0}
+            max={duration}
+            step={0.1}
+            value={Math.min(duration, syncedTime)}
+            onChange={(e) => seekTo(Number(e.target.value))}
+          />
+          <span className="explainer-time small muted">{formatTime(syncedTime)} / {formatTime(duration)}</span>
+          {!audioError && (
+            <button
+              type="button"
+              className="quiet small"
+              onClick={() => setReplayMuted((m) => !m)}
+              aria-label={replayMuted ? "Unmute voiceover" : "Mute voiceover"}
+            >
+              {replayMuted ? "🔇" : "🔊"}
+            </button>
+          )}
+        </div>
+      )}
+
+      <p className="explainer-caption" role="status" aria-live="polite">{captionText}</p>
+
+      {mode === "intro" && isMuted && (
+        <p className="small muted center">In-person mode: captions on, voiceover muted.</p>
+      )}
+
+      {mode === "intro" && !isMuted && autoplayBlocked && !audioError && (
+        <button type="button" className="secondary small explainer-unmute" onClick={unmuteVoiceover}>
+          🔊 Tap to unmute voiceover
+        </button>
+      )}
+
+      {mode === "replay" && onClose && (
+        <button type="button" className="secondary explainer-back" onClick={onClose}>
+          Back
+        </button>
+      )}
+    </div>
+  );
+}

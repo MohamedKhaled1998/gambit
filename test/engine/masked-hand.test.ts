@@ -9,7 +9,7 @@ const T0 = 1_000;
 
 const DEF: MaskedHandDef = {
   id: "the-masked-hand", name: "The Masked Hand", type: "maskedHand", kind: "duel", guestCounts: [2],
-  rulesSummary: "", rulesCard: { goal: "", play: [], win: [], limits: [] }, prelude: [], thinkSeconds: { first: 120, later: 30 },
+  rulesSummary: "", rulesCard: { goal: "", play: [], win: [], limits: [] }, explainer: { video: "masked-hand", durationSeconds: 52, script: { en: "Masked Hand." }, captions: { en: [{ startSeconds: 0, endSeconds: 52, text: "Masked Hand." }] } }, thinkSeconds: { first: 120, later: 30 },
   ...MASKED_HAND_SETTINGS,
 };
 

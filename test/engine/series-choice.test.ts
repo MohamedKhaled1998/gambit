@@ -37,7 +37,7 @@ describe("the Host's series choice", () => {
     let s = must(foyerWith(2, 7), { type: "setAllowedMatches", guest: "g0", matches: ["the-weave"] });
     s = started(s);
     expect(s.match!.def.id).toBe("the-weave");
-    expect(s.match!.intro!.step).toBe("prelude");
+    expect(s.match!.intro!.step).toBe("video");
     s = playMatch(s, "g0", 10);
     expect(s.phase).toBe("break");
     expect(s.series!.next!.id).toBe("the-weave");

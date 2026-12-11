@@ -44,9 +44,9 @@ export function narrationAudible(role: SoundRole, view: Pick<GuestView, "narrato
   return !!view.narrator && role !== "inPerson";
 }
 
-/** Whether this phone speaks the Prelude's narration now: whenever a Prelude is showing, except on an In-person guest's phone. */
-export function preludeAudible(role: SoundRole, view: GuestView): boolean {
-  return view.phase === "match" && !!view.match.intro?.prelude && role !== "inPerson";
+/** Whether this phone speaks the explainer video's voiceover during the first-play intro: whenever the video intro is showing, except on an In-person guest's phone (and onlookers, who default to inPerson). */
+export function introAudible(role: SoundRole, view: GuestView): boolean {
+  return view.phase === "match" && view.match.intro?.step === "video" && role !== "inPerson";
 }
 
 /** The cues this guest's phone may play for the move from one view to the next, before routing by role. */

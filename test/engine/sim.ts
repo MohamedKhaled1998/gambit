@@ -24,12 +24,28 @@ export function endedGame(seed = CIPHER_FIRST_SEED, now = 0): GameState {
 
 const SECRETS: Record<string, string[]> = { g0: [..."18+63=9^2"], g1: [..."2×3^2=9×2"] };
 
-/** Gets through the Prelude and think time, if the match is in them, with both guests skipping and readying at `now`. */
+/** Gets through the explainer video intro and think time, if the match is in them, skipping as Host and readying both guests at `now`. */
 export function intoPlay(state: GameState, now: number): GameState {
   let s = state;
   while (s.phase === "match" && s.match?.intro) {
-    const type = s.match.intro.step === "prelude" ? "skipPrelude" : "ready";
-    s = must(must(s, { type, guest: "g0" }, now), { type, guest: "g1" }, now);
+    if (s.match.intro.step === "video") {
+      const host = s.guests.find((g) => g.id === s.host && !(s.left ?? []).includes(g.id));
+      if (host) {
+        s = must(s, { type: "skipIntro", guest: host.id }, now);
+      } else {
+        for (const g of s.guests) {
+          if (s.phase === "match" && s.match?.intro?.step === "video" && !(s.left ?? []).includes(g.id) && !s.absent.includes(g.id)) {
+            s = must(s, { type: "skipIntro", guest: g.id }, now);
+          }
+        }
+      }
+    } else {
+      for (const g of s.guests) {
+        if (s.phase === "match" && s.match?.intro?.step === "think" && !(s.left ?? []).includes(g.id) && !s.absent.includes(g.id)) {
+          s = must(s, { type: "ready", guest: g.id }, now);
+        }
+      }
+    }
   }
   return s;
 }

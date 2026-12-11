@@ -80,7 +80,7 @@ function CandleGraphic({ ratio, burning, primed, spent }: { ratio: number; burni
 }
 
 /** The Vigil as you see it: your Candle burning live, the Lot track and Favours, and (docked) the Candle pedestal. Never the other guest's hold. */
-export function VigilScreen({ view, guests, you, now, act, demo = false }: { view: VigilView; guests: PublicGuest[]; you: string; now: number; act: Act; /** The Prelude's example, or an onlooker's: names instead of "You", no button. */ demo?: boolean }) {
+export function VigilScreen({ view, guests, you, now, act, demo = false }: { view: VigilView; guests: PublicGuest[]; you: string; now: number; act: Act; /** An onlooker's view: names instead of "You", no button. */ demo?: boolean }) {
   const me = guests.find((g) => g.id === you);
   const them = guests.find((g) => g.id !== you);
   const candle = useCandle(view, now);

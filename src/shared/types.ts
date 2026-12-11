@@ -52,132 +52,26 @@ export const ANNOUNCEMENT_MS = 4_000;
 /** A finished game deletes its storage this long after the end. */
 export const DELETE_AFTER_MS = 30 * 24 * 60 * 60_000;
 
-/** Ana and Ben: the made-up guests a Prelude's worked example is played by. */
-export const PRELUDE_GUESTS: PublicGuest[] = [
-  { id: "ana", name: "Ana", mask: { colour: "gold", shape: "fox", trim: "pearls", feathers: 2 }, disconnected: false },
-  { id: "ben", name: "Ben", mask: { colour: "sapphire", shape: "owl", trim: null, feathers: 1 }, disconnected: false },
-];
-
-/** Ana, Ben, Cleo and Dev: the made-up guests a Salon match's Prelude is played by. */
-export const PRELUDE_TABLE_GUESTS: PublicGuest[] = [
-  ...PRELUDE_GUESTS,
-  { id: "cleo", name: "Cleo", mask: { colour: "emerald", shape: "cat", trim: "lace", feathers: 3 }, disconnected: false },
-  { id: "dev", name: "Dev", mask: { colour: "red", shape: "plain", trim: "ribbons", feathers: 0 }, disconnected: false },
-];
-
-/** One beat of a Prelude: a caption for some seconds. Captions are always on. */
-export interface PreludeBeat {
-  seconds: number;
-  caption: string;
-  /** What the match's real screen shows during the beat. */
-  scene?: PreludeScene;
-  /** The Weave's real match screen as it looks during the beat. */
-  picture?: WeavePicture;
-  /** The Quadrille's real match screen as it looks during the beat. */
-  quadrille?: QuadrillePicture;
-  /** The Vigil's real match screen as it looks during the beat. */
-  vigil?: VigilPicture;
-  /** The Masked Hand's real match screen as it looks during the beat. */
-  maskedHand?: MaskedHandPicture;
+/** One timed caption cue for an explainer video. */
+export interface CaptionCue {
+  startSeconds: number;
+  endSeconds: number;
+  text: string;
 }
 
-/** A Masked Hand or Masked Table Prelude beat's picture: Ana's own screen, drawn by the real screen. Other guests' hidden cards show only at the showdown, as in play. Guests are keyed by the Prelude's ids (ana, ben, and for a table cleo, dev), in seat order. */
-export interface MaskedHandPicture {
-  step: "dealt" | "betting" | "turned" | "accusing" | "showdown";
-  deal: number;
-  /** Ana's two hidden cards. */
-  mine: number[];
-  /** The table cards turned up. */
-  table: number[];
-  /** Each guest's chips after the ante and their bets. */
-  stacks: Record<string, number>;
-  pot: number;
-  cap: number;
-  /** Each guest's total bet in the open betting round. */
-  bets?: Record<string, number>;
-  /** Whose turn it is. */
-  turn?: string;
-  /** Guests who have folded. */
-  folded?: string[];
-  /** A table: the chips that make a guest safe. */
-  target?: number;
-  /** Revealed Accusations, and whether each hit; showdown only. */
-  accusations?: Record<string, MaskedHandAccusation | null>;
-  accused?: Record<string, boolean>;
-  /** The hidden hands in the showdown (folded guests' stay hidden). */
-  shown?: Record<string, number[]>;
-  /** Ana has sealed hers. */
-  sealed?: boolean;
+/** Language-neutral explainer video asset metadata paired with localized scripts and caption cues. */
+export interface ExplainerDef {
+  video: string;
+  durationSeconds: number;
+  script: { en: string; ar?: string };
+  captions: { en: CaptionCue[]; ar?: CaptionCue[] };
 }
 
-/** A Vigil Prelude beat's picture: Ana's own screen, drawn by the real Vigil screen. Ben is never shown, as in play. */
-export interface VigilPicture {
-  step: "countdown" | "burning" | "pause" | "result";
-  lot: number;
-  /** Ana is holding the Candle button. */
-  holding?: boolean;
-  /** Ana's Candle left, in seconds; the full Candle by default. */
-  candleSeconds?: number;
-  /** Past Lots' winners, in order (null: No Favour); the Favours shown are their tally. */
-  results?: ("ana" | "ben" | null)[];
-}
-
-/**
- * A Quadrille Prelude beat's picture, played by Ana (the first player) and Ben, drawn by the real Quadrille screen.
- * It names a position: the engine builds the view, replaying the worked example's moves on the real rules.
- */
-export interface QuadrillePicture {
-  /** The pieces on the board; omitted, both sides stand at their start. */
-  pieces?: { owner: "ana" | "ben"; kind: PieceKind; row: number; column: number }[];
-  /** The worked example's moves played so far (see `QuadrilleDef.example`); omitted, none. */
-  played?: number;
-  /** The worked example's re-order by Ben has been made (after 8 moves). */
-  reordered?: boolean;
-  /** The Routine screen, where Ana sets her order, instead of the board. */
-  routine?: boolean;
-  /** Ana's and Ben's Routines for a position not in the worked example. */
-  ana?: string[];
-  ben?: string[];
-  /** The mover's piece, by its square, lit with the pattern of the mover's next Figure. */
-  light?: { row: number; column: number };
-  /** Ben ran out of time: Ana moves one of Ben's pieces with his Figure. */
-  penalty?: boolean;
-  /** Ana's turn is skipped for want of a legal square. */
-  skipped?: boolean;
-  /** The round ended by the cap or a win. */
-  won?: { winner: "ana" | "ben"; why: "reached-throne" | "took-crown" | "more-pieces" | "nearer-throne" };
-  cycle?: number;
-  /** Rounds won by Ana and Ben. */
-  points?: [number, number];
-}
-
-/** A Weave Prelude beat's picture: a board and what Ana and Ben have done on it, drawn by the real Weave screen. */
-export interface WeavePicture {
-  /** The id of one of the Weave's boards. */
-  board: string;
-  threads: Thread[];
-  /** Whose turn it is, while the picture shows turns. */
-  mover?: "ana" | "ben";
-  /** How many Threads the turn places; 1 by default. */
-  place?: number;
-  /** Ben draws these paths in an Unravelling that Ana called; omitted, the picture shows turns. */
-  paths?: WeavePaths;
-  /** Rounds won by Ana and Ben. */
-  points?: [number, number];
-}
-
-/** The Cipher Prelude's scenes, in order; each draws the match's own screens with Ana and Ben. */
-export type PreludeScene = "title" | "tiles" | "rules" | "secrets" | "guesses" | "green" | "yellow" | "red" | "win";
-
-/** The beat playing `elapsedMs` after a Prelude started; null before it or once it is over. Every phone reads the game's clock, so all show the same beat. */
-export function preludeBeatAt(beats: readonly PreludeBeat[], elapsedMs: number): number | null {
-  if (elapsedMs < 0) return null;
-  let at = 0;
-  for (let i = 0; i < beats.length; i++) {
-    at += beats[i]!.seconds * 1000;
-    if (elapsedMs < at) return i;
-  }
-  return null;
+/** Explainer video metadata and captions sent to clients (omitting full TTS scripts). */
+export interface ExplainerView {
+  video: string;
+  durationSeconds: number;
+  captions: { en: CaptionCue[]; ar?: CaptionCue[] };
 }
 
 /** Short, scannable Rules card shown during think time and from the match menu. */
@@ -207,9 +101,9 @@ export interface MatchDef {
   rulesSummary: string;
   /** Structured, scannable rules (goal, how it plays, winning, key limits), opened from the rules button. */
   rulesCard: RulesCard;
-  /** The worked example and rules, narrated and captioned. */
-  prelude: PreludeBeat[];
-  /** Think time after the Prelude: on a match's first play in a series, and on later plays. */
+  /** Synced explainer video metadata and captions for first-play intro and on-demand replay. */
+  explainer: ExplainerDef;
+  /** Think time after the explainer video: on a match's first play in a series, and on later plays. */
   thinkSeconds: { first: number; later: number };
 }
 
@@ -222,8 +116,6 @@ export interface CipherDef extends MatchDef {
   secretLength: number;
   secretSeconds: number;
   turnSeconds: number;
-  /** The Prelude's worked example: Ana's and Ben's secrets, and each one's guess at the other's. */
-  example: { anaSecret: string; benSecret: string; anaGuess: string; benGuess: string };
 }
 
 /** The Weave's Thread colours, A to N, two Threads of each. */
@@ -305,8 +197,6 @@ export interface QuadrilleDef extends MatchDef {
   /** The first guest's pieces at the start; the second guest's are these turned half a circle. The Crown's square is its guest's Throne. */
   start: (Square & { kind: PieceKind })[];
   figures: QuadrilleFigure[];
-  /** The Prelude's worked example: each guest's order, Ben's re-order, and the scripted moves by square, Ana first. */
-  example: { ana: string[]; ben: string[]; benReordered: string[]; moves: { guest: "ana" | "ben"; from: [number, number]; to: [number, number] }[] };
   /** A round ends at the end of this many cycles. */
   cycleCap: number;
   /** Rounds a guest must win to win the match. */
@@ -469,22 +359,20 @@ export interface MaskedHandUnmasking {
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
-  /** The match type's state; null until play begins, while the Prelude and think time run. */
+  /** The match type's state; null until play begins, while the explainer video intro and think time run. */
   state: unknown;
-  /** The Prelude or think time before play; null once play has begun. */
+  /** The explainer video intro or think time before play; null once play has begun. */
   intro: Intro | null;
 }
 
-/** The Prelude, then think time, before a match's own phases. */
+/** The explainer video intro, then think time, before a match's own phases. */
 export interface Intro {
-  step: "prelude" | "think";
-  /** A later play in the series: no Prelude, and the shorter think time. */
+  step: "video" | "think";
+  /** A later play in the series or Soirée: no auto-played video, and the shorter think time. */
   later: boolean;
   startedAt: number;
-  /** Guests who skipped the Prelude (step prelude) or are ready (step think). */
+  /** Guests who skipped the explainer video (step video) or are ready (step think). */
   acted: GuestId[];
-  /** When think time last had the Prelude replayed; the clock doesn't stop for it. */
-  replayAt: number | null;
 }
 
 /** How a match ends: a win for one guest, or a tie, which the series replays. */
@@ -517,7 +405,7 @@ export interface Series {
   wins: Record<GuestId, number>;
   /** Every counted match, in order. */
   results: SeriesResult[];
-  /** The ids of the matches whose Prelude has played in this series. */
+  /** The ids of the matches whose explainer video has played in this series or Soirée. */
   taught: string[];
   /** The ids of the matches drawn since the library was last used up. */
   played: string[];
@@ -657,18 +545,16 @@ export type Action =
   /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
   | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
   | { type: "endGame"; guest: GuestId }
-  /** Pauses an active match, Prelude, think time, or break; Host only. */
+  /** Pauses an active match, explainer video intro, think time, or break; Host only. */
   | { type: "pause"; guest: GuestId }
   /** Resumes a paused game; Host only. */
   | { type: "resume"; guest: GuestId }
   /** Cancels the Foyer before the game starts; Host only. */
   | { type: "cancelGame"; guest: GuestId }
-  /** Skips the Prelude; it ends early once both guests have. Final once made. */
-  | { type: "skipPrelude"; guest: GuestId }
+  /** Skips the explainer video intro; immediate for the Host, or ends early once every present guest has skipped. */
+  | { type: "skipIntro"; guest: GuestId }
   /** Ready in think time, or with a Quadrille Routine; it ends early once both guests are. Final once made. */
   | { type: "ready"; guest: GuestId }
-  /** Plays the Prelude again during think time; the clock goes on. */
-  | { type: "replayPrelude"; guest: GuestId }
   /** Starts a new series with the same guests, once both have tapped it. */
   | { type: "rematch"; guest: GuestId }
   /** The Host's pick for One more: any match of the library; end screen only. */
@@ -946,44 +832,28 @@ export interface WeaveView {
 /** Why a Weave round ended. */
 export type WeaveRoundEnd = "proved" | "gave-up" | "unravel-timeout" | "turn-timeout";
 
-/** The Prelude as a guest sees it: the beats and when they began, by server time. */
-export interface PreludeView {
-  beats: PreludeBeat[];
-  startedAt: number;
-  /** The worked example's tiles, for the match's real screens. */
-  example: { anaSecret: string[]; benSecret: string[]; /** The one pair of guesses, with their clues against the secrets, as in a revealed turn. */ turn: { mine: ClueRow; theirs: ClueRow } } | null;
-  tiles: string[];
-  secretLength: number;
-  /** A Weave Prelude's real screen for each beat, built by the engine so the client holds no path rules; empty for other matches. */
-  pictures: WeaveView[];
-  /** A Quadrille Prelude's real screen for each beat, with the piece lit on it; empty for other matches. */
-  quadrilles: { view: QuadrilleView; light: string | null }[];
-  /** A Vigil Prelude's real screen for each beat; empty for other matches. */
-  vigils: VigilView[];
-  /** A Masked Hand Prelude's real screen for each beat; empty for other matches. */
-  maskedHands: MaskedHandView[];
-}
-
-/** The Prelude or think time before play. `ready` counts the two guests who have skipped or are ready: "1 of 2 ready". */
+/** The explainer video intro or think time before play. `ready` counts the guests who have skipped or are ready: "1 of 2 ready". */
 export interface IntroView {
-  step: "prelude" | "think";
+  step: "video" | "think";
   deadline: number;
   ready: number;
   /** How many guests are here: "2 of 5 ready". */
   of: number;
-  /** You have skipped (Prelude) or are ready (think time). */
+  /** You have skipped (video intro) or are ready (think time). */
   acted: boolean;
-  /** The Prelude now playing: from the start, or from its latest replay in think time; null otherwise. */
-  prelude: PreludeView | null;
+  /** When the current intro step started, by server time (for syncing the first-play explainer video). */
+  startedAt: number;
 }
 
-/** What every match screen carries, with the Rules card for the rules button. */
+/** What every match screen carries, with the Rules card and explainer video metadata. */
 export interface MatchSeen {
-  /** The match's id: its narration files are named by it. */
+  /** The match's id. */
   matchId: string;
   name: string;
   rulesSummary: string;
   rulesCard: RulesCard;
+  /** Synced explainer video metadata and captions for first-play intro and on-demand replay. */
+  explainer: ExplainerView;
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
@@ -1110,16 +980,15 @@ export type ClientAction =
   | { type: "pause" }
   | { type: "resume" }
   | { type: "cancelGame" }
-  | { type: "skipPrelude" }
+  | { type: "skipIntro" }
   | { type: "ready" }
-  | { type: "replayPrelude" }
   | { type: "rematch" }
   | { type: "pickOneMore"; match: string }
   | { type: "acceptOneMore" }
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipPrelude", "ready", "replayPrelude", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

@@ -20,18 +20,18 @@ const here = (s: GameState, present: string[], now = 1) => must(s, { type: "pres
 const intro = (s: GameState, g = "g0") => (viewFor(s, g) as Extract<GuestView, { phase: "match" }>).match.intro!;
 
 describe("a Salon's steps everyone acts in at once", () => {
-  it("ends the Prelude once every present guest has skipped, and counts present guests only", () => {
-    let s = here(started(5), ["g0", "g1", "g2"]);
-    s = must(s, { type: "skipPrelude", guest: "g0" }, 2);
-    expect(intro(s)).toMatchObject({ step: "prelude", ready: 1, of: 3 });
-    s = must(s, { type: "skipPrelude", guest: "g1" }, 3);
-    s = must(s, { type: "skipPrelude", guest: "g2" }, 3);
+  it("ends the video intro once every present guest has skipped when Host is absent, and counts present guests only", () => {
+    let s = here(started(5), ["g1", "g2", "g3"]);
+    s = must(s, { type: "skipIntro", guest: "g1" }, 2);
+    expect(intro(s)).toMatchObject({ step: "video", ready: 1, of: 3 });
+    s = must(s, { type: "skipIntro", guest: "g2" }, 3);
+    s = must(s, { type: "skipIntro", guest: "g3" }, 3);
     expect(intro(s).step).toBe("think");
   });
 
   it("ends think time when the last guest who hasn't acted drops", () => {
     let s = here(started(3), ["g0", "g1", "g2"]);
-    for (const g of ids(3)) s = must(s, { type: "skipPrelude", guest: g }, 2);
+    s = must(s, { type: "skipIntro", guest: "g0" }, 2);
     s = must(s, { type: "ready", guest: "g0" }, 3);
     s = must(s, { type: "ready", guest: "g1" }, 3);
     expect(intro(s)).toMatchObject({ step: "think", ready: 2, of: 3 });
@@ -42,17 +42,17 @@ describe("a Salon's steps everyone acts in at once", () => {
   it("runs to its deadline when nobody is here", () => {
     let s = here(started(3), []);
     expect(intro(s)).toMatchObject({ ready: 0, of: 0 });
-    expect(s.match!.intro!.step).toBe("prelude");
+    expect(s.match!.intro!.step).toBe("video");
     const deadline = s.deadline!;
     s = must(s, { type: "tick" }, deadline - 1);
-    expect(s.match!.intro!.step).toBe("prelude");
+    expect(s.match!.intro!.step).toBe("video");
     s = must(s, { type: "tick" }, deadline);
     expect(s.match!.intro!.step).toBe("think");
   });
 
   it("counts present guests in the break too", () => {
     let s = started(4);
-    for (const g of ids(4)) s = must(s, { type: "skipPrelude", guest: g }, 2);
+    s = must(s, { type: "skipIntro", guest: "g0" }, 2);
     for (const g of ids(4)) s = must(s, { type: "ready", guest: g }, 3);
     const st = s.match!.state as TestSalonState;
     s = must({ ...s, match: { ...s.match!, state: { ...st, ranking: [[0, 1, 2, 3].map((i) => `g${i}`)] } } }, { type: "tick" }, 4);
@@ -69,7 +69,7 @@ describe("the minimum to continue", () => {
     return must({ ...s, match: { ...s.match!, state: { ...st, ranking } } }, { type: "tick" }, now);
   };
   const intoPlay = (s: GameState): GameState => {
-    for (const g of s.guests) s = must(s, { type: "skipPrelude", guest: g.id }, 2);
+    s = must(s, { type: "skipIntro", guest: "g0" }, 2);
     for (const g of s.guests) s = must(s, { type: "ready", guest: g.id }, 3);
     return s;
   };

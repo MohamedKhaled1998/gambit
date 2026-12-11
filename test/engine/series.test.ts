@@ -150,7 +150,7 @@ describe("Rematch", () => {
     expect(s.phase).toBe("match");
     expect(s.guests.map((g) => g.id)).toEqual(["g0", "g1"]);
     expect(view<"match">(s, "g0").series).toMatchObject({ wins: { g0: 0, g1: 0 }, results: [], winner: null });
-    expect(nextDeadline(s)).toBe(51_000 + THE_CIPHER.prelude.reduce((n, b) => n + b.seconds, 0) * 1000);
+    expect(nextDeadline(s)).toBe(51_000 + THE_CIPHER.explainer.durationSeconds * 1000);
   });
 
   it("is refused before the series has ended", () => {
@@ -165,12 +165,12 @@ describe("Rematch", () => {
 });
 
 describe("The Host ending the game early", () => {
-  it("shows the end screen with no series winner during the Prelude or break", () => {
-    const inPrelude = must(foyerWith(2), { type: "start", guest: "g0" }, 1_000);
-    expect(inPrelude.match?.intro?.step).toBe("prelude");
-    const endedPrelude = must(inPrelude, { type: "endGame", guest: "g0" }, 1_500);
-    expect(endedPrelude.phase).toBe("ended");
-    expect(view<"ended">(endedPrelude, "g1")).toMatchObject({ cancelled: false, match: null, series: { winner: null, forfeitedBy: null } });
+  it("shows the end screen with no series winner during the explainer video or break", () => {
+    const inIntro = must(foyerWith(2), { type: "start", guest: "g0" }, 1_000);
+    expect(inIntro.match?.intro?.step).toBe("video");
+    const endedIntro = must(inIntro, { type: "endGame", guest: "g0" }, 1_500);
+    expect(endedIntro.phase).toBe("ended");
+    expect(view<"ended">(endedIntro, "g1")).toMatchObject({ cancelled: false, match: null, series: { winner: null, forfeitedBy: null } });
 
     const inBreak = playMatch(started(), "g0", 2_000);
     expect(inBreak.phase).toBe("break");
@@ -198,7 +198,8 @@ describe("Replaying a series", () => {
       { action: { type: "join", guest: "g0", name: "A" }, at: 0 },
       { action: { type: "join", guest: "g1", name: "B" }, at: 1 },
       { action: { type: "start", guest: "g0" }, at: 1_000 },
-      ...(["skipPrelude", "ready"] as const).flatMap((type) => (["g0", "g1"] as const).map((guest) => ({ action: { type, guest } as Action, at: 1_000 }))),
+      { action: { type: "skipIntro", guest: "g0" }, at: 1_000 },
+      ...(["g0", "g1"] as const).map((guest) => ({ action: { type: "ready", guest } as Action, at: 1_000 })),
       // Match one: a tie, replayed with new secrets (never submitted, so drawn at the deadline).
       { action: { type: "tick" }, at: 1_000 + 300_000 },
     ];
@@ -216,7 +217,8 @@ describe("Replaying a series", () => {
       { action: { type: "submitGuess", guest: "g1", tiles: wrong }, at: 304_001 },
       { action: { type: "tick" }, at: 334_001 },
       // Match two is The Weave. Nobody acts, so the clock decides every round: the chooser goes first and loses on time, twice.
-      ...(["skipPrelude", "ready"] as const).flatMap((type) => (["g0", "g1"] as const).map((guest) => ({ action: { type, guest } as Action, at: 335_000 }))),
+      { action: { type: "skipIntro", guest: "g0" }, at: 335_000 },
+      ...(["g0", "g1"] as const).map((guest) => ({ action: { type: "ready", guest } as Action, at: 335_000 })),
       ...[60, 240, 300, 480].map((seconds) => ({ action: { type: "tick" } as Action, at: 335_000 + seconds * 1000 })),
       { action: { type: "rematch", guest: "g0" }, at: 900_000 },
       { action: { type: "rematch", guest: "g1" }, at: 901_000 },

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { LIBRARY } from "../../src/content/library";
 import { MATCH_TYPES } from "../../src/engine/match-type";
 import type { GuestId, MatchDef, Ranking } from "../../src/shared/types";
-import { PRELUDE_GUESTS } from "../../src/shared/types";
 import { entryProblems } from "../../src/content/entry-checks";
 
 const words = (t: string) => t.trim().split(/\s+/).length;
@@ -53,6 +52,7 @@ describe("library entry checks", () => {
         expect(sentences.length).toBeGreaterThanOrEqual(1);
         expect(sentences.length).toBeLessThanOrEqual(2);
         expect("workedExample" in m).toBe(false);
+        expect("example" in m).toBe(false);
 
         const card = m.rulesCard;
         expect(typeof card).toBe("object");
@@ -77,10 +77,23 @@ describe("library entry checks", () => {
         if (m.type === "maskedHand") expect(allText).not.toMatch(/\b(surplus|betting round)\b/i);
       });
 
-      it("has a Prelude script, played by Ana and Ben alone", () => {
-        expect(m.prelude.length).toBeGreaterThan(0);
-        const allowed = new Set(PRELUDE_GUESTS.map((g) => g.name));
-        for (const beat of m.prelude) for (const n of beat.caption.match(/\b(Ana|Ben|Cy|Dana|Eli)\b/g) ?? []) expect(allowed.has(n)).toBe(true);
+      it("has valid explainer metadata without worked examples or demo guests", () => {
+        const ex = m.explainer;
+        expect(ex.video.trim().length).toBeGreaterThan(0);
+        expect(ex.durationSeconds).toBeGreaterThanOrEqual(30);
+        expect(ex.durationSeconds).toBeLessThanOrEqual(90);
+        expect(ex.script.en.trim().length).toBeGreaterThan(0);
+        expect(ex.captions.en.length).toBeGreaterThan(0);
+        expect(ex.captions.en[0]!.startSeconds).toBe(0);
+        expect(ex.captions.en.at(-1)!.endSeconds).toBe(ex.durationSeconds);
+        for (const cue of ex.captions.en) {
+          expect(cue.startSeconds).toBeGreaterThanOrEqual(0);
+          expect(cue.startSeconds).toBeLessThan(cue.endSeconds);
+          expect(cue.endSeconds).toBeLessThanOrEqual(ex.durationSeconds);
+          expect(cue.text.trim().length).toBeGreaterThan(0);
+        }
+        const explainerText = [ex.script.en, ...ex.captions.en.map((c) => c.text)].join(" ");
+        expect(explainerText).not.toMatch(/\b(Ana|Ben|Cleo|Dev|Cy|Dana|Eli|player|players|opponent|opponents|worked example)\b/i);
       });
 
       it("sets think time, shorter on later plays", () => {
@@ -112,12 +125,14 @@ describe("library entry checks", () => {
 
 describe("library entry checks reject an incomplete match", () => {
   const good = LIBRARY[0]!;
-  it("fails a match missing its Prelude, Rules card or think times", () => {
+  it("fails a match missing its explainer, Rules card or think times", () => {
     expect(entryProblems(good)).toEqual([]);
-    expect(entryProblems({ ...good, prelude: [] })).toContain("Prelude script");
-    const weave = LIBRARY[1]!;
-    expect(entryProblems(weave)).toEqual([]);
-    expect(entryProblems({ ...weave, prelude: weave.prelude.map((b) => ({ seconds: b.seconds, caption: b.caption })) })).toContain("Prelude pictures");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, video: " " } })).toContain("explainer");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, durationSeconds: 0 } })).toContain("explainer");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, script: { en: " " } } })).toContain("explainer");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, captions: { en: [] } } })).toContain("explainer");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, captions: { en: [{ startSeconds: 5, endSeconds: 5, text: "bad" }] } } })).toContain("explainer");
+    expect(entryProblems({ ...good, explainer: { ...good.explainer, captions: { en: [{ startSeconds: 0, endSeconds: good.explainer.durationSeconds + 1, text: "over" }] } } })).toContain("explainer");
     expect(entryProblems({ ...good, rulesSummary: " " })).toContain("rules summary");
     expect(entryProblems({ ...good, rulesCard: { goal: " ", play: ["x"], win: ["y"], limits: ["z"] } })).toContain("Rules card");
     expect(entryProblems({ ...good, rulesCard: { goal: "g", play: [], win: ["y"], limits: ["z"] } })).toContain("Rules card");

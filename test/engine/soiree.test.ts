@@ -23,11 +23,11 @@ const reason = (s: GameState, a: Action) => {
   return r.ok ? null : r.reason;
 };
 
-/** Through the Prelude or think time to play. */
+/** Through the explainer video or think time to play. */
 function intoPlay(s: GameState, now = 100): GameState {
   while (s.phase === "match" && s.match?.intro) {
-    const type = s.match.intro.step === "prelude" ? "skipPrelude" : "ready";
-    for (const g of s.guests) s = must(s, { type, guest: g.id }, now);
+    if (s.match.intro.step === "video") s = must(s, { type: "skipIntro", guest: s.host! }, now);
+    else for (const g of s.guests) if (s.match?.intro?.step === "think") s = must(s, { type: "ready", guest: g.id }, now);
   }
   return s;
 }
@@ -112,10 +112,10 @@ describe("a Soirée's length", () => {
     expect(s.phase).toBe("break");
   });
 
-  it("teaches a match's Prelude only on its first play in the Soirée", () => {
+  it("teaches a match's explainer video only on its first play in the Soirée", () => {
     // Only the any-guests match fits three guests, so it is drawn again every time.
     let s = must(salon(3, "three"), { type: "start", guest: "g0" });
-    expect(s.match!.intro!.step).toBe("prelude");
+    expect(s.match!.intro!.step).toBe("video");
     s = finishWith(s, [[0], [1], [2]]);
     s = endBreak(s);
     expect(s.match!.def.id).toBe("test-salon-any");

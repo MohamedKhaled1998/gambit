@@ -91,7 +91,7 @@ function quickBets(least: number, room: number, pot: number): { label: string; t
 }
 
 /** The Masked Hand as you see it: the rival above, the table and pot on the stage, your cards below, and (docked) your bet or Accusation. */
-export function MaskedHandScreen({ view, guests, you, act, demo = false }: { view: MaskedHandView; guests: PublicGuest[]; you: string; act: Act; /** The Prelude's example, or an onlooker's: names instead of "You", no controls. */ demo?: boolean }) {
+export function MaskedHandScreen({ view, guests, you, act, demo = false }: { view: MaskedHandView; guests: PublicGuest[]; you: string; act: Act; /** An onlooker's view: names instead of "You", no controls. */ demo?: boolean }) {
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   // The other seats, above the stage in seat order: one rival in a Duel, up to five at a Masked Table.
   const others = guests.filter((g) => g.id !== me.id);

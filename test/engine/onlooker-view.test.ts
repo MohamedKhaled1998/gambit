@@ -9,25 +9,25 @@ const watch = (s: GameState, id = "o") => must(s, { type: "join", guest: id, nam
 const started = (seed?: number) => watch(must(foyerWith(2, seed), { type: "start", guest: "g0" }, 0));
 
 describe("an onlooker's view of play", () => {
-  it("shows the Prelude, with nothing to act on and nobody counted", () => {
+  it("shows the video intro, with nothing to act on and nobody counted", () => {
     const v = viewFor(started(), "o")!;
     expect(v.phase).toBe("match");
     if (v.phase !== "match") return;
-    expect(v.match.intro).toMatchObject({ step: "prelude", ready: 0, acted: false });
-    expect(v.match.intro!.prelude).not.toBeNull();
+    expect(v.match.intro).toMatchObject({ step: "video", ready: 0, acted: false });
+    expect(v.match.explainer.captions.en.length).toBeGreaterThan(0);
   });
 
   it("never counts an onlooker in '1 of 2 ready', and can't skip", () => {
     const s = started();
-    expect(apply(s, { type: "skipPrelude", guest: "o" }, 0).ok).toBe(false);
-    const one = must(s, { type: "skipPrelude", guest: "g0" }, 0);
+    expect(apply(s, { type: "skipIntro", guest: "o" }, 0).ok).toBe(false);
+    const one = must(s, { type: "skipIntro", guest: "g1" }, 0);
     const v = viewFor(one, "o")!;
     if (v.phase !== "match") throw new Error("match expected");
     expect(v.match.intro).toMatchObject({ ready: 1, acted: false });
   });
 
   it("shows think time", () => {
-    const s = must(must(started(), { type: "skipPrelude", guest: "g0" }, 0), { type: "skipPrelude", guest: "g1" }, 0);
+    const s = must(started(), { type: "skipIntro", guest: "g0" }, 0);
     const v = viewFor(s, "o")!;
     if (v.phase !== "match") throw new Error("match expected");
     expect(v.match.intro).toMatchObject({ step: "think", acted: false });

@@ -75,17 +75,27 @@ button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 .kb button { margin: 0; padding: .65rem 0; font: 700 1.15rem "Bodoni Moda", serif; }
 .kb .wide { grid-column: span 2; font: 600 .85rem Inter, sans-serif; } .kb .wide.half { grid-column: span 4; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
 
-/* The Prelude and think time: a full-screen card with a step bar and a large centred caption. */
+/* Explainer video intro and think time. */
 .intro { display: flex; flex-direction: column; gap: .9rem; }
 .intro-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #c9a24a55; padding-bottom: .4rem; }
-.stepbar { display: flex; gap: 3px; } .stepbar span { flex: 1; height: 3px; background: #ffffff22; transition: background-color .6s var(--ease); } .stepbar span.on { background: var(--leaf); }
 .intro-title { text-align: center; margin: 2rem 0 .5rem; } .intro-title h1 { font-size: clamp(2.4rem, 9vw, 3.4rem); margin: .3rem 0 0; }
-.intro-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; animation: blurin .7s var(--ease); }
-.prelude-caption { font: italic 500 1.15rem/1.5 "Bodoni Moda", serif; text-align: center; min-height: 3.4rem; margin: 0 auto; max-width: 32rem; }
-.prelude-cast { display: flex; justify-content: center; gap: 2rem; font: italic 1.3rem "Bodoni Moda", serif; } .prelude-cast span { display: flex; align-items: center; gap: .5rem; }
-.symbols { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } .symbols .t { animation: blurin .7s var(--ease) both; }
+.intro-title.compact { margin: .5rem 0 0; } .intro-title.compact h1 { font-size: clamp(1.7rem, 6vw, 2.3rem); }
 .intro-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center; }
-@media (prefers-reduced-motion: reduce) { .t.flip, .symbols .t, .cipher-head, .intro, .boards, .intro-stage { animation: none; } }
+
+.explainer { display: flex; flex-direction: column; gap: .65rem; min-height: 0; }
+.explainer-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: radial-gradient(circle at 50% 35%, #231e2c 0%, var(--ink) 75%); border: 1px solid #c9a24a66; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.explainer-video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.explainer-placeholder { text-align: center; padding: var(--space-4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; }
+.explainer-placeholder h2 { margin: .1rem 0 0; font-size: 1.6rem; }
+.explainer-progress { width: 100%; height: 4px; border-radius: 999px; background: #ffffff22; overflow: hidden; }
+.explainer-progress span { display: block; height: 100%; background: var(--leaf); transition: width .2s linear; }
+.explainer-controls { display: flex; align-items: center; gap: .5rem; }
+.explainer-controls button { margin: 0; flex: none; }
+.explainer-scrub { flex: 1; min-width: 0; margin: 0; padding: 0; accent-color: var(--leaf); border: 0; background: transparent; cursor: pointer; }
+.explainer-time { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.explainer-caption { font: italic 500 1.05rem/1.45 "Bodoni Moda", serif; text-align: center; min-height: 3rem; margin: 0 auto; max-width: 34rem; color: var(--paper); }
+.explainer-unmute, .explainer-back { align-self: center; }
+@media (prefers-reduced-motion: reduce) { .cipher-head, .intro, .boards { animation: none; } }
 
 /* The Weave: the board scales to the phone's width, the tray of 14 colours sits below it. */
 .weave-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0 .6rem; border-bottom: 1px solid #c9a24a55; margin-bottom: .6rem; }
@@ -305,12 +315,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .keypad { flex: none; }
 .keypad .check { min-height: 0; margin: 0 0 var(--space-1); }
 .keypad .kb button { min-height: 0; padding: .5rem 0; }
-.intro.prelude, .intro:not(.prelude) { flex: 1; min-height: 0; }
-.intro-stage { min-height: 0; overflow: hidden; }
-.prelude-quadrille, .prelude-weave { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.intro { flex: 1; min-height: 0; }
 .intro-title { margin: var(--space-4) 0 var(--space-2); }
 
-:is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit {
+.shell-phase-body > .fit {
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-1);
   /* The Cipher: the rival's guesses on top and small, yours large below, the keypad at the foot. */
   &.cipher-fit .boards { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); margin: 0; max-width: none; }
@@ -353,19 +361,19 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* An iPad in landscape (1024 px and wider) splits the stage in two columns: the Cipher's two boards;
    the Weave's or the Quadrille's board beside its tray or Routines. A portrait iPad keeps the phone layout. */
 @media (min-width: 1024px) and (orientation: landscape) {
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .boards { flex-direction: row; }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .board { flex: 1 1 0; max-height: none; }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.cipher-fit .board-theirs .tiles { max-width: none; }
+  .shell-phase-body > .fit.cipher-fit .boards { flex-direction: row; }
+  .shell-phase-body > .fit.cipher-fit .board { flex: 1 1 0; max-height: none; }
+  .shell-phase-body > .fit.cipher-fit .board-theirs .tiles { max-width: none; }
 
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit:is(.weave-fit, .quad-fit) {
+  .shell-phase-body > .fit:is(.weave-fit, .quad-fit) {
     display: grid; column-gap: var(--space-4); row-gap: 0;
     grid-template-rows: repeat(14, min-content) 1fr; align-content: start;
   }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit:is(.weave-fit, .quad-fit) > * { grid-column: 2; min-width: 0; }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.weave-fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.quad-fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.weave-fit > .weave-board { grid-column: 1; grid-row: 1 / -1; height: 100%; align-self: stretch; margin: 0; }
-  :is(.shell-phase-body, .prelude-quadrille, .prelude-weave) > .fit.quad-fit > .quad-boardwrap { grid-column: 1; grid-row: 1 / -1; }
+  .shell-phase-body > .fit:is(.weave-fit, .quad-fit) > * { grid-column: 2; min-width: 0; }
+  .shell-phase-body > .fit.weave-fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .shell-phase-body > .fit.quad-fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .shell-phase-body > .fit.weave-fit > .weave-board { grid-column: 1; grid-row: 1 / -1; height: 100%; align-self: stretch; margin: 0; }
+  .shell-phase-body > .fit.quad-fit > .quad-boardwrap { grid-column: 1; grid-row: 1 / -1; }
 }
 
 .segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-2) 0; }
@@ -383,7 +391,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .watched { pointer-events: none; }
 
 /* The Vigil: sculpted SVG Candle, 9-Lot diamond track, live bid pill, tactile Hold pedestal. */
-.prelude-vigil { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .vigil-fit { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; text-align: center; justify-content: space-between; }
 .vigil-head { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); flex: none; }
 .vigil-lot { font-size: var(--text-md); }
@@ -442,7 +449,6 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 .vigil-why, .vigil-left.decided { font-weight: 600; border-left: 3px solid var(--leaf); padding-left: var(--space-2); }
 
 /* The Masked Hand & Masked Table: tactile paper cards, plum backs, velvet baize, custom controls. */
-.prelude-masked-hand { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mh-fit { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; text-align: center; }
 .mh-head { font-size: var(--text-md); }
 .mh-others { display: grid; grid-template-columns: 1fr; gap: var(--space-2); width: 100%; }

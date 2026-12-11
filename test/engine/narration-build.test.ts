@@ -7,20 +7,51 @@ const NARRATOR: Record<string, NarratorLineDef> = {
   hello: { first: "Welcome to the house.", seconds: 5, short: "Welcome." },
   break: { first: "Take a breath.", seconds: 4, short: "Break." },
 };
-const LIBRARY = [{ id: "cipher", prelude: [{ seconds: 5, caption: "Ana builds a secret." }, { seconds: 5, caption: "Ben guesses." }] }] as unknown as MatchDef[];
-const narrationScript = () => script(LIBRARY, NARRATOR);
+const LIBRARY = [
+  {
+    id: "the-cipher",
+    explainer: {
+      video: "cipher",
+      durationSeconds: 50,
+      script: { en: "Build a hidden nine-tile Secret.", ar: "ابنِ معادلة سرية." },
+      captions: { en: [{ startSeconds: 0, endSeconds: 50, text: "Build a hidden nine-tile Secret." }] },
+    },
+  },
+  {
+    id: "the-weave",
+    explainer: {
+      video: "weave",
+      durationSeconds: 52,
+      script: { en: "Alternate placing coloured Threads." },
+      captions: { en: [{ startSeconds: 0, endSeconds: 52, text: "Alternate placing coloured Threads." }] },
+    },
+  },
+] as unknown as MatchDef[];
+const narrationScript = (locales?: readonly ("en" | "ar")[]) => script(LIBRARY, NARRATOR, locales);
 
-const done = (script = narrationScript()): Map<string, Existing> =>
-  new Map(script.map((l) => [l.id, { manifest: manifestFor(l, "voice-1"), wav: true, opus: true, aac: true }]));
+const done = (lines = narrationScript()): Map<string, Existing> =>
+  new Map(lines.map((l) => [l.id, { manifest: manifestFor(l, "voice-1"), wav: true, opus: true, aac: true }]));
 const lookup = (m: Map<string, Existing>) => (id: string): Existing => m.get(id) ?? { manifest: null, wav: false, opus: false, aac: false };
 
 describe("the narration content build", () => {
-  it("scripts every Narrator line and every Prelude beat, each with its own file", () => {
-    const script = narrationScript();
-    const ids = script.map((l) => l.id);
+  it("scripts every Narrator line and per-locale explainer voiceover track, each with its own id", () => {
+    const lines = narrationScript();
+    const ids = lines.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(NARRATOR)) expect(ids).toEqual(expect.arrayContaining([`line-${id}-first`, `line-${id}-short`]));
-    for (const def of LIBRARY) for (let i = 1; i <= def.prelude.length; i++) expect(ids).toContain(`prelude-${def.id}-${i}`);
+    expect(ids).toContain("en/cipher");
+    expect(ids).toContain("en/weave");
+    expect(ids).not.toContain("ar/cipher");
+  });
+
+  it("supports multiple locales and skips matches without a script in that locale", () => {
+    const lines = narrationScript(["en", "ar"]);
+    const ids = lines.map((l) => l.id);
+    expect(ids).toContain("en/cipher");
+    expect(ids).toContain("en/weave");
+    expect(ids).toContain("ar/cipher");
+    expect(ids).not.toContain("ar/weave");
+    expect(lines.find((l) => l.id === "ar/cipher")).toMatchObject({ locale: "ar", text: "ابنِ معادلة سرية." });
   });
 
   it("scripts nothing while the library and the Narrator have no lines", () => {
@@ -28,8 +59,9 @@ describe("the narration content build", () => {
   });
 
   it("generates every line when nothing is built yet", () => {
-    const plan = planBuild(narrationScript(), "voice-1", lookup(new Map()));
-    expect(plan.generate).toHaveLength(narrationScript().length);
+    const lines = narrationScript();
+    const plan = planBuild(lines, "voice-1", lookup(new Map()));
+    expect(plan.generate).toHaveLength(lines.length);
   });
 
   it("does nothing, and so needs no API, when every file is up to date", () => {
@@ -38,57 +70,55 @@ describe("the narration content build", () => {
     expect(plan.encode).toEqual([]);
   });
 
-  it("regenerates only a line whose script changed", () => {
-    const script = narrationScript();
-    const files = done(script);
-    const changed = script.map((l, i) => (i === 3 ? { ...l, text: l.text + " Do." } : l));
+  it("regenerates only a track whose script changed", () => {
+    const lines = narrationScript();
+    const files = done(lines);
+    const changed = lines.map((l) => (l.id === "en/cipher" ? { ...l, text: l.text + " Win." } : l));
     const plan = planBuild(changed, "voice-1", lookup(files));
-    expect(plan.generate.map((l) => l.id)).toEqual([script[3]!.id]);
+    expect(plan.generate.map((l) => l.id)).toEqual(["en/cipher"]);
   });
 
   it("regenerates everything when the voice changes", () => {
-    expect(planBuild(narrationScript(), "voice-2", lookup(done())).generate).toHaveLength(narrationScript().length);
+    const lines = narrationScript();
+    expect(planBuild(lines, "voice-2", lookup(done(lines))).generate).toHaveLength(lines.length);
   });
 
   it("re-encodes from the WAV master, without the API, when an Opus or AAC file is missing", () => {
-    const script = narrationScript();
-    const files = done(script);
-    files.set(script[0]!.id, { ...files.get(script[0]!.id)!, aac: false });
-    const plan = planBuild(script, "voice-1", lookup(files));
+    const lines = narrationScript();
+    const files = done(lines);
+    files.set("en/cipher", { ...files.get("en/cipher")!, aac: false });
+    const plan = planBuild(lines, "voice-1", lookup(files));
     expect(plan.generate).toEqual([]);
-    expect(plan.encode.map((l) => l.id)).toEqual([script[0]!.id]);
+    expect(plan.encode.map((l) => l.id)).toEqual(["en/cipher"]);
   });
 
   it("keeps the script, model, voice and settings in each file's manifest, and never the API key", () => {
-    const m = manifestFor(narrationScript()[0]!, "voice-1");
-    expect(m).toMatchObject({ model: NARRATION_SETTINGS.model, voiceId: "voice-1", settings: { provider: "ElevenLabs", seed: NARRATION_SETTINGS.seed, format: "wav_44100" } });
-    expect(JSON.stringify(m)).not.toMatch(/key|token|secret/i);
+    const lines = narrationScript();
+    const hello = manifestFor(lines.find((l) => l.id === "line-hello-first")!, "voice-1");
+    expect(JSON.stringify(hello)).not.toMatch(/key|token|secret/i);
+    const m = manifestFor(lines.find((l) => l.id === "en/cipher")!, "voice-1");
+    expect(m).toMatchObject({ id: "en/cipher", locale: "en", model: NARRATION_SETTINGS.model, voiceId: "voice-1", settings: { provider: "ElevenLabs", seed: NARRATION_SETTINGS.seed, format: "wav_44100" } });
+    expect(Object.keys(m)).not.toContain("apiKey");
+    expect(JSON.stringify(m)).not.toMatch(/api[_-]?key|token/i);
   });
 
   it("speaks a line again when it is asked for by id, though its take is current", () => {
-    const script = narrationScript();
-    const plan = planBuild(script, "voice-1", lookup(done(script)), ["prelude-cipher-2"]);
-    expect(plan.generate.map((l) => l.id)).toEqual(["prelude-cipher-2"]);
-    expect(plan.current).toHaveLength(script.length - 1);
+    const lines = narrationScript();
+    const plan = planBuild(lines, "voice-1", lookup(done(lines)), ["en/weave"]);
+    expect(plan.generate.map((l) => l.id)).toEqual(["en/weave"]);
+    expect(plan.current).toHaveLength(lines.length - 1);
   });
 
   it("picks lines by id, or by an id prefix ending in *, and names the ids it doesn't know", () => {
-    const { picked, unknown } = pickLines(narrationScript(), ["prelude-cipher-*", "line-hello-first", "line-nobody-short"]);
-    expect(picked.map((l) => l.id)).toEqual(["line-hello-first", "prelude-cipher-1", "prelude-cipher-2"]);
+    const { picked, unknown } = pickLines(narrationScript(), ["en/*", "line-hello-first", "line-nobody-short"]);
+    expect(picked.map((l) => l.id)).toEqual(["line-hello-first", "en/cipher", "en/weave"]);
     expect(unknown).toEqual(["line-nobody-short"]);
   });
 
-  it("gives each Prelude beat the beats either side as context, and a Narrator line none", () => {
-    const byId = new Map(narrationScript().map((l) => [l.id, l]));
-    expect(byId.get("prelude-cipher-1")).toMatchObject({ next: "Ben guesses." });
-    expect(byId.get("prelude-cipher-1")!.previous).toBeUndefined();
-    expect(byId.get("prelude-cipher-2")).toMatchObject({ previous: "Ana builds a secret." });
-    expect(byId.get("line-hello-first")!.previous).toBeUndefined();
-  });
-
-  it("speaks every line again once, when the Narrator moves from Fish Audio to ElevenLabs", () => {
-    const script = narrationScript();
-    const fish = new Map(script.map((l) => [l.id, { manifest: { ...manifestFor(l, "voice-1"), scriptHash: "fish" }, wav: true, opus: true, aac: true }]));
-    expect(planBuild(script, "voice-1", lookup(fish)).generate).toHaveLength(script.length);
+  it("produces distinct script hashes for different locales even if settings match", () => {
+    const lines = narrationScript(["en", "ar"]);
+    const en = manifestFor(lines.find((l) => l.id === "en/cipher")!, "voice-1");
+    const ar = manifestFor(lines.find((l) => l.id === "ar/cipher")!, "voice-1");
+    expect(en.scriptHash).not.toBe(ar.scriptHash);
   });
 });
