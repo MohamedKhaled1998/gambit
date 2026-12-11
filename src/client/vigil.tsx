@@ -30,7 +30,56 @@ function useCandle(view: VigilView, now: number): number {
   return view.burning ? Math.max(0, view.candleMs - (Math.max(local, now) - view.burnFrom)) : view.candleMs;
 }
 
-/** The Vigil as you see it: your Candle burning live, the Lot and the Favours, and (docked) the Candle button. Never the other guest's hold. */
+/** Sculpted SVG wax taper candle sitting in a gold saucer; wax height scales linearly with remaining Candle. */
+function CandleGraphic({ ratio, burning, primed, spent }: { ratio: number; burning: boolean; primed: boolean; spent: boolean }) {
+  const maxH = 74;
+  const minH = spent ? 4 : 10;
+  const waxH = minH + (maxH - minH) * Math.max(0, Math.min(1, ratio));
+  const baseY = 122;
+  const topY = baseY - waxH;
+  const wickTop = topY - 7;
+  return (
+    <svg className={`vigil-svg${burning ? " is-burning" : primed ? " is-primed" : ""}`} viewBox="0 0 120 140" aria-hidden="true">
+      <defs>
+        <radialGradient id="vigil-halo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffd77a" stopOpacity="0.65" />
+          <stop offset="55%" stopColor="#c9a24a" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#c9a24a" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="vigil-wax" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#cfc4ab" />
+          <stop offset="45%" stopColor="#f5ecd8" />
+          <stop offset="100%" stopColor="#bfb296" />
+        </linearGradient>
+      </defs>
+      {burning && <circle className="vigil-halo" cx="60" cy={wickTop - 10} r="44" fill="url(#vigil-halo)" />}
+      {primed && !burning && <circle cx="60" cy={wickTop - 2} r="18" fill="url(#vigil-halo)" opacity="0.65" />}
+      {/* Smoke wisp when unlit */}
+      {!burning && !primed && !spent && (
+        <path className="vigil-wisp" d={`M60 ${wickTop - 2} C56 ${wickTop - 10}, 65 ${wickTop - 16}, 59 ${wickTop - 24}`} fill="none" stroke="#efe6d244" strokeWidth="1.4" strokeLinecap="round" />
+      )}
+      {/* Wax body */}
+      <rect x="46" y={topY} width="28" height={waxH} rx="3" fill="url(#vigil-wax)" stroke="#c9a24a55" strokeWidth="0.8" />
+      {/* Wax rim highlight */}
+      <ellipse cx="60" cy={topY} rx="14" ry="3.2" fill="#efe6d2" stroke="#c9a24a88" strokeWidth="0.7" />
+      {/* Wick */}
+      <line x1="60" y1={topY} x2="60" y2={wickTop} stroke="#322820" strokeWidth="2" strokeLinecap="round" />
+      {primed && !burning && <circle cx="60" cy={wickTop} r="2.6" fill="#f7b955" />}
+      {/* Flame */}
+      {burning && (
+        <g className="vigil-flame-g" style={{ transformOrigin: `60px ${wickTop}px` }}>
+          <path d={`M60 ${wickTop - 24} C68 ${wickTop - 13}, 67 ${wickTop - 2}, 60 ${wickTop} C53 ${wickTop - 2}, 52 ${wickTop - 13}, 60 ${wickTop - 24} Z`} fill="#f7b955" />
+          <path d={`M60 ${wickTop - 15} C64 ${wickTop - 9}, 64 ${wickTop - 2}, 60 ${wickTop - 1} C56 ${wickTop - 2}, 56 ${wickTop - 9}, 60 ${wickTop - 15} Z`} fill="#fff4cf" />
+        </g>
+      )}
+      {/* Gold saucer holder */}
+      <ellipse cx="60" cy={baseY + 2} rx="28" ry="5" fill="#1d1a24" stroke="#c9a24a" strokeWidth="1.2" />
+      <path d={`M32 ${baseY + 2} Q60 ${baseY + 11} 88 ${baseY + 2}`} fill="none" stroke="#c9a24a88" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+/** The Vigil as you see it: your Candle burning live, the Lot track and Favours, and (docked) the Candle pedestal. Never the other guest's hold. */
 export function VigilScreen({ view, guests, you, now, act, demo = false }: { view: VigilView; guests: PublicGuest[]; you: string; now: number; act: Act; /** The Prelude's example, or an onlooker's: names instead of "You", no button. */ demo?: boolean }) {
   const me = guests.find((g) => g.id === you);
   const them = guests.find((g) => g.id !== you);
@@ -73,40 +122,80 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   const resolution = Math.max(1, view.resolutionMs || 500);
   const bidMs = Math.floor(heldMs / resolution) * resolution;
   const countdownLeft = view.step === "countdown" && view.deadline !== null ? Math.max(0, Math.ceil((view.deadline - now) / 1000)) : null;
+  const majority = Math.floor(view.lots / 2) + 1;
 
   return (
     <div className="fit vigil-fit" aria-label={`Lot ${view.lot} of ${view.lots}`}>
       <div className="vigil-head">
         {demo && <div className="vigil-lot serif">Lot {view.lot} of {view.lots}</div>}
         <div className="vigil-favours" aria-label="Favours">
-          <span>{me && <MaskIcon mask={me.mask} size={24} />} {name(me, "You")} <b>{view.favours[you] ?? 0}</b></span>
-          <span>{them && <MaskIcon mask={them.mask} size={24} />} {name(them, them?.name ?? "")} <b>{them ? view.favours[them.id] ?? 0 : 0}</b></span>
+          <span className="vigil-f-side mine">{me && <MaskIcon mask={me.mask} size={24} />} {name(me, "You")} <b>{view.favours[you] ?? 0}</b></span>
+          <span className="vigil-goal muted">First to {majority}</span>
+          <span className="vigil-f-side">{them && <MaskIcon mask={them.mask} size={24} />} {name(them, them?.name ?? "")} <b>{them ? view.favours[them.id] ?? 0 : 0}</b></span>
         </div>
+        <ol className="vigil-track" aria-label="Past Lots">
+          {Array.from({ length: view.lots }, (_, idx) => {
+            const lotNum = idx + 1;
+            const res = view.results.find((r) => r.lot === lotNum);
+            const isCurrent = lotNum === view.lot && view.step !== "done";
+            const cls = res
+              ? res.winner === null
+                ? "void"
+                : res.winner === you && !demo
+                  ? "mine"
+                  : "theirs"
+              : isCurrent
+                ? "now"
+                : "future";
+            const desc = res ? (res.winner ? guests.find((g) => g.id === res.winner)?.name ?? "" : "No Favour") : isCurrent ? "current Lot" : "upcoming";
+            return (
+              <li key={lotNum} className={`vigil-pip ${cls}`} aria-label={`Lot ${lotNum}: ${desc}`} title={`Lot ${lotNum}: ${desc}`}>
+                <span>{res && res.winner === null ? "×" : lotNum}</span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
-      <div className={`vigil-candle${view.burning ? " burning" : ""}`} role="timer" aria-label="Your Candle">
-        <div className="vigil-flame" aria-hidden="true">{view.burning ? "🕯" : "◦"}</div>
+
+      <div className={`vigil-candle${view.burning ? " burning" : view.holding ? " primed" : ""}`} role="timer" aria-label="Your Candle">
+        <CandleGraphic ratio={bar} burning={view.burning} primed={view.holding} spent={view.candleMs <= 0} />
         <div className="vigil-time serif">{candleText(candle)}</div>
         <div className="vigil-bar" aria-hidden="true"><i style={{ width: `${Math.round(bar * 100)}%` }} /></div>
-        <p className="vigil-note">
-          {view.burning && !demo
-            ? <>Bid so far: <b>{(bidMs / 1000).toFixed(1)} s</b></>
-            : <>{name(me, "Your")} Candle{countdownLeft !== null ? ` · countdown ${countdownLeft}` : view.satOut ? " · sitting this Lot out" : ""}</>}
-        </p>
+        {view.burning && !demo && (
+          <div className="vigil-bid-pill" role="status">
+            <span>Bid so far</span>
+            <b>{(bidMs / 1000).toFixed(1)} s</b>
+          </div>
+        )}
+        {view.step === "countdown" && countdownLeft !== null && (
+          <div className={`vigil-countdown-pill${view.holding ? " on" : ""}`} role="status">
+            <b className="serif">{countdownLeft}</b>
+            <span>{view.holding ? "Holding · keep holding to enter" : "Hold to enter · free to let go"}</span>
+          </div>
+        )}
+        {!view.burning && view.step !== "countdown" && (
+          <p className="vigil-note">
+            {view.satOut
+              ? "You sat this Lot out"
+              : view.step === "pause"
+                ? "Auction closing — awaiting result…"
+                : `${name(me, "Your")} Candle`}
+          </p>
+        )}
       </div>
+
       {view.step === "result" && (
-        <p className="vigil-result fade-in" role="status">
-          {winner ? <><MaskIcon mask={winner.mask} size={28} /> {demo ? winner.name : winner.id === you ? "You take" : `${winner.name} takes`} the Favour</> : "No Favour"}
-        </p>
+        <div className="vigil-result fade-in" role="status">
+          {winner
+            ? <><MaskIcon mask={winner.mask} size={28} /> <span>{demo ? winner.name : winner.id === you ? "You take" : `${winner.name} takes`} the Favour</span></>
+            : <span>No Favour — Lot void</span>}
+        </div>
       )}
-      {view.results.length > 0 && (
-        <ol className="vigil-results" aria-label="Past Lots">
-          {view.results.map((r) => <li key={r.lot} aria-label={`Lot ${r.lot}: ${r.winner ? guests.find((g) => g.id === r.winner)?.name ?? "" : "No Favour"}`}>{r.winner ? (r.winner === you && !demo ? "●" : "○") : "–"}</li>)}
-        </ol>
-      )}
+
       {!demo && (
         <DockSlot>
           <button
-            className="primary vigil-button"
+            className={`primary vigil-button${view.burning ? " is-burning" : view.holding ? " is-holding" : ""}`}
             disabled={!canPress && !(view.burning && view.step === "burning") && !view.holding}
             aria-pressed={view.holding || view.burning}
             onPointerDown={press}
@@ -123,12 +212,23 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   );
 }
 
-/** The unmasking: every Lot's bids, who won it, both Candles left, and what decided the match, highlighted. */
+/** The unmasking: every Lot's bids with proportional bars, who won it, both Candles left, and what decided the match, highlighted. */
 export function VigilUnmasked({ unmasking, guests, you, demo }: { unmasking: VigilUnmasking; guests: PublicGuest[]; you: string; demo: boolean }) {
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   const them = guests.find((g) => g.id !== me.id)!;
   const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : "You");
   const { why } = unmasking;
+  const maxBid = Math.max(1, ...unmasking.lots.flatMap((l) => [l.bids[me.id] ?? 0, l.bids[them.id] ?? 0]));
+  const bidCell = (bid: number | null, won: boolean) => (
+    <div className={`vigil-bid-cell${won ? " won" : ""}`}>
+      <span>{seconds(bid)}</span>
+      {bid !== null && (
+        <span className="vigil-bid-bar" aria-hidden="true">
+          <i style={{ width: `${Math.max(4, Math.round((bid / maxBid) * 100))}%` }} />
+        </span>
+      )}
+    </div>
+  );
   return (
     <div className="vigil-unmask">
       <p className="vigil-why" role="status">
@@ -140,9 +240,9 @@ export function VigilUnmasked({ unmasking, guests, you, demo }: { unmasking: Vig
           {unmasking.lots.map((l) => (
             <tr key={l.lot}>
               <td>{l.lot}</td>
-              <td>{seconds(l.bids[me.id] ?? null)}</td>
-              <td>{seconds(l.bids[them.id] ?? null)}</td>
-              <td>{l.winner ? nm(guests.find((g) => g.id === l.winner)!) : "None"}</td>
+              <td>{bidCell(l.bids[me.id] ?? null, l.winner === me.id)}</td>
+              <td>{bidCell(l.bids[them.id] ?? null, l.winner === them.id)}</td>
+              <td className={l.winner ? "vigil-won-who" : "muted"}>{l.winner ? nm(guests.find((g) => g.id === l.winner)!) : "None"}</td>
             </tr>
           ))}
         </tbody>
