@@ -281,5 +281,5 @@ The time a guest keeps their Candle lit in a Lot after its countdown, counted in
 _Avoid_: Offer, stake, spend (as a noun)
 
 **Favour**:
-What each Lot is for; the guest with more Favours wins The Vigil.
+What each Lot is for; the guest with more Favours wins The Vigil, and in The Candlelit Vigil Favours rank the table.
 _Avoid_: Token, badge, point, chip

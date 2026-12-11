@@ -19,7 +19,7 @@ const weaveSeed = () => {
 
 describe("The Weave in the library", () => {
   it("is drawn by a series, and passes the library entry checks", () => {
-    expect(LIBRARY.map((m) => m.name)).toEqual(["The Cipher", "The Weave", "The Quadrille", "The Vigil", "The Masked Hand", "The Masked Table"]);
+    expect(LIBRARY.map((m) => m.name)).toEqual(["The Cipher", "The Weave", "The Quadrille", "The Vigil", "The Masked Hand", "The Masked Table", "The Candlelit Vigil"]);
     expect(entryProblems(THE_WEAVE)).toEqual([]);
   });
 

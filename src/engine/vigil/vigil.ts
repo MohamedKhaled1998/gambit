@@ -1,5 +1,5 @@
 import type { GuestId, MatchResult, Ranking, VigilDef, VigilUnmasking, VigilView } from "../../shared/types";
-import { duelGuests, duelRanking } from "../ranking";
+import { duelGuests, duelRanking, rankingOf } from "../ranking";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
 
@@ -13,7 +13,8 @@ export interface VigilLot {
 /** What a Vigil match holds. Times are server milliseconds; a hold is only ever measured from the actions' arrival times. */
 export interface VigilState {
   def: VigilDef;
-  guests: [GuestId, GuestId];
+  /** In seat order: two in a Duel, three or more in a Salon. */
+  guests: GuestId[];
   seed: number;
   /** The Lot now up, from 1. */
   lot: number;
@@ -57,15 +58,15 @@ const ms = (seconds: number) => Math.round(seconds * 1000);
 
 export const vigil: VigilType = {
   start(def, seats, seed, at) {
-    const guests = duelGuests(seats);
+    const guests = def.kind === "duel" ? duelGuests(seats) : [...seats];
     const state: VigilState = {
       def: structuredClone(def),
       guests: [...guests],
       seed,
       lot: 0,
       step: "countdown",
-      candle: { [guests[0]]: ms(def.candleSeconds), [guests[1]]: ms(def.candleSeconds) },
-      favours: { [guests[0]]: 0, [guests[1]]: 0 },
+      candle: Object.fromEntries(guests.map((g) => [g, ms(def.candleSeconds)])),
+      favours: Object.fromEntries(guests.map((g) => [g, 0])),
       holding: {},
       entered: {},
       bids: {},
@@ -207,7 +208,9 @@ export const vigil: VigilType = {
     if (next.deadline !== null) next.deadline += pausedForMs;
     return next;
   },
-  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
+  // A Duel ends in a win or a tie; a Salon ranks every guest by Favours, then Candle left to the half-second, sharing places still level.
+  result: (state): Ranking | null =>
+    state.def.kind === "duel" ? duelRanking(state.guests, state.outcome) : state.step === "done" ? salonRanking(state) : null,
 };
 
 /** Runs every event whose time has come, each at its own deadline. */
@@ -278,14 +281,14 @@ function settle(state: VigilState, at: number): void {
     state.deadline = Math.min(...burning.map((g) => state.burnFrom + state.candle[g]!));
     return;
   }
-  const [a, b] = state.guests;
-  const bidA = state.bids[a] ?? null;
-  const bidB = state.bids[b] ?? null;
-  let winner: GuestId | null = null;
-  if (bidA !== null && (bidB === null || bidA > bidB)) winner = a;
-  else if (bidB !== null && (bidA === null || bidB > bidA)) winner = b;
+  // The single highest bid takes the Favour; any bid beats sitting out, and a tie for the highest bid voids the Lot.
+  const bids: Record<GuestId, number | null> = Object.fromEntries(state.guests.map((g) => [g, state.bids[g] ?? null]));
+  const made = state.guests.filter((g) => bids[g] !== null);
+  const top = Math.max(...made.map((g) => bids[g]!));
+  const leaders = made.filter((g) => bids[g] === top);
+  const winner: GuestId | null = leaders.length === 1 ? leaders[0]! : null;
   if (winner) state.favours[winner] = (state.favours[winner] ?? 0) + 1;
-  state.lots.push({ lot: state.lot, bids: { [a]: bidA, [b]: bidB }, winner });
+  state.lots.push({ lot: state.lot, bids, winner });
   let pause: number;
   [pause, state.seed] = drawInt(state.seed, ms(state.def.pauseSeconds.min), ms(state.def.pauseSeconds.max));
   state.step = "pause";
@@ -294,8 +297,18 @@ function settle(state: VigilState, at: number): void {
 
 /** Ends the match after a result if it is decided: a lead greater than the Lots left, or the last Lot played. Returns whether it ended. */
 function decide(state: VigilState): boolean {
-  const [a, b] = state.guests;
   const left = state.def.lots - state.lot;
+  if (state.def.kind !== "duel") {
+    // A Salon plays every Lot: places can change until the last.
+    if (left > 0) return false;
+    const ranking = salonRanking(state);
+    state.outcome = ranking[0]!.length === 1 ? { winner: ranking[0]![0]! } : { tie: true };
+    state.why = "ranking";
+    state.step = "done";
+    state.deadline = null;
+    return true;
+  }
+  const [a, b] = state.guests as [GuestId, GuestId];
   const lead = state.favours[a]! - state.favours[b]!;
   if (left > 0 && Math.abs(lead) <= left) return false;
   const resolution = ms(state.def.resolutionSeconds);
@@ -312,4 +325,11 @@ function decide(state: VigilState): boolean {
   state.step = "done";
   state.deadline = null;
   return true;
+}
+
+/** Every guest's place: more Favours first, then more Candle left counted in whole bid steps (the half-second), sharing places still level. */
+function salonRanking(state: VigilState): Ranking {
+  const resolution = ms(state.def.resolutionSeconds);
+  const candle = Object.fromEntries(state.guests.map((g) => [g, Math.floor(state.candle[g]! / resolution)]));
+  return rankingOf(state.guests, state.favours, [candle]);
 }

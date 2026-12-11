@@ -414,6 +414,20 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vigil-f-side { display: inline-flex; align-items: center; gap: var(--space-1); }
 .vigil-f-side b { color: var(--leaf); font-size: var(--text-md); }
 .vigil-goal { font-size: var(--text-xs); letter-spacing: .04em; text-transform: uppercase; }
+/* The Candlelit Vigil: every guest's Favours as chips that wrap, yours first. */
+.vigil-favours.table { list-style: none; margin: 0; padding: 0; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3); }
+.vigil-favours.table .vigil-f-side { padding: 2px var(--space-2); border: 1px solid #c9a24a44; border-radius: 999px; }
+.vigil-favours.table .vigil-f-side.mine { border-color: var(--leaf); }
+.vigil-f-name { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vigil-goal.center { margin: 2px 0 0; }
+/* Its unmasking: one column per guest, scrolling sideways on a narrow phone, masks heading the columns. */
+.vigil-unmask-scroll { overflow-x: auto; }
+.vigil-unmask.table table { font-size: var(--text-xs); }
+.vigil-unmask.table th { text-align: center; }
+.vigil-col-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vigil-unmask.table .vigil-bid-cell { min-width: 3rem; }
+.vigil-left ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.vigil-left li { display: inline-flex; align-items: center; gap: 4px; }
 .vigil-track { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; list-style: none; padding: 0; margin: 0; width: 100%; max-width: 22rem; align-self: center; }
 .vigil-pip { aspect-ratio: 1; border: 1px solid #c9a24a44; border-radius: 3px; transform: rotate(45deg) scale(.78); display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; color: #efe6d288; transition: background-color .25s var(--ease), border-color .25s var(--ease); }
 .vigil-pip span { transform: rotate(-45deg); }

@@ -1,16 +1,16 @@
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { BeatFade, LockGlyph, MaskMark, MasqueradeStage, TimerBadge } from "./components/Stage";
+import { BeatFade, LockGlyph, MaskMark, MasqueradeStage, TimerBadge, type MaskVariant } from "./components/Stage";
 import { FONTS, PALETTE } from "./theme";
 
 /** Format milliseconds as m:ss.t (matching client candleText). */
-function formatCandle(ms: number): string {
+export function formatCandle(ms: number): string {
   const tenths = Math.floor(Math.max(0, ms) / 100);
   const s = Math.floor(tenths / 10);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}.${tenths % 10}`;
 }
 
 /** Sculpted wax taper Candle in a gold saucer matching src/client/vigil.tsx. */
-function CandleArt({
+export function CandleArt({
   ratio,
   burning = false,
   primed = false,
@@ -79,9 +79,9 @@ function CandleArt({
   );
 }
 
-type LotState = "gold" | "plum" | "void" | "now" | "future";
+export type LotState = "gold" | "plum" | "void" | "now" | "future";
 
-function LotDiamondTrack({ states }: { states: readonly LotState[] }) {
+export function LotDiamondTrack({ states }: { states: readonly LotState[] }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
       {states.map((st, idx) => {
@@ -205,7 +205,7 @@ function BeatHiddenCandles() {
 }
 
 /** Beat 2 (10-21s): 5s Lot countdown -> Hold at 0 to enter vs Stay off / release to sit out free. */
-function BeatCountdownAndSitOut() {
+export function BeatCountdownAndSitOut() {
   const frame = useCurrentFrame();
   // Countdown runs frames 0..240 (5 -> 1 -> 0)
   const countdownSec = Math.max(0, 5 - Math.floor(frame / 48));
@@ -320,7 +320,7 @@ function BeatCountdownAndSitOut() {
 }
 
 /** Beat 3 (21-32s): Burning after countdown, 0.5 s Bid rounding, release locks Lot, rival hidden. */
-function BeatBurningAndHalfSecond() {
+export function BeatBurningAndHalfSecond({ hidden = ["plum"] }: { /** The other guests, every one veiled: one rival in a Duel, the table in a Salon. */ hidden?: MaskVariant[] }) {
   const frame = useCurrentFrame();
   const releaseFrame = 225;
   const burning = frame < releaseFrame;
@@ -420,7 +420,9 @@ function BeatBurningAndHalfSecond() {
             justifyContent: "space-between",
           }}
         >
-          <MaskMark variant="plum" size={56} />
+          <div style={{ display: "flex", gap: 10 }}>
+            {hidden.map((v) => <MaskMark key={v} variant={v} size={hidden.length > 1 ? 40 : 56} />)}
+          </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
             <LockGlyph size={54} color={PALETTE.leaf} />
             <span style={{ fontFamily: FONTS.serif, fontSize: 72, fontWeight: 700, color: PALETTE.leaf }}>?</span>

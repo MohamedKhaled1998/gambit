@@ -928,7 +928,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   const { t, matchName } = useI18n();
   const v = view.match.view;
   const demo = isOnlooker(view);
-  if (view.kind === "salon" && v?.type !== "maskedHand") {
+  if (view.kind === "salon" && v?.type !== "maskedHand" && v?.type !== "vigil") {
     // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
     return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{matchName(view.match.matchId, view.match.name)}</p> : <p className="muted center">{t("salon.underWay", { name: matchName(view.match.matchId, view.match.name) })}</p>}</SalonTable>;
   }

@@ -2,12 +2,13 @@ import { Composition } from "remotion";
 import { THE_CIPHER } from "../../src/content/library";
 import { THE_MASKED_HAND, THE_MASKED_TABLE } from "../../src/content/masked-hand";
 import { THE_QUADRILLE } from "../../src/content/quadrille";
-import { THE_VIGIL } from "../../src/content/vigil";
+import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "../../src/content/vigil";
 import { THE_WEAVE } from "../../src/content/weave";
 import { CipherVideo } from "./CipherVideo";
 import { MaskedHandVideo } from "./MaskedHandVideo";
 import { MaskedTableVideo } from "./MaskedTableVideo";
 import { QuadrilleVideo } from "./QuadrilleVideo";
+import { CandlelitVigilVideo } from "./CandlelitVigilVideo";
 import { VigilVideo } from "./VigilVideo";
 import { WeaveVideo } from "./WeaveVideo";
 
@@ -60,6 +61,14 @@ export const RemotionRoot = () => {
         id="masked-table"
         component={MaskedTableVideo}
         durationInFrames={THE_MASKED_TABLE.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="candlelit-vigil"
+        component={CandlelitVigilVideo}
+        durationInFrames={THE_CANDLELIT_VIGIL.explainer.durationSeconds * FPS}
         fps={FPS}
         width={1280}
         height={720}

@@ -949,8 +949,8 @@ export interface VigilUnmasking {
   candleMs: Record<GuestId, number>;
   /** The match's winner; null for a tie. */
   winner: GuestId | null;
-  /** What decided it: more Favours, more Candle left, or nothing (a tie, replayed). */
-  why: "favours" | "candle" | "level";
+  /** What decided it: more Favours, more Candle left, or nothing (a tie, replayed); in a Salon, the Ranking by Favours then Candle left. */
+  why: "favours" | "candle" | "level" | "ranking";
 }
 
 /** What a match type draws when its match has ended. */

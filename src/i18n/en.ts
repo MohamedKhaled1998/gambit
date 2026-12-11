@@ -407,6 +407,9 @@ export const en = {
     "vigil.colFavour": "Favour",
     "vigil.none": "None",
     "vigil.candleLeft": "Candle left: {a} {aTime} · {b} {bTime}",
+    "vigil.whyRanking": "Ranked by Favours, then by the Candle left",
+    "vigil.candleLeftTitle": "Candle left",
+    "vigil.everyLot": "All {n} Lots played",
 
     "mh.hand.four-of-a-kind": "Four of a kind",
     "mh.hand.full-house": "Full house",

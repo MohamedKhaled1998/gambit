@@ -84,6 +84,8 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   const { t } = useI18n();
   const me = guests.find((g) => g.id === you);
   const them = guests.find((g) => g.id !== you);
+  /** Three or more guests: the Candlelit Vigil's table. */
+  const table = guests.length > 2;
   const candle = useCandle(view, now);
   const down = useRef(false);
   const name = (g: PublicGuest | undefined, yours: string) => (demo ? g?.name ?? "" : yours);
@@ -133,11 +135,25 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
     <div className="fit vigil-fit" aria-label={t("vigil.lotAria", { lot: view.lot, lots: view.lots })}>
       <div className="vigil-head">
         {demo && <div className="vigil-lot serif">{t("vigil.lot", { lot: view.lot, lots: view.lots })}</div>}
-        <div className="vigil-favours" aria-label={t("vigil.favours")}>
-          <span className="vigil-f-side mine">{me && <MaskIcon mask={me.mask} size={24} />} {name(me, t("common.you"))} <b>{view.favours[you] ?? 0}</b></span>
-          <span className="vigil-goal muted">{t("vigil.firstTo", { n: majority })}</span>
-          <span className="vigil-f-side">{them && <MaskIcon mask={them.mask} size={24} />} {name(them, them?.name ?? "")} <b>{them ? view.favours[them.id] ?? 0 : 0}</b></span>
-        </div>
+        {table ? (
+          // A Salon's table: every guest's Favours, you first, then the others in seat order. Every Lot is played, so no "first to".
+          <>
+            <ul className="vigil-favours table" aria-label={t("vigil.favours")}>
+              {[...(me ? [me] : []), ...guests.filter((g) => g.id !== me?.id)].map((g) => (
+                <li key={g.id} className={`vigil-f-side${g.id === you && !demo ? " mine" : ""}`}>
+                  <MaskIcon mask={g.mask} size={22} /> <span className="vigil-f-name">{g.id === you && !demo ? t("common.you") : g.name}</span> <b>{view.favours[g.id] ?? 0}</b>
+                </li>
+              ))}
+            </ul>
+            <p className="vigil-goal muted center">{t("vigil.everyLot", { n: view.lots })}</p>
+          </>
+        ) : (
+          <div className="vigil-favours" aria-label={t("vigil.favours")}>
+            <span className="vigil-f-side mine">{me && <MaskIcon mask={me.mask} size={24} />} {name(me, t("common.you"))} <b>{view.favours[you] ?? 0}</b></span>
+            <span className="vigil-goal muted">{t("vigil.firstTo", { n: majority })}</span>
+            <span className="vigil-f-side">{them && <MaskIcon mask={them.mask} size={24} />} {name(them, them?.name ?? "")} <b>{them ? view.favours[them.id] ?? 0 : 0}</b></span>
+          </div>
+        )}
         <ol className="vigil-track" aria-label={t("vigil.pastLots")}>
           {Array.from({ length: view.lots }, (_, idx) => {
             const lotNum = idx + 1;
@@ -221,15 +237,17 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
   );
 }
 
-/** The unmasking: every Lot's bids with proportional bars, who won it, both Candles left, and what decided the match, highlighted. */
+/** The unmasking: every Lot's bids with proportional bars, who won it, every Candle left, and what decided the match, highlighted. */
 export function VigilUnmasked({ unmasking, guests, you, demo }: { unmasking: VigilUnmasking; guests: PublicGuest[]; you: string; demo: boolean }) {
   const { t } = useI18n();
   const seconds = (ms: number | null) => (ms === null ? t("vigil.satOutBid") : t("vigil.seconds", { n: (ms / 1000).toFixed(1) }));
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
-  const them = guests.find((g) => g.id !== me.id)!;
+  // You first, then the other guests in seat order: one column each.
+  const cols = [me, ...guests.filter((g) => g.id !== me.id)];
+  const table = cols.length > 2;
   const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : t("common.you"));
   const { why } = unmasking;
-  const maxBid = Math.max(1, ...unmasking.lots.flatMap((l) => [l.bids[me.id] ?? 0, l.bids[them.id] ?? 0]));
+  const maxBid = Math.max(1, ...unmasking.lots.flatMap((l) => cols.map((g) => l.bids[g.id] ?? 0)));
   const bidCell = (bid: number | null, won: boolean) => (
     <div className={`vigil-bid-cell${won ? " won" : ""}`}>
       <span>{seconds(bid)}</span>
@@ -241,24 +259,39 @@ export function VigilUnmasked({ unmasking, guests, you, demo }: { unmasking: Vig
     </div>
   );
   return (
-    <div className="vigil-unmask">
+    <div className={`vigil-unmask${table ? " table" : ""}`}>
       <p className="vigil-why" role="status">
-        {t(why === "favours" ? "vigil.whyFavours" : why === "candle" ? "vigil.whyCandle" : "vigil.whyLevel")}
+        {t(why === "favours" ? "vigil.whyFavours" : why === "candle" ? "vigil.whyCandle" : why === "ranking" ? "vigil.whyRanking" : "vigil.whyLevel")}
       </p>
-      <table>
-        <thead><tr><th>{t("vigil.colLot")}</th><th>{nm(me)}</th><th>{nm(them)}</th><th>{t("vigil.colFavour")}</th></tr></thead>
-        <tbody>
-          {unmasking.lots.map((l) => (
-            <tr key={l.lot}>
-              <td>{l.lot}</td>
-              <td>{bidCell(l.bids[me.id] ?? null, l.winner === me.id)}</td>
-              <td>{bidCell(l.bids[them.id] ?? null, l.winner === them.id)}</td>
-              <td className={l.winner ? "vigil-won-who" : "muted"}>{l.winner ? nm(guests.find((g) => g.id === l.winner)!) : t("vigil.none")}</td>
+      <div className="vigil-unmask-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{t("vigil.colLot")}</th>
+              {/* A table of guests names each column by mask, with the name for screen readers and on hover. */}
+              {cols.map((g) => <th key={g.id} title={nm(g)}>{table ? <><MaskIcon mask={g.mask} size={22} /><span className="vigil-col-name">{nm(g)}</span></> : nm(g)}</th>)}
+              <th>{t("vigil.colFavour")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className={`vigil-left${why === "candle" ? " decided" : ""}`}>{t("vigil.candleLeft", { a: nm(me), aTime: candleText(unmasking.candleMs[me.id] ?? 0), b: nm(them), bTime: candleText(unmasking.candleMs[them.id] ?? 0) })}</p>
+          </thead>
+          <tbody>
+            {unmasking.lots.map((l) => (
+              <tr key={l.lot}>
+                <td>{l.lot}</td>
+                {cols.map((g) => <td key={g.id}>{bidCell(l.bids[g.id] ?? null, l.winner === g.id)}</td>)}
+                <td className={l.winner ? "vigil-won-who" : "muted"}>{l.winner ? nm(guests.find((g) => g.id === l.winner)!) : t("vigil.none")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {table ? (
+        <div className="vigil-left decided">
+          <span>{t("vigil.candleLeftTitle")}</span>
+          <ul>{cols.map((g) => <li key={g.id}><MaskIcon mask={g.mask} size={18} /> {nm(g)} <b dir="ltr">{candleText(unmasking.candleMs[g.id] ?? 0)}</b></li>)}</ul>
+        </div>
+      ) : (
+        <p className={`vigil-left${why === "candle" ? " decided" : ""}`}>{t("vigil.candleLeft", { a: nm(me), aTime: candleText(unmasking.candleMs[me.id] ?? 0), b: nm(cols[1]!), bTime: candleText(unmasking.candleMs[cols[1]!.id] ?? 0) })}</p>
+      )}
     </div>
   );
 }

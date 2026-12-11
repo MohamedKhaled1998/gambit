@@ -411,6 +411,9 @@ export const ar: Dictionary = {
     "vigil.colFavour": "الحظوة",
     "vigil.none": "لا أحد",
     "vigil.candleLeft": "ما بقي من الشمعة: {a} {aTime} · {b} {bTime}",
+    "vigil.whyRanking": "الترتيب بالحظوات، ثم بما بقي من الشمعة",
+    "vigil.candleLeftTitle": "ما بقي من الشمعة",
+    "vigil.everyLot": "تُلعب المزادات الـ{n} كلها",
 
     "mh.hand.four-of-a-kind": "أربع متشابهة",
     "mh.hand.full-house": "ثلاثية وزوج",

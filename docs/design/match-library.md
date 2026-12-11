@@ -11,6 +11,7 @@ Every match in Two-Faced, for a Duel's series or a Salon's Soirée. Terms follow
 | The Masked Hand | Duel | MaskedHand | 2 min / 30 s |
 | The Masked Table | Salon, 3–6 guests | MaskedHand | 2 min / 30 s |
 | The Vigil | Duel | Vigil | 90 s / 30 s |
+| The Candlelit Vigil | Salon, 3–6 guests | Vigil | 90 s / 30 s |
 
 ## Library-wide rules
 
@@ -463,7 +464,7 @@ Match type **Vigil**. Two guests, playing at once, in **Lots**: a sealed, first-
 
 ### Settings
 
-A Vigil match is data. These settings are The Vigil's; a later variant (more guests, a longer Candle) changes only them.
+A Vigil match is data. These settings are The Vigil's; a later variant (more guests, a longer Candle) changes only them, as [The Candlelit Vigil](#the-candlelit-vigil) does.
 
 | Setting | Value |
 |---|---|
@@ -532,3 +533,46 @@ The pause hides the winning bid from the guest who let go first: without it, the
   > Hold your 3-minute Candle to bid in nine hidden Lots for Favours. Longer hold wins the Favour, both guests pay what they burned, and most Favours wins.
 
   The card holds the half-second rounding, sitting out during the countdown, the tie-break on Candle left, ending early, and the timings (5 s countdown, 3-minute Candle, 9 Lots, 0–5 s pause).
+
+## The Candlelit Vigil
+
+*Everyone at the table has a Candle of three minutes, and nine Favours go up one at a time. The single longest flame takes each one, and every second anyone burns is gone, won or not.*
+
+Match type **Vigil**, played by **3 to 6 guests** at once in a Salon ([ADR 0002](../adr/0002-salon-beside-the-duel.md) makes it its own entry; it shares the Duel's code). Everything in [The Vigil](#the-vigil) holds except as below.
+
+### Settings
+
+The Vigil's settings: a 180 s Candle per guest, 9 Lots, a 5 s countdown, bids rounded down to 0.5 s, a 0–5 s pause before each result drawn from the seed, and the result shown for 3 s.
+
+### A Lot
+
+- Every guest at the table plays every Lot, entering by holding through the countdown or sitting out, as in The Vigil.
+- The Lot closes once every guest who entered has let go. No guest is told when any other lets go.
+- **Result.** The single highest bid wins the Favour, and every guest pays what they burned. Any bid, even 0, beats sitting out. When two or more guests tie for the highest bid, the Lot is void: no Favour, and everyone still pays. Nobody bidding: no Favour.
+
+### Absent guests and Leaving
+
+- An absent guest sits out every Lot whose countdown ends while they are away, and a guest who drops while holding lets go when the server sees it, as in The Vigil.
+- A guest who leaves is placed last, as the Soirée rules, and sits out every Lot from then on.
+
+### Ending and the Ranking
+
+- **All 9 Lots are played.** The match never ends early, since places can change until the last Lot.
+- **Ranking:** more Favours ranks higher; on equal Favours, more Candle left, counted in half-seconds rounded down; guests still level share the place. The Soirée turns the Ranking into points. A Candlelit Vigil is never replayed.
+
+### What each guest sees
+
+- Their own Candle and bid, as in The Vigil; the Lot number, every guest's Favours, and each past Lot's result (the winner or No Favour).
+- Never whether any other guest is holding, entered, let go, or how much Candle they have or burned.
+
+**Onlookers** see the public view: the Lot number, every guest's Favours and each Lot's result.
+
+**Unmasking:** every Lot's bids for every guest (or "sat out") and who won it, every Candle left at the end, and that the Ranking was decided by Favours, then Candle left.
+
+### Think time and Prelude
+
+- **Think time:** 90 s on first play in a Soirée, 30 s on later plays.
+- **Prelude outline:** as The Vigil's, with Ana, Ben, Cleo and Dev, covering the single highest bid, the void on a tie for the top, all nine Lots played, and the Ranking by Favours then Candle left.
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
+
+  > Hold your 3-minute Candle to bid against the whole table in nine hidden Lots. The single longest hold wins each Favour, and everyone pays what they burned.
