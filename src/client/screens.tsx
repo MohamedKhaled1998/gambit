@@ -440,7 +440,7 @@ function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView;
 
 /** Shared on-demand explainer video replay used by both the think screen and the menu sheet. */
 function ExplainerReplay({ match, paused, audible, onClose }: {
-  match: Pick<MatchSeen, "name" | "explainer">;
+  match: Pick<MatchSeen, "matchId" | "name" | "explainer">;
   paused: boolean;
   audible: boolean;
   onClose: () => void;
@@ -449,7 +449,7 @@ function ExplainerReplay({ match, paused, audible, onClose }: {
   return (
     <ExplainerPlayer
       captionLocale={locale}
-      matchName={matchName(match.name)}
+      matchName={matchName(match.matchId, match.name)}
       explainer={match.explainer}
       mode="replay"
       paused={paused}
@@ -485,10 +485,10 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
       <section className="intro video-intro">
         <div className="intro-title compact">
           <p className="kicker">{t(salon ? "intro.matchOfSoiree" : "intro.matchOf", { n: matchNo })}</p>
-          <h1>{matchName(name)}</h1>
+          <h1>{matchName(view.match.matchId, name)}</h1>
         </div>
         <ExplainerPlayer
-          matchName={matchName(name)}
+          matchName={matchName(view.match.matchId, name)}
           captionLocale={locale}
           explainer={explainer}
           mode="intro"
@@ -514,12 +514,12 @@ function IntroPhase({ view, intro, explainer, now, act, name, matchNo, watching,
     <section className="intro">
       <div className="intro-title">
         <p className="kicker">{t(salon ? "intro.matchOfSoiree" : "intro.matchOf", { n: matchNo })}</p>
-        <h1>{matchName(name)}</h1>
+        <h1>{matchName(view.match.matchId, name)}</h1>
         <p className="muted">{t(watching ? "intro.thinkWatching" : "intro.think")}</p>
       </div>
       {watchingExplainer && (
         <ExplainerReplay
-          match={{ name, explainer }}
+          match={{ matchId: view.match.matchId, name, explainer }}
           paused={Boolean(view.paused)}
           audible={role !== "inPerson"}
           onClose={() => setWatchingExplainer(false)}
@@ -659,7 +659,7 @@ function unmaskingHeadline(view: InGame, m: FinishedMatchView, i18n: I18n): stri
   const { t, matchName } = i18n;
   const { me, them } = pairOf(view);
   const tie = "tie" in m.result;
-  const match = matchName(m.name);
+  const match = matchName(m.matchId, m.name);
   if (isOnlooker(view)) {
     const winner = "winner" in m.result ? view.guests.find((g) => g.id === (m.result as { winner: string }).winner)?.name ?? "" : "";
     if (m.view.type === "cipher") return tie ? t("unmask.cipherTieWatch", { a: me.name, b: them.name }) : t("unmask.cipherWinWatch", { name: winner });
@@ -678,8 +678,8 @@ function Unmasking({ view, match, now, act }: { view: InGame; match: FinishedMat
   const salon = view.kind === "salon";
   return (
     <section className="panel unmasking fade-in" aria-label={t("unmask.aria")}>
-      <p className="kicker">{t("unmask.kicker", { name: matchName(match.name) })}</p>
-      <h2 className="serif">{salon ? t("unmask.ranking", { name: matchName(match.name) }) : unmaskingHeadline(view, match, i18n)}</h2>
+      <p className="kicker">{t("unmask.kicker", { name: matchName(match.matchId, match.name) })}</p>
+      <h2 className="serif">{salon ? t("unmask.ranking", { name: matchName(match.matchId, match.name) }) : unmaskingHeadline(view, match, i18n)}</h2>
       {salon && <RankingList ranking={match.ranking} points={view.series?.soiree?.rankings[view.series.soiree.rankings.length - 1]?.points ?? []} name={(id) => (!isOnlooker(view) && id === view.you ? t("common.you") : nameOf(view, id))} />}
       {!v ? null : v.type === "quadrille" ? <QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
         : v.type === "weave" ? <WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={isOnlooker(view)} />
@@ -728,7 +728,7 @@ function EndScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ende
       ))}
       {series?.results.map((r, i) => (
         <div key={i} className="panel row spread">
-          <b className="serif">{t("end.matchLine", { n: i + 1, name: matchName(r.name) })}</b>
+          <b className="serif">{t("end.matchLine", { n: i + 1, name: matchName(r.matchId, r.name) })}</b>
           <span className="small">{r.winner === view.you && !watching ? t("end.youWon") : t("end.won", { name: name(r.winner) })}</span>
         </div>
       ))}
@@ -760,7 +760,7 @@ function SalonEnd({ view, now, act }: { view: Extract<GuestView, { phase: "ended
       {soiree && <SoireeScoreboard view={view} soiree={soiree} />}
       {soiree?.rankings.map((r, i) => (
         <div key={i} className="panel">
-          <b className="serif">{t("end.matchLine", { n: i + 1, name: matchName(r.name) })}</b>
+          <b className="serif">{t("end.matchLine", { n: i + 1, name: matchName(r.matchId, r.name) })}</b>
           <RankingList ranking={r.ranking} points={r.points} name={name} label={t("salon.matchRanking", { n: i + 1 })} />
         </div>
       ))}
@@ -782,7 +782,7 @@ function OneMore({ one, act, watching }: { one: OneMoreView; act: Act; watching:
       <p className="kicker">{t("oneMore.title")}</p>
       <div className="row">
         {one.choices.map((c) => (
-          <button key={c.id} disabled={!one.canPick} aria-pressed={one.picked === c.id} onClick={() => act({ type: "pickOneMore", match: c.id })}>{matchName(c.name)}{c.played ? t("oneMore.played") : ""}</button>
+          <button key={c.id} disabled={!one.canPick} aria-pressed={one.picked === c.id} onClick={() => act({ type: "pickOneMore", match: c.id })}>{matchName(c.id, c.name)}{c.played ? t("oneMore.played") : ""}</button>
         ))}
       </div>
       {!one.canPick && !one.picked && !watching && <p className="small muted">{t("oneMore.hostPicks")}</p>}
@@ -807,9 +807,9 @@ function BreakScreen({ view, now, act }: { view: Extract<GuestView, { phase: "br
       <div className="center break-body">
         <p className="kicker">{t("break.soFar")}</p>
         <h1 className="break-score">{seriesScore(view, i18n)}</h1>
-        {last && <p className="small muted">{last.winner === view.you && !isOnlooker(view) ? t("break.lastMatchYou", { n: results.length, name: matchName(last.name) }) : t("break.lastMatch", { n: results.length, name: matchName(last.name), who: nameOf(view, last.winner) })}</p>}
-        <p>{rich("break.next", { n: matchNoOf(view), name: matchName(view.next.name) })}</p>
-        <p className="muted small break-summary">{matchSummary(view.next.rulesSummary)}</p>
+        {last && <p className="small muted">{last.winner === view.you && !isOnlooker(view) ? t("break.lastMatchYou", { n: results.length, name: matchName(last.matchId, last.name) }) : t("break.lastMatch", { n: results.length, name: matchName(last.matchId, last.name), who: nameOf(view, last.winner) })}</p>}
+        <p>{rich("break.next", { n: matchNoOf(view), name: matchName(view.next.matchId, view.next.name) })}</p>
+        <p className="muted small break-summary">{matchSummary(view.next.matchId, view.next.rulesSummary)}</p>
         <p className="small muted">{t("break.auto")}</p>
         {!isOnlooker(view) && (
           <DockSlot>
@@ -832,8 +832,8 @@ function SalonBreak({ view, now, act }: { view: Extract<GuestView, { phase: "bre
       <div className="center break-body">
         <p className="kicker">{t("break.soireeSoFar")}</p>
         {soiree && <SoireeScoreboard view={view} soiree={soiree} />}
-        <p>{rich("break.next", { n: done + 1, name: matchName(view.next.name) })}</p>
-        <p className="muted small break-summary">{matchSummary(view.next.rulesSummary)}</p>
+        <p>{rich("break.next", { n: done + 1, name: matchName(view.next.matchId, view.next.name) })}</p>
+        <p className="muted small break-summary">{matchSummary(view.next.matchId, view.next.rulesSummary)}</p>
         <p className="small muted">{t("break.auto")}</p>
         {!isOnlooker(view) && (
           <DockSlot>
@@ -868,7 +868,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   const demo = isOnlooker(view);
   if (view.kind === "salon" && v?.type !== "maskedHand") {
     // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
-    return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{matchName(view.match.name)}</p> : <p className="muted center">{t("salon.underWay", { name: matchName(view.match.name) })}</p>}</SalonTable>;
+    return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{matchName(view.match.matchId, view.match.name)}</p> : <p className="muted center">{t("salon.underWay", { name: matchName(view.match.matchId, view.match.name) })}</p>}</SalonTable>;
   }
   if (!v) return null;
   if (v.type === "quadrille") return <div className={demo ? "watched" : undefined}><QuadrilleScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
@@ -888,14 +888,14 @@ function headerFor(view: InGame, { t, matchName }: I18n): { phase: string; deadl
   const m = view.match;
   if (m.intro) return { phase: t(m.intro.step === "video" ? "phase.explainer" : "phase.think"), deadline: m.intro.deadline, lowMs: m.intro.step === "video" ? 0 : 10_000 };
   const v = m.view;
-  if (!v) return { phase: t("phase.match", { match: matchNoOf(view), name: matchName(m.name) }), deadline: null };
+  if (!v) return { phase: t("phase.match", { match: matchNoOf(view), name: matchName(m.matchId, m.name) }), deadline: null };
   if (v.type === "quadrille") return { phase: t("phase.round", { n: v.round }), deadline: v.deadline, lowMs: v.penalty ? 10_000 : 30_000 };
   if (v.type === "vigil") return { phase: t("phase.lot", { lot: v.lot, lots: v.lots }), deadline: v.step === "burning" ? null : v.deadline, lowMs: 0 };
   if (v.type === "maskedHand") {
     const active = v.step === "betting" || v.step === "accusing";
     return { phase: t("phase.deal", { deal: v.deal, deals: v.deals }), deadline: v.turn?.deadline ?? v.deadline, lowMs: active ? 5_000 : 0 };
   }
-  if (v.type === "weave") return { phase: matchName(m.name), deadline: v.deadline };
+  if (v.type === "weave") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
   return { phase: v.step === "secret" ? t("phase.buildSecret") : t("phase.turn", { match: matchNoOf(view), turn: v.turns.length + 1 }), deadline: v.deadline };
 }
 

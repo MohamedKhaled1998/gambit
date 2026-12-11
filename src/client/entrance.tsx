@@ -5,12 +5,12 @@ import { salonOpen } from "./salon";
 import { useMusic } from "./audio";
 import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
 import { useState } from "react";
-import { LanguageSwitch, useI18n } from "./i18n";
+import { LanguageSwitch, LanguageToggle, useI18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
 
 /** The header Home, the Foyer and the full-game card share with the rest of the shell: no clock, no score, and an optional menu. */
-const entranceHeader = (phase: string, onMenu?: () => void) => <ShellHeader phase={phase} deadline={null} now={0} score={null} onMenu={onMenu} />;
+const entranceHeader = (phase: string, onMenu?: () => void) => <ShellHeader phase={phase} deadline={null} now={0} score={null} onMenu={onMenu} action={<LanguageToggle />} />;
 
 /** The house's opening card: your name, then Host a game (the primary button) or join with an Invitation code. */
 export function Home({ name, setName, code, setCode, error, notice, host, join, watch }: {
@@ -45,7 +45,6 @@ export function Home({ name, setName, code, setCode, error, notice, host, join, 
           </div>
         )}
         {!named && <p className="hint">{t("home.needName")}</p>}
-        <LanguageSwitch />
         {notice && <p className="notice" role="status">{notice}</p>}
         {error && <p className="error">{error}</p>}
       </section>
@@ -66,7 +65,6 @@ export function Full({ back }: { back: () => void }) {
       <section className="entrance">
         <h1>{t("full.title")}</h1>
         <div className="panel">{t("full.body")}</div>
-        <LanguageSwitch />
       </section>
       <DockSlot><button className="primary" onClick={back}>{t("common.back")}</button></DockSlot>
     </Shell>
@@ -81,7 +79,6 @@ export function WatchOnly({ watch, back }: { watch: () => void; back: () => void
       <section className="entrance">
         <h1>{t("watchOnly.title")}</h1>
         <div className="panel">{t("watchOnly.body")}</div>
-        <LanguageSwitch />
       </section>
       <DockSlot>
         <button className="primary" onClick={watch}>{t("watchOnly.watch")}</button>
@@ -130,7 +127,7 @@ function SeriesChoice({ view, act }: { view: Extract<GuestView, { phase: "foyer"
           <li key={m.id}>
             <label>
               <input type="checkbox" checked={m.allowed} disabled={!view.canChoose || (m.allowed && allowed.length === 1)} onChange={() => act({ type: "setAllowedMatches", matches: m.allowed ? allowed.filter((id) => id !== m.id) : [...allowed, m.id] })} />
-              {" "}{matchName(m.name)}{m.needs && <span className="muted small"> · {m.needs.min === m.needs.max ? t("need.exact", { n: m.needs.min }) : t("need.range", { lo: m.needs.min, hi: m.needs.max })}</span>}
+              {" "}{matchName(m.id, m.name)}{m.needs && <span className="muted small"> · {m.needs.min === m.needs.max ? t("need.exact", { n: m.needs.min }) : t("need.range", { lo: m.needs.min, hi: m.needs.max })}</span>}
             </label>
           </li>
         ))}
@@ -192,7 +189,6 @@ export function Foyer({ view, code, act, error, onLeave }: { view: Extract<Guest
           <p className="muted small center">{t("foyer.seatsTaken", { seats, total })}{isHost && salon && seats < SALON_MIN_GUESTS ? ` ${t("foyer.salonNeeds", { min: SALON_MIN_GUESTS })}` : isHost && !salon && seats < total ? ` ${t("foyer.shareCode")}` : ""}</p>
           <GalleryStrip gallery={view.gallery} you={view.you} />
           <SeriesChoice view={view} act={act} />
-          <LanguageSwitch />
           <InPersonSwitch view={view} act={act} />
           {!isHost && <p className="ready">{rich(salon ? "foyer.waitHostSoiree" : "foyer.waitHostSeries")}</p>}
           {isHost && view.startReason && <p className="hint" role="status">{view.startReason === "no allowed match fits these guests" ? t("start.noFit", { n: seats }) : errorText(view.startReason)}</p>}

@@ -17,7 +17,7 @@ export const ar: Dictionary = {
     "common.leave": "مغادرة",
     "common.menu": "القائمة",
     "language.label": "اللغة",
-    "notice.youCancelled": "أُلغيت اللعبة.",
+    "notice.youCancelled": "أُلغيت اللعبة بطلبك.",
     "notice.hostCancelled": "ألغى المضيف اللعبة.",
 
     "shell.seriesScore": "نتيجة السلسلة {score}",

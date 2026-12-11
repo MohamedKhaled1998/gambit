@@ -410,8 +410,8 @@ function startOneMore(state: GameState, pick: string, now: number): GameState {
 
 /** Every match of the library for One more's pick, those not played in the series first. */
 function oneMoreChoices(state: GameState): { id: string; name: string; played: boolean }[] {
-  const played = state.series!.results.map((r) => r.name);
-  const all = libraryOf(state.kind).filter((m) => fits(m, remaining(state))).map((m) => ({ id: m.id, name: m.name, played: played.includes(m.name) }));
+  const played = state.series!.results.map((r) => r.matchId);
+  const all = libraryOf(state.kind).filter((m) => fits(m, remaining(state))).map((m) => ({ id: m.id, name: m.name, played: played.includes(m.id) }));
   return [...all.filter((c) => !c.played), ...all.filter((c) => c.played)];
 }
 
@@ -562,7 +562,7 @@ function settle(state: GameState, matchState: unknown, now: number, def = state.
 function finishMatch(state: GameState, def: MatchDef, winner: string, now: number): GameState {
   const series = structuredClone(state.series!);
   series.wins[winner] = (series.wins[winner] ?? 0) + 1;
-  series.results.push({ name: def.name, winner });
+  series.results.push({ matchId: def.id, name: def.name, winner });
   if (state.seriesLength === "single" || series.wins[winner] >= MATCHES_TO_WIN) return end({ ...state, series }, now, true, { winner });
   const [nextDef, seed, played] = draw(state.seed, series.played, state.allowed, state);
   series.next = nextDef;
@@ -586,8 +586,8 @@ function finishSalonMatch(state: GameState, def: MatchDef, ranking: Ranking, now
     }
     position += place.length;
   }
-  soiree.rankings.push({ name: def.name, ranking: ranking.map((p) => [...p]), points: placePoints });
-  series.results.push({ name: def.name, winner: ranking[0]![0]! });
+  soiree.rankings.push({ matchId: def.id, name: def.name, ranking: ranking.map((p) => [...p]), points: placePoints });
+  series.results.push({ matchId: def.id, name: def.name, winner: ranking[0]![0]! });
   if (soiree.rankings.length >= SOIREE_MATCHES[state.soireeLength] || belowMinimum(state)) {
     soiree.winners = soireeWinners(state.guests.map((g) => g.id), soiree, state.left);
     return end({ ...state, series }, now, true);
@@ -700,7 +700,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
       return {
         ...seated,
         phase: "break",
-        next: { name: state.series.next.name, rulesSummary: state.series.next.rulesSummary },
+        next: { matchId: state.series.next.id, name: state.series.next.name, rulesSummary: state.series.next.rulesSummary },
         deadline: state.deadline,
         match: finishedView(state, state.match, guest)!,
         ready: state.series.breakReady.filter((g) => !state.absent.includes(g)).length,
@@ -741,7 +741,7 @@ function finishedView(state: GameState, match: MatchRun, guest: GuestId): Finish
   const result: MatchResult = ranking[0]!.length > 1 ? { tie: true } : { winner: ranking[0]![0]! };
   const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
   const hand = match.def.type === "maskedHand" ? (run.type.unmasking(run.state) as MaskedHandUnmasking | null) : null;
-  return { name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }) };
+  return { matchId: match.def.id, name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }) };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {

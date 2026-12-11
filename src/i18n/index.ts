@@ -76,18 +76,16 @@ export function pathText(locale: Locale, reason: keyof Dictionary["path"]): stri
   return DICTIONARIES[locale].path[reason];
 }
 
-const BY_NAME = new Map<string, MatchDef>(LIBRARY.map((m) => [m.name, m]));
 const BY_ID = new Map<string, MatchDef>(LIBRARY.map((m) => [m.id, m]));
-const BY_SUMMARY = new Map<string, MatchDef>(LIBRARY.map((m) => [m.rulesSummary, m]));
 
-/** A match's name in this language; a match not in the library keeps the name it came with. */
-export function matchName(locale: Locale, name: string): string {
-  return (locale === "en" ? undefined : BY_NAME.get(name)?.translations?.[locale]?.name) ?? name;
+/** A match's name in this language, by its id; a match not in the library keeps the name it came with. */
+export function matchName(locale: Locale, id: string, name: string): string {
+  return (locale === "en" ? undefined : BY_ID.get(id)?.translations?.[locale]?.name) ?? name;
 }
 
-/** A match's short rules in this language, found by the English summary the view carries. */
-export function matchSummary(locale: Locale, summary: string): string {
-  return (locale === "en" ? undefined : BY_SUMMARY.get(summary)?.translations?.[locale]?.rulesSummary) ?? summary;
+/** A match's short rules in this language, by its id. */
+export function matchSummary(locale: Locale, id: string, summary: string): string {
+  return (locale === "en" ? undefined : BY_ID.get(id)?.translations?.[locale]?.rulesSummary) ?? summary;
 }
 
 /** A match's Rules card in this language, found by the match's id. */

@@ -184,13 +184,14 @@ describe("looking text up", () => {
     expect(weaveEndText("ar", "proved")).toBe(ar.weaveEnd.proved);
   });
 
-  it("names a match, its rules summary and its Rules card in Arabic by the English the view carries", () => {
+  it("names a match, its rules summary and its Rules card in Arabic by the id the view carries, never by its English words", () => {
     const cipher = LIBRARY.find((m) => m.id === "the-cipher")!;
-    expect(matchName("ar", cipher.name)).toBe(cipher.translations!.ar!.name);
-    expect(matchSummary("ar", cipher.rulesSummary)).toBe(cipher.translations!.ar!.rulesSummary);
+    expect(matchName("ar", cipher.id, cipher.name)).toBe(cipher.translations!.ar!.name);
+    expect(matchSummary("ar", cipher.id, cipher.rulesSummary)).toBe(cipher.translations!.ar!.rulesSummary);
     expect(matchCard("ar", cipher.id, cipher.rulesCard)).toEqual(cipher.translations!.ar!.rulesCard);
-    expect(matchName("en", cipher.name)).toBe(cipher.name);
-    expect(matchName("ar", "A match the library lacks")).toBe("A match the library lacks");
+    expect(matchName("en", cipher.id, cipher.name)).toBe(cipher.name);
+    expect(matchName("ar", cipher.id, "An English name that was edited")).toBe(cipher.translations!.ar!.name);
+    expect(matchName("ar", "no-such-match", "A match the library lacks")).toBe("A match the library lacks");
   });
 
   it("names a Weave board and a Quadrille Figure in Arabic, and keeps an unknown one as it came", () => {

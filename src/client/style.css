@@ -553,7 +553,7 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 
 .mh-wait, .mh-sealed, .mh-ready { margin: 0; font-size: var(--text-sm); }
 .mh-unmask-list { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }
-.mh-unmask-deal { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid #c9a24a44; border-radius: var(--radius-md); background: #ffffff06; text-align: left; }
+.mh-unmask-deal { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid #c9a24a44; border-radius: var(--radius-md); background: #ffffff06; text-align: start; }
 .mh-unmask-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1); border-bottom: 1px solid #ffffff1a; padding-bottom: var(--space-1); }
 .mh-unmask-table { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .mh-unmask-guests { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -587,3 +587,8 @@ button.primary.vigil-button.is-burning { background: var(--gold); color: var(--i
 /* A language switch sits under the Home and Foyer cards and in the menus. */
 .language-switch { margin: var(--space-2) 0; }
 .language-switch button { min-height: 2.4rem; }
+
+/* Arabic glyph metrics are taller than Inter's: pin the line height so buttons and rows keep the English heights. */
+:lang(ar) :where(button, input, select, label, h1, h2, h3, h4, .small, .hint, .kicker, .muted, .ready, .error) { line-height: 1.21; }
+/* The compact language toggle: a small pill in the header, naming the other language. */
+.language-pill { min-height: 0; padding: .15rem .6rem; font-size: var(--text-xs); border: 1px solid var(--leaf); border-radius: 999px; background: transparent; color: var(--leaf); line-height: 1.21; white-space: nowrap; }

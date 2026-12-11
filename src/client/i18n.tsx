@@ -31,8 +31,8 @@ export interface I18n {
   path: (reason: Parameters<typeof pathText>[1]) => string;
   named: (prefix: "board" | "figure", id: string, fallback: string) => string;
   weaveEnd: (why: Parameters<typeof weaveEndText>[1]) => string;
-  matchName: (name: string) => string;
-  matchSummary: (summary: string) => string;
+  matchName: (id: string, name: string) => string;
+  matchSummary: (id: string, summary: string) => string;
   matchCard: (matchId: string, card: Parameters<typeof matchCard>[2]) => ReturnType<typeof matchCard>;
 }
 
@@ -50,8 +50,8 @@ function build(locale: Locale, setLocale: (l: Locale) => void): I18n {
     path: (reason) => pathText(locale, reason),
     named: (prefix, id, fallback) => named(locale, prefix, id, fallback),
     weaveEnd: (why) => weaveEndText(locale, why),
-    matchName: (name) => matchName(locale, name),
-    matchSummary: (summary) => matchSummary(locale, summary),
+    matchName: (id, name) => matchName(locale, id, name),
+    matchSummary: (id, summary) => matchSummary(locale, id, summary),
     matchCard: (id, card) => matchCard(locale, id, card),
   };
 }
@@ -70,6 +70,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 }
 
 export const useI18n = (): I18n => useContext(I18nContext);
+
+/** A compact header toggle: one small pill naming the other language, so it adds no row to a screen. */
+export function LanguageToggle() {
+  const { locale, setLocale, t } = useI18n();
+  const other: Locale = locale === "en" ? "ar" : "en";
+  return <button type="button" className="language-pill" lang={other} aria-label={`${t("language.label")}: ${LOCALE_NAMES[other]}`} onClick={() => setLocale(other)}>{LOCALE_NAMES[other]}</button>;
+}
 
 /** The language toggle: one button per language, each named in its own script. */
 export function LanguageSwitch() {

@@ -28,13 +28,13 @@ describe("One more", () => {
     s = playMatch(s, "g1", 20);
     expect(s.phase).toBe("ended");
     const v = ended(s, "g0");
-    expect(v.series).toMatchObject({ winner: "g1", results: [{ name: "The Quadrille", winner: "g1" }] });
+    expect(v.series).toMatchObject({ winner: "g1", results: [{ matchId: "the-quadrille", name: "The Quadrille", winner: "g1" }] });
     expect(v.oneMore).toMatchObject({ canPick: true, picked: null });
   });
 
   it("lists the matches not played in the series first, and only to the Host as pickable", () => {
     const s = sweep();
-    const played = s.series!.results.map((r) => r.name);
+    const played = s.series!.results.map((r) => r.matchId);
     const choices = ended(s, "g0").oneMore!.choices;
     const firstPlayed = choices.findIndex((c) => c.played);
     expect(played.length).toBe(2);

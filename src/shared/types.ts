@@ -419,6 +419,8 @@ export interface Narration {
 
 /** A match that counted toward the series: a tie is replayed and never recorded. */
 export interface SeriesResult {
+  /** The match's id, which a client words in its own language. */
+  matchId: string;
   name: string;
   winner: GuestId;
 }
@@ -466,6 +468,7 @@ export const SOIREE_MATCHES: Record<SoireeLength, number> = { three: 3, five: 5,
 
 /** A Salon match that counted toward the Soirée: its Ranking, places from the top. */
 export interface SoireeResult {
+  matchId: string;
   name: string;
   ranking: Ranking;
   /** The points each place of `ranking` scored, in the same order: N−1 for the first, a shared place the best place it covers. */
@@ -944,6 +947,7 @@ export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | 
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
+  matchId: string;
   name: string;
   /** A Duel match's result; in a Salon read `ranking`. */
   result: MatchResult;
@@ -960,7 +964,7 @@ export type GuestView =
   | (Seated & { phase: "foyer"; canStart: boolean; canRemove: boolean; /** What the Host has chosen; both guests see it as it changes. */ seriesLength: SeriesLength; /** A Salon's Soirée length, as chosen. */ soireeLength: SoireeLength; /** Every match of the library of this game's kind, ticked or not, in library order; `needs` marks an allowed-or-not match that doesn't fit the guests present, with the guest counts it takes ("needs 4–6 guests"). */ matches: { id: string; name: string; allowed: boolean; needs: { min: number; max: number } | null }[]; /** Why start is disabled, as a typed reason, or null when it isn't. */ startReason: Rejection | null; /** You may change the length and the allowed matches. */ canChoose: boolean })
   | (Seated & { phase: "match"; match: MatchSeen })
   /** The break: the score and the next match, until `deadline`. */
-  | (Seated & { phase: "break"; next: { name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** The guests who are here, the counter's total. */ of: number; /** You have tapped Ready. */ readied: boolean })
+  | (Seated & { phase: "break"; next: { matchId: string; name: string; rulesSummary: string }; deadline: number; match: FinishedMatchView; /** How many of the two guests have tapped Ready: "1 of 2 ready". */ ready: number; /** The guests who are here, the counter's total. */ of: number; /** You have tapped Ready. */ readied: boolean })
   /** The end screen; `match` is the match just finished, null if the Host ended the game early. */
   | (Seated & { phase: "ended"; cancelled: boolean; match: FinishedMatchView | null; /** One more; null when no series ran. */ oneMore: OneMoreView | null });
 
