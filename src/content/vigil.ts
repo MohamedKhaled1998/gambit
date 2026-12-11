@@ -33,7 +33,7 @@ export const THE_VIGIL: VigilDef = {
   rulesCard: {
     goal: "Win the most Favours across 9 hidden Lots by bidding from your 3-minute Candle.",
     play: [
-      "Each Lot opens with a 5 s countdown: hold the Candle button when it ends to enter, or let go beforehand to sit out free.",
+      "Each Lot opens with a 5 s countdown: hold the Candle button when it ends to enter, or sit out free by never pressing, letting go before the countdown ends, or with 0 s left.",
       "Your Candle burns only while you hold after the countdown; letting go is final for the Lot and hidden from your rival.",
       "Your Bid is your hold time rounded down to the half-second (0.5 s). Both guests lose all time they burned, won or not.",
       "Any Bid (even 0 s) beats sitting out; equal Bids void the Lot (no Favour, both still pay).",

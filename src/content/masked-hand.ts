@@ -48,15 +48,17 @@ export const THE_MASKED_HAND: MaskedHandDef = {
     play: [
       "40 cards (1–10, four each, no suits). Your Hand is the best 5 of 6 cards (2 Hidden cards + 4 Table cards).",
       "Hand ranks: four of a kind, full house, straight (top 5–10, no wrap), three of a kind, two pair, pair, high card.",
-      "Both ante 1 Chip (60 each to start); 2 Table cards turn up, bet (min 1), 2 more turn up, bet (min 2). No checking; Deal cap is the smaller stack after the ante.",
-      "Before showdown, each may seal 1 Accusation (rank + number): any exact match, even yours, falls to last (a miss costs nothing).",
+      "First actor alternates each Deal. Both ante 1 Chip (60 each to start); 2 Table cards turn up, bet (min 1), 2 more turn up, bet (min 2). No checking; cap is the smaller stack after the ante.",
+      "Before showdown, each may seal 1 Accusation naming a rank and number: pair/three/four of a kind → repeated number; two pair → higher pair; full house → its three; straight → top number; high card → highest card.",
+      "Any exact match, even your own, falls to last (a miss costs nothing).",
     ],
     win: [
-      "Best unaccused Hand takes the Pot (ties split; odd Chip goes to the guest who acted second).",
+      "A fold wins the Pot at once with no Accusation or showdown.",
+      "At showdown, the best unaccused Hand takes the Pot (Hand rank → Hand numbers → Hidden cards; split if tied or all accused, odd Chip to second actor).",
       "Most Chips after 7 Deals wins (or rival cannot ante); equal Chips ties and is replayed.",
     ],
     limits: [
-      "Deals: 7 max; 4 raises per betting round.",
+      "Deals: 7 max; 4 raises per betting pass.",
       "Betting turn: 20 s (missed → fold). Accusation: 20 s (missed → none).",
     ],
   },
@@ -97,7 +99,7 @@ const TABLE_PRELUDE: PreludeBeat[] = [
 ];
 
 const TABLE_SUMMARY =
-  "Play The Masked Hand with three to six guests. Reach the Target to become Safe and gift your surplus — don't finish last.";
+  "Play The Masked Hand with three to six guests. Reach the Target to become Safe, sending Chips above it as a Gift; don't finish last.";
 
 /** The Masked Table: the Masked Hand played by three to six guests at once, as a race to be safe. */
 export const THE_MASKED_TABLE: MaskedHandDef = {
@@ -112,16 +114,18 @@ export const THE_MASKED_TABLE: MaskedHandDef = {
     play: [
       "3 to 6 guests, 60 Chips each, 40 cards (1–10, four each, no suits). Best 5 of 6 cards (2 Hidden cards + 4 Table cards).",
       "Hand ranks: four of a kind, full house, straight (top 5–10, no wrap), three of a kind, two pair, pair, high card.",
-      "All at the table ante 1 Chip, then bet in seat order (min 1, then 2; no checking; cap is smallest stack dealt in). Before showdown, each may seal 1 Accusation: exact match falls to last.",
-      "Target: 90 (3 guests), 80 (4), 75 (5), or 72 (6). Reach it after a Pot to become Safe and leave; extra Chips become a Gift split among the table.",
+      "All at the table ante 1 Chip; 2 Table cards turn up, bet in seat order (min 1), 2 more turn up, bet (min 2). No checking; cap is smallest stack dealt in after the ante.",
+      "Before showdown, each may seal 1 Accusation (same rank-number rule as The Masked Hand): any exact match, even yours, falls to last.",
+      "Target: 90 (3 guests), 80 (4), 75 (5), or 72 (6). Reach it after a Pot to keep the Target and leave Safe; Chips above it become a Gift split among the table.",
       "Unable to pay the 1-Chip ante → Out (no comeback).",
     ],
     win: [
-      "Ranking: Safe guests first (in order made Safe), then guests at the table by Chips, then Out guests (last Out highest), then leavers.",
-      "Ends when 1 or 0 guests remain at the table, or after 10 Deals (never replayed).",
+      "If all but one fold, that guest takes the Pot with no Accusations. Otherwise the best unaccused Hand wins (split if tied or all accused; odd Chip in seat order from the Deal's first actor).",
+      "Ranking: Safe guests first (in order made Safe; same Pot: more Chips before Gift), then table guests by Chips, then Out guests (last Out, then more Chips at Deal start), then leavers.",
+      "Odd Gift Chips go one each in seat order after the Safe or leaving guest; leavers' Chips also become a Gift. Ends at 1 or 0 table guests, or 10 Deals (never replayed).",
     ],
     limits: [
-      "Deals: 10 max; 4 raises per betting round.",
+      "Deals: 10 max; 4 raises per betting pass.",
       "Betting turn: 20 s (5 s Grace if absent, missed → fold). Accusation: 20 s (missed → none).",
     ],
   },

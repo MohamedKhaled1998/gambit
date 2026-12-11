@@ -46,9 +46,9 @@ export const THE_WEAVE: WeaveDef = {
     goal: "Keep every pair of Threads and grey Anchors joinable by its own path — or trap your rival with a Knot.",
     play: [
       "14 colours (A–N), 2 Threads of each, shared by both guests; grey Anchors are fixed pairs.",
-      "Round 1's chooser is drawn by coin toss; later Rounds are chosen by the previous Round's loser.",
-      "First turn places 1 Thread; every later turn places 2 Threads of different colours on empty squares.",
-      "A valid path steps orthogonally through empty squares, never crosses or revisits a square, skips all Anchors and Threads, and spans at least 6 squares (counting both ends).",
+      "Round 1's chooser is picked at random; later Rounds, the previous Round's loser chooses who goes first.",
+      "First move places 1 Thread; every later move places 2 Threads of different colours on empty squares.",
+      "A valid path steps orthogonally through empty squares, never visits a square twice, never passes through any piece or shares a square with another path, and is at least 6 squares long (counting both ends).",
       "After your rival moves, call a Knot instead of placing to trigger the Unravelling: your rival must draw valid paths for every pair, placing any lone Thread's partner at its path end.",
     ],
     win: [
@@ -57,7 +57,7 @@ export const THE_WEAVE: WeaveDef = {
     ],
     limits: [
       "Choose who goes first: 60 s (missed → chooser goes first).",
-      "Turn: 3 min (missed → loses the Round). Unravelling: 5 min.",
+      "Place or call a Knot: 3 min (missed → loses the Round). Unravelling: 5 min.",
     ],
   },
   prelude: PRELUDE,

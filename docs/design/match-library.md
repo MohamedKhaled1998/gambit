@@ -91,7 +91,7 @@ Each tile of a guess gets a clue against the secret:
   5. winning: the only guest to guess exactly; a tie is replayed.
 - **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
 
-  > Build a 9-tile Secret equation, then both guess at once each Turn. Be the only guest to crack your rival's Secret to win.
+  > Build a hidden 9-tile Secret, then both guess at once each Turn. Be the only guest to crack your rival's Secret to win.
 
   The card holds the secret rules, the precedence (`^` right to left, then `× ÷`, then `+ −`), the clues, winning/tie rules, and the timings (5 minutes for the Secret, 5 minutes a Turn; a missed Secret is drawn at random, a missed Guess is an empty row).
 
@@ -451,7 +451,7 @@ After each pot is paid:
   - Ben, Cleo and Dev play on, and Ben acts first in the next Deal.
 - **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
 
-  > Play The Masked Hand with three to six guests. Reach the Target to become Safe and gift your surplus — don't finish last.
+  > Play The Masked Hand with three to six guests. Reach the Target to become Safe, sending Chips above it as a Gift; don't finish last.
 
   The card holds the Target for each table size, the hand ranks, betting and Accusation rules, Safe/Out/Gift rules, the Ranking, the 4-raise limit, and the timings (20 s betting turn with 5 s Grace if absent, 20 s Accusation).
 

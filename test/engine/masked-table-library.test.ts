@@ -47,7 +47,7 @@ describe("The Masked Table in the library", () => {
   });
 
   it("holds the Rules card with targets, ranks, Accusation, tie-breaks, Ranking, timings and raise limit", () => {
-    const c = THE_MASKED_TABLE.rulesCard as unknown as { goal: string; play: string[]; win: string[]; limits: string[] };
+    const c = THE_MASKED_TABLE.rulesCard;
     const card = [c.goal, ...c.play, ...c.win, ...c.limits].join("\n");
     for (const t of [90, 80, 75, 72].map(String)) expect(card).toContain(t);
     for (const w of ["Four of a kind", "Accusation", "Ranking", "20 s", "4 raises", "safe", "out", "Gift", "last"]) expect(card.toLowerCase(), w).toContain(w.toLowerCase());

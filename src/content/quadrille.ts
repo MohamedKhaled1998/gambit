@@ -89,14 +89,14 @@ export const THE_QUADRILLE: QuadrilleDef = {
   rulesCard: {
     goal: "Land your Crown on your rival's Throne, or take their Crown.",
     play: [
-      "Each guest leads 1 Crown and 3 Escorts on a 6×5 board. All five Figures jump over pieces in between, never leave the board, and cannot land on your own piece.",
-      "Secretly order your 5 Figures into a Routine; your next Figure and used Figures are public.",
-      "Opening: first guest dances 5 Figures against the second guest's 4 (their 5th sits out). After their 4th move, the second guest re-orders first; thereafter both dance all 5 each Cycle.",
-      "Landing on a rival's piece takes it. If your current Figure has no legal square, your move is skipped and the Figure is spent.",
+      "Each guest leads 1 Crown and 3 Escorts on a 6×5 board. Guests alternate moving one piece (Crown or Escort) using their next Figure.",
+      "Every Figure jumps over pieces in between, stays on the board, and cannot land on your own piece. Landing on a rival's piece takes it; no legal square skips your move and spends the Figure.",
+      "Secretly order your 5 Figures into a Routine; your next Figure and used Figures are public. Coin toss decides Round 1's first guest; later Rounds alternate.",
+      "Cycle 1: first guest dances 5 Figures, second dances 4 (5th sits out) and re-orders first; first guest then plays their 5th and re-orders. From Cycle 2, second guest moves first and both dance all 5.",
     ],
     win: [
       "Reaching the rival's Throne with your Crown, or taking their Crown, wins the Round at once.",
-      "At the 6-Cycle cap: most pieces wins; then Crown fewer Glide moves from the rival's Throne; still level replays the Round.",
+      "At the 6-Cycle cap: most pieces wins; then Crown fewer Glide moves from the rival's Throne on an empty board; still level replays the Round.",
       "First to 2 Rounds wins the match.",
     ],
     limits: [

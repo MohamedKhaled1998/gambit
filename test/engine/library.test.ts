@@ -54,7 +54,7 @@ describe("library entry checks", () => {
         expect(sentences.length).toBeLessThanOrEqual(2);
         expect("workedExample" in m).toBe(false);
 
-        const card = m.rulesCard as unknown as { goal: string; play: string[]; win: string[]; limits: string[] };
+        const card = m.rulesCard;
         expect(typeof card).toBe("object");
         expect(card.goal.trim().length).toBeGreaterThan(0);
         expect(card.play.length).toBeGreaterThan(0);
@@ -68,8 +68,13 @@ describe("library entry checks", () => {
         const allText = [m.rulesSummary, card.goal, ...card.play, ...card.win, ...card.limits].join(" ");
         expect(allText).not.toMatch(/\b(Ana|Ben|Cleo|Dev|player|players|opponent|opponents|worked example)\b/i);
         expect(allText).not.toMatch(/\bexample:/i);
-        if (m.type === "cipher") expect(allText).not.toMatch(/\bround\b/i);
+        if (m.type === "cipher") {
+          expect(allText).not.toMatch(/\bround\b/i);
+          expect(m.rulesSummary).not.toMatch(/\bequation\b/i);
+        }
+        if (m.type === "weave") expect(allText).not.toMatch(/\bturn\b/i);
         if (m.type === "quadrille") expect(allText).not.toMatch(/\b(card|cards|turn|turns)\b/i);
+        if (m.type === "maskedHand") expect(allText).not.toMatch(/\b(surplus|betting round)\b/i);
       });
 
       it("has a Prelude script, played by Ana and Ben alone", () => {

@@ -12,7 +12,7 @@ export const THE_CIPHER: CipherDef = {
   kind: "duel",
   guestCounts: [2],
   rulesSummary:
-    "Build a 9-tile Secret equation, then both guess at once each Turn. Be the only guest to crack your rival's Secret to win.",
+    "Build a hidden 9-tile Secret, then both guess at once each Turn. Be the only guest to crack your rival's Secret to win.",
   rulesCard: {
     goal: "Crack your rival's 9-tile Secret before they crack yours.",
     play: [

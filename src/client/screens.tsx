@@ -515,7 +515,12 @@ function RulesCard({ card, matchId }: { card: RulesCardData; matchId: string }) 
       {list("How it plays", card.play)}
       {list("Winning", card.win)}
       {list("Key limits", card.limits)}
-      {matchId === "the-quadrille" && <FigurePatterns figures={FIGURES} />}
+      {matchId === "the-quadrille" && (
+        <div className="rules-section">
+          <h4>The five Figures</h4>
+          <FigurePatterns figures={FIGURES} />
+        </div>
+      )}
     </section>
   );
 }
@@ -554,16 +559,16 @@ const isActiveHost = (view: InGame): boolean =>
 /** The one menu sheet: the Rules card, Host pause/resume, the in-person switch, the guests, End game (Host) and Leave. */
 function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
   const [rules, setRules] = useState(false);
-  const rulesCard = view.phase === "match" ? view.match : null;
+  const rulesMatch = view.phase === "match" ? view.match : null;
   const inSeries = view.phase !== "ended";
   const hasLeft = Boolean(view.series?.standings?.some((s) => s.guest === view.you && s.left));
   const isHost = isActiveHost(view);
   return (
     <Sheet label="Menu" onClose={onClose}>
-      {rulesCard && (
+      {rulesMatch && (
         <>
           <button className="secondary" aria-expanded={rules} onClick={() => setRules(!rules)}>{rules ? "Hide the rules" : "Rules"}</button>
-          {rules && <RulesCard card={rulesCard.rulesCard} matchId={rulesCard.matchId} />}
+          {rules && <RulesCard card={rulesMatch.rulesCard} matchId={rulesMatch.matchId} />}
         </>
       )}
       {inSeries && isHost && (
