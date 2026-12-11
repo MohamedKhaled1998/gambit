@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "../../src/client/cipher-tiles";
+import { canDelete, clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "../../src/shared/cipher-tiles";
 
 describe("cipher tile editing", () => {
   it("starts with 9 empty slots and cursor at 0", () => {
@@ -121,10 +121,18 @@ describe("cipher tile editing", () => {
 
   it("does nothing on delete when no slot at or before cursor is occupied", () => {
     const empty = clearTiles();
+    expect(canDelete(empty)).toBe(false);
     expect(deleteTile(empty)).toBe(empty);
 
     const onlyAfter = { slots: [null, null, "3", null, null, null, null, null, null], cursor: 1 };
+    expect(canDelete(onlyAfter)).toBe(false);
     expect(deleteTile(onlyAfter)).toBe(onlyAfter);
+
+    const atCursor = { slots: [null, null, "3", null, null, null, null, null, null], cursor: 2 };
+    expect(canDelete(atCursor)).toBe(true);
+
+    const afterCursor = { slots: ["1", null, null, null, null, null, null, null, null], cursor: 3 };
+    expect(canDelete(afterCursor)).toBe(true);
   });
 
   it("reports filledTiles only when all 9 slots are filled", () => {

@@ -9,16 +9,8 @@ export interface TileRowState {
 
 export const CIPHER_SLOTS = 9;
 
-/** Resets all slots to empty and puts the cursor at slot 0. */
-export function clearTiles(length = CIPHER_SLOTS): TileRowState {
-  return { slots: Array<TileSlot>(length).fill(null), cursor: 0 };
-}
-
-/** Selects a slot in bounds without changing placed tiles. */
-export function selectSlot(state: TileRowState, index: number): TileRowState {
-  if (!Number.isInteger(index) || index < 0 || index >= state.slots.length) return state;
-  if (index === state.cursor) return state;
-  return { slots: state.slots, cursor: index };
+function inBounds(index: number, length: number): boolean {
+  return Number.isInteger(index) && index >= 0 && index < length;
 }
 
 function nextEmptySlot(slots: readonly TileSlot[], from: number): number | null {
@@ -30,6 +22,26 @@ function nextEmptySlot(slots: readonly TileSlot[], from: number): number | null 
   return null;
 }
 
+function deleteTargetIndex(state: TileRowState): number | null {
+  if (state.slots[state.cursor] !== null) return state.cursor;
+  for (let i = state.cursor - 1; i >= 0; i--) {
+    if (state.slots[i] !== null) return i;
+  }
+  return null;
+}
+
+/** Resets all slots to empty and puts the cursor at slot 0. */
+export function clearTiles(length = CIPHER_SLOTS): TileRowState {
+  return { slots: Array<TileSlot>(length).fill(null), cursor: 0 };
+}
+
+/** Selects a slot in bounds without changing placed tiles. */
+export function selectSlot(state: TileRowState, index: number): TileRowState {
+  if (!inBounds(index, state.slots.length)) return state;
+  if (index === state.cursor) return state;
+  return { slots: state.slots, cursor: index };
+}
+
 /** Places or replaces the tile at the cursor without shifting neighbors, then advances to the next empty slot. */
 export function placeTile(state: TileRowState, tile: string): TileRowState {
   const slots = [...state.slots];
@@ -37,10 +49,6 @@ export function placeTile(state: TileRowState, tile: string): TileRowState {
   const next = nextEmptySlot(slots, state.cursor);
   const cursor = next ?? Math.min(state.cursor + 1, slots.length - 1);
   return { slots, cursor };
-}
-
-function inBounds(index: number, length: number): boolean {
-  return Number.isInteger(index) && index >= 0 && index < length;
 }
 
 /** Moves a placed tile to an empty slot, or swaps two occupied slots without shifting neighbors. */
@@ -56,21 +64,18 @@ export function moveOrSwapTile(state: TileRowState, fromIndex: number, toIndex: 
   return { slots, cursor };
 }
 
+/** Whether deleteTile would remove a tile at or before the current cursor. */
+export function canDelete(state: TileRowState): boolean {
+  return deleteTargetIndex(state) !== null;
+}
+
 /** Clears the selected slot if occupied, or the previous occupied slot if empty, without shifting neighbors. */
 export function deleteTile(state: TileRowState): TileRowState {
-  if (state.slots[state.cursor] !== null) {
-    const slots = [...state.slots];
-    slots[state.cursor] = null;
-    return { slots, cursor: state.cursor };
-  }
-  for (let i = state.cursor - 1; i >= 0; i--) {
-    if (state.slots[i] !== null) {
-      const slots = [...state.slots];
-      slots[i] = null;
-      return { slots, cursor: i };
-    }
-  }
-  return state;
+  const idx = deleteTargetIndex(state);
+  if (idx === null) return state;
+  const slots = [...state.slots];
+  slots[idx] = null;
+  return { slots, cursor: idx };
 }
 
 /** Returns all 9 tiles in slot order when every slot is filled, or null otherwise. */
