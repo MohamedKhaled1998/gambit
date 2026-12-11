@@ -30,7 +30,7 @@ export const THE_VIGIL: VigilDef = {
     video: "vigil",
     durationSeconds: 50,
     script: {
-      en: "Each guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free. Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot. First to five Favours wins early, or most after nine Lots. If Favours are level, more Candle left wins.",
+      en: "Each guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free. Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot. The match ends early once a lead beats the Lots left, or after nine Lots — with more Candle breaking a tie.",
     },
     captions: {
       en: [
@@ -38,7 +38,7 @@ export const THE_VIGIL: VigilDef = {
         { startSeconds: 10, endSeconds: 21, text: "Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free." },
         { startSeconds: 21, endSeconds: 32, text: "Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone." },
         { startSeconds: 32, endSeconds: 42, text: "Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot." },
-        { startSeconds: 42, endSeconds: 50, text: "First to five Favours wins early, or most after nine Lots. If Favours are level, more Candle left wins." },
+        { startSeconds: 42, endSeconds: 50, text: "The match ends early once a lead beats the Lots left, or after nine Lots — with more Candle breaking a tie." },
       ],
     },
   },

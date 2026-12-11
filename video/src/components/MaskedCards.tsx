@@ -1,5 +1,6 @@
 import { interpolate } from "remotion";
 import { FONTS, PALETTE } from "../theme";
+import { LockGlyph } from "./Stage";
 
 export type HandRankId =
   | "four-of-a-kind"
@@ -127,7 +128,6 @@ export function CardRow({
   accused = false,
   dimIndices,
   flipStartFrame,
-  flipIndices,
   frame = 0,
 }: {
   values: readonly (number | null)[];
@@ -138,19 +138,18 @@ export function CardRow({
   accused?: boolean;
   dimIndices?: ReadonlySet<number>;
   flipStartFrame?: number;
-  flipIndices?: ReadonlySet<number>;
   frame?: number;
 }) {
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap }}>
       {values.map((v, i) => {
-        const shouldFlip = flipStartFrame !== undefined && (!flipIndices || flipIndices.has(i));
-        const flip = shouldFlip
-          ? interpolate(frame, [flipStartFrame! + i * 5, flipStartFrame! + i * 5 + 14], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            })
-          : 1;
+        const flip =
+          flipStartFrame !== undefined
+            ? interpolate(frame, [flipStartFrame + i * 5, flipStartFrame + i * 5 + 14], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })
+            : 1;
         return (
           <PlayingCard
             key={i}
@@ -168,14 +167,16 @@ export function CardRow({
   );
 }
 
-/** Single masquerade Chip coin icon with optional count pill. */
+/** Single masquerade Chip coin icon with numeric count or custom label pill. */
 export function ChipBadge({
   amount,
+  label,
   size = 34,
   tone = "gold",
   delta,
 }: {
-  amount: number | string;
+  amount: number;
+  label?: string;
   size?: number;
   tone?: "gold" | "emerald" | "red" | "plum";
   delta?: string;
@@ -215,7 +216,7 @@ export function ChipBadge({
           lineHeight: 1,
         }}
       >
-        {amount}
+        {label ?? amount}
       </span>
       {delta && (
         <span
@@ -315,23 +316,26 @@ export function RankPatternBadge({
         {badge}
       </span>
       <div style={{ display: "flex", gap: 3, alignItems: "center" }}>
-        {pips.map((kind, i) => (
-          <div
-            key={i}
-            style={{
-              width: compact ? 10 : 12,
-              height: compact ? 14 : 17,
-              borderRadius: 2,
-              backgroundColor:
-                kind === 0
-                  ? "rgba(255,255,255,0.08)"
-                  : kind === 2
-                    ? PALETTE.plumBorder
-                    : PALETTE.paper,
-              border: kind === 0 ? "1px solid rgba(255,255,255,0.18)" : `1px solid ${PALETTE.leaf}`,
-            }}
-          />
-        ))}
+        {pips.map((kind, i) => {
+          const isSecondaryGroup = rank !== "straight" && kind === 2;
+          return (
+            <div
+              key={i}
+              style={{
+                width: compact ? 10 : 12,
+                height: compact ? 14 : 17,
+                borderRadius: 2,
+                backgroundColor:
+                  kind === 0
+                    ? "rgba(255,255,255,0.08)"
+                    : isSecondaryGroup
+                      ? PALETTE.plumBorder
+                      : PALETTE.paper,
+                border: kind === 0 ? "1px solid rgba(255,255,255,0.18)" : `1px solid ${PALETTE.leaf}`,
+              }}
+            />
+          );
+        })}
       </div>
       {number !== undefined && (
         <span
@@ -353,6 +357,83 @@ export function RankPatternBadge({
         <span style={{ fontSize: compact ? 18 : 22, fontWeight: 800, color: hit ? PALETTE.crimsonSoft : "rgba(239,230,210,0.5)" }}>
           {hit ? "✓ ↓" : "✕"}
         </span>
+      )}
+    </div>
+  );
+}
+
+/** Shared 4-raise limit pips and no-checking (`0 ✕`) indicator bar. */
+export function RaiseCapBar({ raisesLit, compact = false }: { raisesLit: number; compact?: boolean }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: compact ? 22 : 24 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {[0, 1, 2, 3].map((idx) => (
+          <div
+            key={idx}
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 4,
+              border: `1.5px solid ${PALETTE.leaf}`,
+              backgroundColor: idx < raisesLit ? PALETTE.gold : "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: idx < raisesLit ? PALETTE.ink : PALETTE.leaf,
+              fontWeight: 800,
+              fontSize: 14,
+            }}
+          >
+            ↑
+          </div>
+        ))}
+        <span style={{ fontFamily: FONTS.serif, fontSize: 22, color: PALETTE.leaf, fontWeight: 700 }}>4</span>
+      </div>
+
+      <div
+        style={{
+          padding: compact ? "6px 16px" : "8px 16px",
+          borderRadius: 10,
+          border: `1.5px solid ${PALETTE.crimsonSoft}`,
+          color: PALETTE.crimsonSoft,
+          fontFamily: FONTS.serif,
+          fontSize: compact ? 22 : 24,
+          fontWeight: 700,
+        }}
+      >
+        0 ✕
+      </div>
+    </div>
+  );
+}
+
+/** Sealed Accusation tile shown before simultaneous reveal (shows own choice or `?` when hidden). */
+export function SealedAccusationBox({
+  rank,
+  number,
+  compact = false,
+}: {
+  rank?: HandRankId;
+  number?: number;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: compact ? 8 : 10,
+        padding: compact ? "8px 14px" : "10px 18px",
+        borderRadius: 10,
+        border: `1.5px solid ${rank ? PALETTE.leaf : "rgba(201,162,74,0.5)"}`,
+        backgroundColor: PALETTE.hiddenTile,
+      }}
+    >
+      <LockGlyph size={compact ? 20 : 24} />
+      {rank ? (
+        <RankPatternBadge rank={rank} number={number} sealed compact />
+      ) : (
+        <span style={{ fontFamily: FONTS.serif, fontSize: 26, color: PALETTE.leaf }}>?</span>
       )}
     </div>
   );

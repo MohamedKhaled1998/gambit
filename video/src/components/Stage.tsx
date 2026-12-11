@@ -51,7 +51,7 @@ export function MasqueradeStage({ children }: { children: ReactNode }) {
   );
 }
 
-export type MaskVariant = "gold" | "plum" | "emerald" | "sapphire" | "red" | "silver";
+export type MaskVariant = "gold" | "plum" | "emerald" | "sapphire" | "red";
 
 const MASK_CONFIG: Record<
   MaskVariant,
@@ -62,7 +62,6 @@ const MASK_CONFIG: Record<
   emerald: { fill: PALETTE.emerald, stroke: PALETTE.ink, shape: "cat", feathers: [16, 30, 44], tilts: [-20, 0, 20] },
   sapphire: { fill: "#2f60cc", stroke: "#c7d8ff", shape: "fox", feathers: [22, 38], tilts: [-12, 12] },
   red: { fill: PALETTE.red, stroke: PALETTE.ink, shape: "cat", feathers: [30], tilts: [0] },
-  silver: { fill: "#c3c9d6", stroke: PALETTE.ink, shape: "owl", feathers: [16, 30, 44], tilts: [-20, 0, 20] },
 };
 
 /** Anonymous masquerade mask matching Two-Faced's MaskIcon style (zero names). */

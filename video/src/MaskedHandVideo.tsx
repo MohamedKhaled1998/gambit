@@ -1,5 +1,5 @@
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CardRow, ChipBadge, DealTrack, PotVessel, RankPatternBadge, type HandRankId } from "./components/MaskedCards";
+import { CardRow, ChipBadge, DealTrack, PotVessel, RaiseCapBar, RankPatternBadge, SealedAccusationBox, type HandRankId } from "./components/MaskedCards";
 import { BeatFade, LockGlyph, MaskMark, MasqueradeStage, TimerBadge } from "./components/Stage";
 import { FONTS, PALETTE } from "./theme";
 
@@ -140,14 +140,19 @@ function BeatSetupAndHands() {
 /** Beat 2 (11-24s): 1 ante, smaller-stack cap, 2+2 Table cards, two passes (min 1 then 2, 4 raises, no check), fold wins immediately. */
 function BeatAnteAndBetting() {
   const frame = useCurrentFrame();
-  const anteDone = frame >= 60;
-  const pass2 = frame >= 185;
+  const preAnte = frame < 40;
+  const anteStep = frame >= 40 && frame < 70;
+  const pass1Bet = frame >= 70 && frame < 185;
+  const pass2 = frame >= 185 && frame < 285;
+  const afterTurn = frame >= 185;
   const foldPhase = frame >= 285;
+  const foldAwarded = frame >= 325;
 
-  const goldStack = foldPhase ? 59 : pass2 ? 50 : anteDone ? 56 : 60;
-  const plumStack = foldPhase ? 33 : pass2 ? 32 : anteDone ? 38 : 42;
-  const potAmount = foldPhase ? 14 : pass2 ? 20 : anteDone ? 8 : 2;
-  const raisesLit = pass2 ? 2 : anteDone ? 1 : 0;
+  // Strict 120-chip conservation across every frame: 78 + 42 + 0 = 120 -> ... -> 88 + 32 + 0 = 120.
+  const goldStack = foldAwarded ? 88 : foldPhase ? 64 : pass2 ? 68 : pass1Bet ? 74 : anteStep ? 77 : 78;
+  const plumStack = foldPhase ? 32 : pass2 ? 32 : pass1Bet ? 38 : anteStep ? 41 : 42;
+  const potAmount = foldAwarded ? 0 : foldPhase ? 24 : pass2 ? 20 : pass1Bet ? 8 : anteStep ? 2 : 0;
+  const raisesLit = foldPhase ? 3 : pass2 ? 2 : pass1Bet ? 1 : 0;
 
   return (
     <BeatFade durationInFrames={390}>
@@ -156,11 +161,11 @@ function BeatAnteAndBetting() {
         <div style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <MaskMark variant="gold" size={56} active={!foldPhase} winner={foldPhase} />
-            <ChipBadge amount={goldStack} delta={frame < 70 ? "−1" : undefined} />
+            <ChipBadge amount={goldStack} delta={anteStep ? "−1" : foldAwarded ? "+24" : undefined} />
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <PotVessel amount={potAmount} highlight={foldPhase} />
+            <PotVessel amount={potAmount} highlight={foldPhase && !foldAwarded} />
             <div
               style={{
                 padding: "8px 16px",
@@ -171,6 +176,7 @@ function BeatAnteAndBetting() {
                 fontSize: 22,
                 fontWeight: 700,
                 color: PALETTE.leaf,
+                opacity: preAnte ? 0.35 : 1,
               }}
             >
               ≤ 41
@@ -178,21 +184,21 @@ function BeatAnteAndBetting() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <ChipBadge amount={plumStack} tone="plum" delta={frame < 70 ? "−1" : undefined} />
-            <MaskMark variant="plum" size={56} active={pass2 && !foldPhase} />
+            <ChipBadge amount={plumStack} tone="plum" delta={anteStep ? "−1" : undefined} />
+            <MaskMark variant="plum" size={56} active={pass2} />
           </div>
         </div>
 
         {/* Center: 2 + 2 Table cards */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
           <div style={{ display: "flex", gap: 16 }}>
-            <CardRow values={[9, 6]} width={88} gap={14} flipStartFrame={55} frame={frame} />
+            <CardRow values={[9, 6]} width={88} gap={14} flipStartFrame={70} frame={frame} />
             <CardRow
-              values={pass2 ? [10, 4] : [null, null]}
-              hidden={!pass2}
+              values={afterTurn ? [10, 4] : [null, null]}
+              hidden={!afterTurn}
               width={88}
               gap={14}
-              flipStartFrame={pass2 ? 185 : undefined}
+              flipStartFrame={afterTurn ? 185 : undefined}
               frame={frame}
             />
           </div>
@@ -211,46 +217,10 @@ function BeatAnteAndBetting() {
                 color: PALETTE.paper,
               }}
             >
-              ≥ {pass2 ? 2 : 1}
+              ≥ {afterTurn ? 2 : 1}
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {[0, 1, 2, 3].map((idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 4,
-                    border: `1.5px solid ${PALETTE.leaf}`,
-                    backgroundColor: idx < raisesLit ? PALETTE.gold : "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: idx < raisesLit ? PALETTE.ink : PALETTE.leaf,
-                    fontWeight: 800,
-                    fontSize: 14,
-                  }}
-                >
-                  ↑
-                </div>
-              ))}
-              <span style={{ fontFamily: FONTS.serif, fontSize: 22, color: PALETTE.leaf, fontWeight: 700 }}>4</span>
-            </div>
-
-            <div
-              style={{
-                padding: "8px 16px",
-                borderRadius: 10,
-                border: `1.5px solid ${PALETTE.crimsonSoft}`,
-                color: PALETTE.crimsonSoft,
-                fontFamily: FONTS.serif,
-                fontSize: 24,
-                fontWeight: 700,
-              }}
-            >
-              0 ✕
-            </div>
+            <RaiseCapBar raisesLit={raisesLit} />
           </div>
         </div>
 
@@ -278,7 +248,7 @@ function BeatAnteAndBetting() {
             <CardRow values={[null, null]} hidden width={30} gap={4} />
             <span style={{ fontSize: 26, color: PALETTE.crimsonSoft, fontWeight: 800 }}>↩ ✕</span>
             <span style={{ fontSize: 26, color: PALETTE.gold, fontWeight: 700 }}>→</span>
-            <PotVessel amount={14} highlight={foldPhase} />
+            <PotVessel amount={24} highlight={foldPhase} />
             <div style={{ display: "flex", alignItems: "center", gap: 6, opacity: 0.7 }}>
               <LockGlyph size={22} color={PALETTE.crimsonSoft} />
               <span style={{ fontSize: 24, color: PALETTE.crimsonSoft, fontWeight: 800 }}>✕</span>
@@ -322,20 +292,7 @@ function BeatAccusations() {
               {revealed ? (
                 <RankPatternBadge rank="straight" number={10} hit />
               ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: "10px 18px",
-                    borderRadius: 10,
-                    border: `1.5px solid ${PALETTE.leaf}`,
-                    backgroundColor: PALETTE.hiddenTile,
-                  }}
-                >
-                  <LockGlyph size={24} />
-                  <RankPatternBadge rank="straight" number={10} sealed compact />
-                </div>
+                <SealedAccusationBox rank="straight" number={10} />
               )}
             </div>
 
@@ -366,20 +323,7 @@ function BeatAccusations() {
                   <ChipBadge amount={0} size={26} tone="emerald" />
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: "10px 18px",
-                    borderRadius: 10,
-                    border: "1.5px solid rgba(201,162,74,0.5)",
-                    backgroundColor: PALETTE.hiddenTile,
-                  }}
-                >
-                  <LockGlyph size={24} />
-                  <span style={{ fontFamily: FONTS.serif, fontSize: 26, color: PALETTE.leaf }}>?</span>
-                </div>
+                <SealedAccusationBox />
               )}
             </div>
 

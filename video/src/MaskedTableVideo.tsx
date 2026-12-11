@@ -1,6 +1,6 @@
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CardRow, ChipBadge, DealTrack, PotVessel, RankPatternBadge } from "./components/MaskedCards";
-import { BeatFade, LockGlyph, MaskMark, MasqueradeStage, type MaskVariant } from "./components/Stage";
+import { CardRow, ChipBadge, DealTrack, PotVessel, RaiseCapBar, RankPatternBadge, SealedAccusationBox } from "./components/MaskedCards";
+import { BeatFade, MaskMark, MasqueradeStage, type MaskVariant } from "./components/Stage";
 import { FONTS, PALETTE } from "./theme";
 
 /** Progress bar toward Safe Target (e.g. 80). */
@@ -164,16 +164,19 @@ function BeatTableAndTarget() {
 /** Beat 2 (11-24s): All ante 1, fixed cap = smallest stack, 2+2 Table cards, seat-order betting (min 1, min 2, 4 raises). */
 function BeatTableBettingAndCap() {
   const frame = useCurrentFrame();
-  const anteDone = frame >= 60;
+  const preAnte = frame < 40;
+  const anteStep = frame >= 40 && frame < 70;
+  const pass1Bet = frame >= 70 && frame < 195;
   const pass2 = frame >= 195;
-  const activeSeat = pass2 ? (frame < 290 ? 0 : 1) : frame < 115 ? 0 : frame < 155 ? 1 : 2;
-  const pot = pass2 ? 46 : anteDone ? 22 : 4;
+  const activeSeat = preAnte || anteStep ? -1 : pass2 ? (frame < 290 ? 0 : 1) : frame < 115 ? 0 : frame < 155 ? 1 : 2;
+  const pot = pass2 ? 46 : pass1Bet ? 22 : anteStep ? 4 : 0;
 
+  // Strict 240-chip conservation (4 * 60) across every frame, continuous into Beat 3 & Beat 4.
   const seatData: Array<{ variant: MaskVariant; chips: number; isCap?: boolean; folded?: boolean }> = [
-    { variant: "gold", chips: pass2 ? 45 : anteDone ? 53 : 59 },
-    { variant: "plum", chips: pass2 ? 45 : anteDone ? 53 : 59 },
-    { variant: "emerald", chips: pass2 ? 24 : anteDone ? 32 : 38, isCap: true },
-    { variant: "sapphire", chips: 58, folded: frame >= 165 },
+    { variant: "gold", chips: pass2 ? 45 : pass1Bet ? 53 : anteStep ? 59 : 60 },
+    { variant: "plum", chips: pass2 ? 50 : pass1Bet ? 58 : anteStep ? 64 : 65 },
+    { variant: "emerald", chips: pass2 ? 25 : pass1Bet ? 33 : anteStep ? 39 : 40, isCap: true },
+    { variant: "sapphire", chips: preAnte ? 75 : 74, folded: frame >= 165 },
   ];
 
   return (
@@ -203,11 +206,11 @@ function BeatTableBettingAndCap() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <MaskMark variant={s.variant} size={42} active={activeSeat === idx && !s.folded} />
-                <ChipBadge amount={s.chips} size={26} tone={s.isCap ? "gold" : "plum"} delta={frame < 65 ? "−1" : undefined} />
+                <ChipBadge amount={s.chips} size={26} tone={s.isCap ? "gold" : "plum"} delta={anteStep ? "−1" : undefined} />
               </div>
               {s.isCap && (
-                <span style={{ fontFamily: FONTS.serif, fontSize: 18, fontWeight: 700, color: PALETTE.gold }}>
-                  ↓ ≤ 38
+                <span style={{ fontFamily: FONTS.serif, fontSize: 18, fontWeight: 700, color: PALETTE.gold, opacity: preAnte ? 0.35 : 1 }}>
+                  ↓ ≤ 39
                 </span>
               )}
               {s.folded && <span style={{ fontSize: 20, color: PALETTE.crimsonSoft, fontWeight: 800 }}>↩ ✕</span>}
@@ -229,9 +232,10 @@ function BeatTableBettingAndCap() {
                 fontSize: 24,
                 fontWeight: 700,
                 color: PALETTE.gold,
+                opacity: preAnte ? 0.35 : 1,
               }}
             >
-              ≤ 38
+              ≤ 39
             </div>
             <div
               style={{
@@ -249,7 +253,7 @@ function BeatTableBettingAndCap() {
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            <CardRow values={[9, 6]} width={88} gap={14} flipStartFrame={55} frame={frame} />
+            <CardRow values={[9, 6]} width={88} gap={14} flipStartFrame={70} frame={frame} />
             <CardRow
               values={pass2 ? [10, 4] : [null, null]}
               hidden={!pass2}
@@ -262,44 +266,7 @@ function BeatTableBettingAndCap() {
         </div>
 
         {/* Raise pips & no checking */}
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {[0, 1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 4,
-                  border: `1.5px solid ${PALETTE.leaf}`,
-                  backgroundColor: idx < (pass2 ? 2 : 1) ? PALETTE.gold : "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: idx < (pass2 ? 2 : 1) ? PALETTE.ink : PALETTE.leaf,
-                  fontWeight: 800,
-                  fontSize: 14,
-                }}
-              >
-                ↑
-              </div>
-            ))}
-            <span style={{ fontFamily: FONTS.serif, fontSize: 22, color: PALETTE.leaf, fontWeight: 700 }}>4</span>
-          </div>
-          <div
-            style={{
-              padding: "6px 16px",
-              borderRadius: 10,
-              border: `1.5px solid ${PALETTE.crimsonSoft}`,
-              color: PALETTE.crimsonSoft,
-              fontFamily: FONTS.serif,
-              fontSize: 22,
-              fontWeight: 700,
-            }}
-          >
-            0 ✕
-          </div>
-        </div>
+        <RaiseCapBar raisesLit={pass2 ? 2 : pass1Bet ? 1 : 0} compact />
       </div>
     </BeatFade>
   );
@@ -370,20 +337,7 @@ function BeatTableAccusationsAndShowdown() {
 
                 {/* Sealed -> Revealed Accusation */}
                 {!revealed ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "8px 14px",
-                      borderRadius: 10,
-                      border: `1.5px solid ${PALETTE.leaf}`,
-                      backgroundColor: PALETTE.hiddenTile,
-                    }}
-                  >
-                    <LockGlyph size={20} />
-                    <RankPatternBadge rank={s.accRank} number={s.accNum} sealed compact />
-                  </div>
+                  <SealedAccusationBox rank={s.accRank} number={s.accNum} compact />
                 ) : (
                   <RankPatternBadge rank={s.accRank} number={s.accNum} hit={s.hit} compact />
                 )}
@@ -391,6 +345,7 @@ function BeatTableAccusationsAndShowdown() {
                 {/* Hand cards */}
                 <CardRow
                   values={s.cards}
+                  hidden={!showdown}
                   width={68}
                   gap={10}
                   highlights={won ? new Set([0, 1]) : undefined}
@@ -456,9 +411,9 @@ function BeatSafeGiftAndOut() {
             </div>
           </div>
 
-          {/* Gift arrow: 91 - 80 = 11 -> 3 + 3 + 3 + (1, 1) */}
+          {/* Gift arrow: 91 - 80 = 11 -> 4 + 4 + 3 in seat order */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-            <ChipBadge amount="91 − 80 = 11" size={28} tone="gold" />
+            <ChipBadge amount={11} label="91 − 80 = 11" size={28} tone="gold" />
             <span style={{ fontSize: 34, color: PALETTE.gold, fontWeight: 800 }}>→</span>
             <span style={{ fontFamily: FONTS.serif, fontSize: 22, fontWeight: 700, color: PALETTE.paper }}>
               11 ÷ 3 → 4 · 4 · 3
@@ -468,9 +423,9 @@ function BeatSafeGiftAndOut() {
           {/* Remaining 3 seats receiving Gift in seat order */}
           <div style={{ display: "flex", gap: 18 }}>
             {[
-              { variant: "plum" as const, before: 45, add: "+4", after: 49 },
-              { variant: "emerald" as const, before: 45, add: "+4", after: 49 },
-              { variant: "sapphire" as const, before: 59, add: "+3", after: 62 },
+              { variant: "plum" as const, before: 50, add: "+4", after: 54 },
+              { variant: "emerald" as const, before: 25, add: "+4", after: 29 },
+              { variant: "sapphire" as const, before: 74, add: "+3", after: 77 },
             ].map((seat) => (
               <div
                 key={seat.variant}
@@ -538,16 +493,32 @@ function BeatSafeGiftAndOut() {
   );
 }
 
+type RankingTone = "emerald" | "gold" | "red" | "muted";
+
+const RANKING_TONE_STYLE: Record<RankingTone, { border: string; bg: string; text: string }> = {
+  emerald: { border: PALETTE.emerald, bg: "rgba(29,154,107,0.12)", text: PALETTE.emerald },
+  gold: { border: PALETTE.leaf, bg: "rgba(201,162,74,0.08)", text: PALETTE.gold },
+  red: { border: PALETTE.red, bg: "rgba(200,53,44,0.08)", text: PALETTE.crimsonSoft },
+  muted: { border: "rgba(255,255,255,0.22)", bg: "rgba(255,255,255,0.02)", text: "rgba(239,230,210,0.5)" },
+};
+
 /** Beat 5 (47-56s): Ends at <=1 table guest or 10 Deals; Final Ranking order (Safe -> Table -> Out -> Leavers). */
 function BeatFinalRanking() {
   const frame = useCurrentFrame();
 
-  const ranks: Array<{ place: number; variant: MaskVariant; badge: string; tone: "emerald" | "gold" | "red" | "muted" }> = [
+  // Consistent 4-guest table (Target 80, 4 * 60 = 240 total Chips: 80 + 80 + 52 + 28 = 240).
+  const ranks: Array<{ place: number; variant: MaskVariant; badge: string; tone: RankingTone }> = [
     { place: 1, variant: "gold", badge: "★ 80  (#1)", tone: "emerald" },
     { place: 2, variant: "emerald", badge: "★ 80  (#2)", tone: "emerald" },
-    { place: 3, variant: "plum", badge: "54", tone: "gold" },
-    { place: 4, variant: "sapphire", badge: "0 ✕  (↑)", tone: "red" },
-    { place: 5, variant: "red", badge: "↪ ✕", tone: "muted" },
+    { place: 3, variant: "plum", badge: "52", tone: "gold" },
+    { place: 4, variant: "sapphire", badge: "28", tone: "gold" },
+  ];
+
+  const orderTiers: Array<{ glyph: string; tone: RankingTone }> = [
+    { glyph: "★", tone: "emerald" },
+    { glyph: "●", tone: "gold" },
+    { glyph: "0 ✕ (↑)", tone: "red" },
+    { glyph: "↪ ✕", tone: "muted" },
   ];
 
   return (
@@ -574,26 +545,11 @@ function BeatFinalRanking() {
           </div>
         </div>
 
-        {/* Right: Ordered Final Ranking */}
+        {/* Right: Ordered 4-Guest Final Ranking + 4-tier priority legend */}
         <div style={{ flex: 1.28, display: "flex", flexDirection: "column", gap: 14 }}>
           {ranks.map((r, i) => {
             const op = interpolate(frame, [i * 18, i * 18 + 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const border =
-              r.tone === "emerald"
-                ? PALETTE.emerald
-                : r.tone === "gold"
-                  ? PALETTE.leaf
-                  : r.tone === "red"
-                    ? PALETTE.red
-                    : "rgba(255,255,255,0.22)";
-            const bg =
-              r.tone === "emerald"
-                ? "rgba(29,154,107,0.12)"
-                : r.tone === "gold"
-                  ? "rgba(201,162,74,0.08)"
-                  : r.tone === "red"
-                    ? "rgba(200,53,44,0.08)"
-                    : "rgba(255,255,255,0.02)";
+            const style = RANKING_TONE_STYLE[r.tone];
             return (
               <div
                 key={r.place}
@@ -604,8 +560,8 @@ function BeatFinalRanking() {
                   justifyContent: "space-between",
                   padding: "12px 26px",
                   borderRadius: 14,
-                  border: `1.5px solid ${border}`,
-                  backgroundColor: bg,
+                  border: `1.5px solid ${style.border}`,
+                  backgroundColor: style.bg,
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
@@ -614,26 +570,38 @@ function BeatFinalRanking() {
                   </span>
                   <MaskMark variant={r.variant} size={46} winner={r.place === 1} />
                 </div>
-                <span
-                  style={{
-                    fontFamily: FONTS.serif,
-                    fontSize: 28,
-                    fontWeight: 700,
-                    color:
-                      r.tone === "emerald"
-                        ? PALETTE.emerald
-                        : r.tone === "gold"
-                          ? PALETTE.gold
-                          : r.tone === "red"
-                            ? PALETTE.crimsonSoft
-                            : "rgba(239,230,210,0.5)",
-                  }}
-                >
+                <span style={{ fontFamily: FONTS.serif, fontSize: 28, fontWeight: 700, color: style.text }}>
                   {r.badge}
                 </span>
               </div>
             );
           })}
+
+          {/* 4-tier Final Ranking order: Safe > Table > Out (last out highest) > Leavers */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 6 }}>
+            {orderTiers.map((tier, idx) => {
+              const style = RANKING_TONE_STYLE[tier.tone];
+              return (
+                <div key={tier.glyph} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {idx > 0 && <span style={{ fontFamily: FONTS.serif, fontSize: 22, fontWeight: 700, color: PALETTE.leaf }}>&gt;</span>}
+                  <div
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: 999,
+                      border: `1.5px solid ${style.border}`,
+                      backgroundColor: style.bg,
+                      fontFamily: FONTS.serif,
+                      fontSize: 20,
+                      fontWeight: 700,
+                      color: style.text,
+                    }}
+                  >
+                    {tier.glyph}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </BeatFade>
