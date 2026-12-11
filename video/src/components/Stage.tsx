@@ -51,6 +51,20 @@ export function MasqueradeStage({ children }: { children: ReactNode }) {
   );
 }
 
+export type MaskVariant = "gold" | "plum" | "emerald" | "sapphire" | "red" | "silver";
+
+const MASK_CONFIG: Record<
+  MaskVariant,
+  { fill: string; stroke: string; shape: "fox" | "owl" | "cat"; feathers: number[]; tilts: number[] }
+> = {
+  gold: { fill: PALETTE.gold, stroke: PALETTE.ink, shape: "fox", feathers: [30], tilts: [0] },
+  plum: { fill: "#9d4572", stroke: PALETTE.plumBorder, shape: "owl", feathers: [22, 38], tilts: [-12, 12] },
+  emerald: { fill: PALETTE.emerald, stroke: PALETTE.ink, shape: "cat", feathers: [16, 30, 44], tilts: [-20, 0, 20] },
+  sapphire: { fill: "#2f60cc", stroke: "#c7d8ff", shape: "fox", feathers: [22, 38], tilts: [-12, 12] },
+  red: { fill: PALETTE.red, stroke: PALETTE.ink, shape: "cat", feathers: [30], tilts: [0] },
+  silver: { fill: "#c3c9d6", stroke: PALETTE.ink, shape: "owl", feathers: [16, 30, 44], tilts: [-20, 0, 20] },
+};
+
 /** Anonymous masquerade mask matching Two-Faced's MaskIcon style (zero names). */
 export function MaskMark({
   variant,
@@ -60,18 +74,14 @@ export function MaskMark({
   totalPips = 0,
   winner = false,
 }: {
-  variant: "gold" | "plum";
+  variant: MaskVariant;
   size?: number;
   active?: boolean;
   pips?: number;
   totalPips?: number;
   winner?: boolean;
 }) {
-  const fill = variant === "gold" ? PALETTE.gold : "#9d4572";
-  const stroke = variant === "plum" ? PALETTE.plumBorder : PALETTE.ink;
-  const isFox = variant === "gold";
-  const feathers = variant === "gold" ? [30] : [22, 38];
-  const tilts = variant === "gold" ? [0] : [-12, 12];
+  const { fill, stroke, shape, feathers, tilts } = MASK_CONFIG[variant];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
@@ -111,9 +121,13 @@ export function MaskMark({
               strokeWidth="1.6"
             />
           ))}
-          {isFox ? (
+          {shape === "fox" && (
             <path d="M10 30 L8 12 L22 22 L38 22 L52 12 L50 30 Z" fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round" />
-          ) : (
+          )}
+          {shape === "cat" && (
+            <path d="M10 30 L12 12 L24 22 L36 22 L48 12 L50 30 Z" fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round" />
+          )}
+          {shape === "owl" && (
             <>
               <circle cx="16" cy="22" r="7" fill={fill} stroke={stroke} strokeWidth="2" />
               <circle cx="44" cy="22" r="7" fill={fill} stroke={stroke} strokeWidth="2" />
@@ -126,7 +140,7 @@ export function MaskMark({
             strokeWidth="2"
             strokeLinejoin="round"
           />
-          {!isFox && <path d="M22 28 Q30 24 38 28" fill="none" stroke={stroke} strokeWidth="1.6" />}
+          {shape === "owl" && <path d="M22 28 Q30 24 38 28" fill="none" stroke={stroke} strokeWidth="1.6" />}
           <ellipse cx="21" cy="35" rx="4.5" ry="3.2" fill={PALETTE.ink} />
           <ellipse cx="39" cy="35" rx="4.5" ry="3.2" fill={PALETTE.ink} />
         </svg>

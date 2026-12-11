@@ -31,17 +31,17 @@ export const THE_MASKED_HAND: MaskedHandDef = {
   },
   explainer: {
     video: "masked-hand",
-    durationSeconds: 52,
+    durationSeconds: 55,
     script: {
-      en: "Play seven Deals starting with sixty Chips each. Make the best five-card Hand from your two Hidden cards and four Table cards. Both guests ante one Chip. Two Table cards turn up for a betting pass, then two more for a second pass, with no checking. Before showdown, each guest may seal one Accusation naming a hand rank and number. Any exact match falls to last. At showdown, the best unaccused Hand takes the Pot, or a fold wins the Pot immediately without an Accusation. Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed.",
+      en: "Play up to seven Deals starting with sixty Chips each. Make the best five-card Hand from your two Hidden cards and four Table cards. Both ante one Chip, capped at the smaller stack. Two Table cards turn up for the first betting pass, then two more for the second, with no checking and up to four raises. Folding wins the Pot at once. Before showdown, each guest may seal one Accusation naming a Hand rank and number. Any exact match, even your own, drops below every unaccused Hand; a miss costs nothing. At showdown, the best unaccused Hand takes the Pot. If all Hands are accused or tied through hidden cards, the Pot splits. Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed.",
     },
     captions: {
       en: [
-        { startSeconds: 0, endSeconds: 11, text: "Play seven Deals starting with sixty Chips each. Make the best five-card Hand from your two Hidden cards and four Table cards." },
-        { startSeconds: 11, endSeconds: 22, text: "Both guests ante one Chip. Two Table cards turn up for a betting pass, then two more for a second pass, with no checking." },
-        { startSeconds: 22, endSeconds: 33, text: "Before showdown, each guest may seal one Accusation naming a hand rank and number. Any exact match falls to last." },
-        { startSeconds: 33, endSeconds: 43, text: "At showdown, the best unaccused Hand takes the Pot, or a fold wins the Pot immediately without an Accusation." },
-        { startSeconds: 43, endSeconds: 52, text: "Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed." },
+        { startSeconds: 0, endSeconds: 11, text: "Play up to seven Deals starting with sixty Chips each. Make the best five-card Hand from your two Hidden cards and four Table cards." },
+        { startSeconds: 11, endSeconds: 24, text: "Both ante one Chip, capped at the smaller stack. Two Table cards turn up for the first betting pass, then two more for the second, with no checking and up to four raises. Folding wins the Pot at once." },
+        { startSeconds: 24, endSeconds: 36, text: "Before showdown, each guest may seal one Accusation naming a Hand rank and number. Any exact match, even your own, drops below every unaccused Hand; a miss costs nothing." },
+        { startSeconds: 36, endSeconds: 46, text: "At showdown, the best unaccused Hand takes the Pot. If all Hands are accused or tied through hidden cards, the Pot splits." },
+        { startSeconds: 46, endSeconds: 55, text: "Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed." },
       ],
     },
   },
@@ -82,17 +82,17 @@ export const THE_MASKED_TABLE: MaskedHandDef = {
   },
   explainer: {
     video: "masked-table",
-    durationSeconds: 55,
+    durationSeconds: 56,
     script: {
-      en: "Three to six guests play up to ten Deals from sixty Chips each, racing to reach the Target chip count. Everyone antes one Chip. Two Table cards turn up, then two more, with betting in seat order and no checking. Before showdown, anyone still in may seal one Accusation naming a rank and number; every exact match falls to last. Reach the Target after a Pot to become Safe and leave the table; Chips above the Target become a Gift split among the table. Run out of Chips for the ante and you are Out. Safe guests rank first in order, then table guests by Chips, then Out guests.",
+      en: "Three to six guests play up to ten Deals starting with sixty Chips each, racing to reach the Target chip count. Everyone at the table antes one Chip, setting the cap at the smallest stack. Two Table cards turn up, then two more, with betting in seat order and no checking. Before showdown, everyone still in may seal one Accusation naming a Hand rank and number. Every exact match drops to last, and the best unaccused Hand takes the Pot. Reach the Target after a Pot to keep it and leave Safe, splitting Chips above it as a Gift around the table. Zero Chips puts you Out with no comeback, and a leaver's Chips become a Gift too. The match ends when one guest remains or after ten Deals. Final Ranking orders Safe guests first, then table guests by Chips, then Out guests — last out highest — and leavers last.",
     },
     captions: {
       en: [
-        { startSeconds: 0, endSeconds: 11, text: "Three to six guests play up to ten Deals from sixty Chips each, racing to reach the Target chip count." },
-        { startSeconds: 11, endSeconds: 23, text: "Everyone antes one Chip. Two Table cards turn up, then two more, with betting in seat order and no checking." },
-        { startSeconds: 23, endSeconds: 34, text: "Before showdown, anyone still in may seal one Accusation naming a rank and number; every exact match falls to last." },
-        { startSeconds: 34, endSeconds: 46, text: "Reach the Target after a Pot to become Safe and leave the table; Chips above the Target become a Gift split among the table." },
-        { startSeconds: 46, endSeconds: 55, text: "Run out of Chips for the ante and you are Out. Safe guests rank first in order, then table guests by Chips, then Out guests." },
+        { startSeconds: 0, endSeconds: 11, text: "Three to six guests play up to ten Deals starting with sixty Chips each, racing to reach the Target chip count." },
+        { startSeconds: 11, endSeconds: 24, text: "Everyone at the table antes one Chip, setting the cap at the smallest stack. Two Table cards turn up, then two more, with betting in seat order and no checking." },
+        { startSeconds: 24, endSeconds: 35, text: "Before showdown, everyone still in may seal one Accusation naming a Hand rank and number. Every exact match drops to last, and the best unaccused Hand takes the Pot." },
+        { startSeconds: 35, endSeconds: 47, text: "Reach the Target after a Pot to keep it and leave Safe, splitting Chips above it as a Gift around the table. Zero Chips puts you Out with no comeback, and a leaver's Chips become a Gift too." },
+        { startSeconds: 47, endSeconds: 56, text: "The match ends when one guest remains or after ten Deals. Final Ranking orders Safe guests first, then table guests by Chips, then Out guests — last out highest — and leavers last." },
       ],
     },
   },

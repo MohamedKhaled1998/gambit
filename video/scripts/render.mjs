@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const videoRoot = path.resolve(__dirname, "..");
 const outDir = path.resolve(videoRoot, "..", "src", "client", "public", "video");
 
-const ALL_IDS = ["cipher", "weave", "quadrille"];
+const ALL_IDS = ["cipher", "weave", "quadrille", "vigil", "masked-hand", "masked-table"];
 const requested = process.argv.slice(2);
 const targets = requested.length > 0 ? requested : ALL_IDS;
 

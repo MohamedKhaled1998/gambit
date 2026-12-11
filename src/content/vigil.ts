@@ -28,17 +28,17 @@ export const THE_VIGIL: VigilDef = {
   },
   explainer: {
     video: "vigil",
-    durationSeconds: 48,
+    durationSeconds: 50,
     script: {
-      en: "Each guest holds a three-minute Candle to bid across nine hidden Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or let go to sit out free. Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot. Most Favours after nine Lots wins, or most Candle left if level. An uncatchable lead wins early.",
+      en: "Each guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free. Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot. First to five Favours wins early, or most after nine Lots. If Favours are level, more Candle left wins.",
     },
     captions: {
       en: [
-        { startSeconds: 0, endSeconds: 10, text: "Each guest holds a three-minute Candle to bid across nine hidden Lots for nine Favours." },
-        { startSeconds: 10, endSeconds: 21, text: "Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or let go to sit out free." },
+        { startSeconds: 0, endSeconds: 10, text: "Each guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours." },
+        { startSeconds: 10, endSeconds: 21, text: "Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free." },
         { startSeconds: 21, endSeconds: 32, text: "Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone." },
-        { startSeconds: 32, endSeconds: 41, text: "Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot." },
-        { startSeconds: 41, endSeconds: 48, text: "Most Favours after nine Lots wins, or most Candle left if level. An uncatchable lead wins early." },
+        { startSeconds: 32, endSeconds: 42, text: "Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot." },
+        { startSeconds: 42, endSeconds: 50, text: "First to five Favours wins early, or most after nine Lots. If Favours are level, more Candle left wins." },
       ],
     },
   },

@@ -1,9 +1,14 @@
 import { Composition } from "remotion";
 import { THE_CIPHER } from "../../src/content/library";
+import { THE_MASKED_HAND, THE_MASKED_TABLE } from "../../src/content/masked-hand";
 import { THE_QUADRILLE } from "../../src/content/quadrille";
+import { THE_VIGIL } from "../../src/content/vigil";
 import { THE_WEAVE } from "../../src/content/weave";
 import { CipherVideo } from "./CipherVideo";
+import { MaskedHandVideo } from "./MaskedHandVideo";
+import { MaskedTableVideo } from "./MaskedTableVideo";
 import { QuadrilleVideo } from "./QuadrilleVideo";
+import { VigilVideo } from "./VigilVideo";
 import { WeaveVideo } from "./WeaveVideo";
 
 const FPS = 30;
@@ -31,6 +36,30 @@ export const RemotionRoot = () => {
         id="quadrille"
         component={QuadrilleVideo}
         durationInFrames={THE_QUADRILLE.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="vigil"
+        component={VigilVideo}
+        durationInFrames={THE_VIGIL.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="masked-hand"
+        component={MaskedHandVideo}
+        durationInFrames={THE_MASKED_HAND.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="masked-table"
+        component={MaskedTableVideo}
+        durationInFrames={THE_MASKED_TABLE.explainer.durationSeconds * FPS}
         fps={FPS}
         width={1280}
         height={720}
