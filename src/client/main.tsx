@@ -22,36 +22,39 @@ function App() {
   const [watchOnly, setWatchOnly] = useState<{ code: string; name: string } | null>(null);
   const link = useRef<ReturnType<typeof connect> | null>(null);
 
+  function returnHome({ clearError, clearCode, notice: nextNotice }: { clearError: boolean; clearCode: boolean; notice?: string | null }) {
+    forgetSeat();
+    setPendingJoin(null);
+    setSeat(null);
+    setView(null);
+    if (clearError) setError(null);
+    if (clearCode) setCode("");
+    if (location.search) history.replaceState(null, "", "/");
+    if (nextNotice !== undefined) setNotice(nextNotice);
+  }
+
   useEffect(() => {
     const target = seat ? { code: seat.code, token: seat.token, join: undefined, role: "play" as const } : pendingJoin ? { code: pendingJoin.code, token: null, join: pendingJoin.name, role: pendingJoin.role } : null;
     if (!target) return;
     const handlers = {
       onView: (v: GuestView, o: number) => {
         if (v.phase === "ended" && v.cancelled) {
-          forgetSeat();
-          setPendingJoin(null);
-          setSeat(null);
-          setView(null);
-          setError(null);
-          setCode("");
-          if (location.search) history.replaceState(null, "", "/");
-          setNotice(v.you === v.host ? "You cancelled the game." : "The Host cancelled the game.");
+          returnHome({ clearError: true, clearCode: true, notice: v.you === v.host ? "You cancelled the game." : "The Host cancelled the game." });
           return;
         }
         setError(null); setOffset(o); setView(v);
       },
-      onError: setError,
+      onError: (reason: string) => {
+        setError(reason);
+        // Leave CLOSE_FULL / CLOSE_WATCH_ONLY sockets open so onClosed handles their transitions.
+        if (!seat && reason !== "this game is full" && reason !== "no seat is free" && reason !== "doors are closed") setPendingJoin(null);
+      },
       onRejoin: (guest: string, token: string) => setLinks((l) => ({ ...l, [guest]: token })),
       onClosed: (c: number) => {
         if (c === CLOSE_FULL) { setPendingJoin(null); setFull(true); }
         else if (c === CLOSE_WATCH_ONLY && pendingJoin) { setPendingJoin(null); setWatchOnly({ code: pendingJoin.code, name: pendingJoin.name }); }
-        else if (c === CLOSE_NO_SEAT || c === CLOSE_REMOVED) {
-          forgetSeat();
-          setPendingJoin(null);
-          setSeat(null);
-          setView(null);
-          if (location.search) history.replaceState(null, "", "/");
-        }
+        else if (c === CLOSE_REMOVED) returnHome({ clearError: true, clearCode: true });
+        else if (c === CLOSE_NO_SEAT) returnHome({ clearError: false, clearCode: false });
         else if (c === CLOSE_TAKEN_OVER) setError("This game is open in another tab.");
       },
     };
@@ -70,6 +73,7 @@ function App() {
 
   async function create(kind: GameKind) {
     setNotice(null);
+    setPendingJoin(null);
     const res = await fetch("/api/games", { method: "POST", body: JSON.stringify({ name, kind }) });
     const grant = (await res.json()) as SeatGrant | { error: string };
     if ("error" in grant) return setError(grant.error);
@@ -87,7 +91,7 @@ function App() {
   if (!view) return <><Loading />{error && <p className="error loading-error">{error}</p>}</>;
 
   if (view.phase !== "foyer") return <Game view={view} offset={offset} code={seat?.code ?? ""} links={links} act={(a) => link.current?.act(a)} error={error} />;
-  return <Foyer view={view} code={seat?.code ?? ""} act={(a) => link.current?.act(a)} error={error} />;
+  return <Foyer view={view} code={seat?.code ?? ""} act={(a) => link.current?.act(a)} error={error} onLeave={() => returnHome({ clearError: true, clearCode: true })} />;
 }
 
 unlockOnFirstTap();

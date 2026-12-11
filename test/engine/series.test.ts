@@ -165,7 +165,7 @@ describe("Rematch", () => {
 });
 
 describe("The Host ending the game early", () => {
-  it("shows the end screen with no series winner during intro, match, or break", () => {
+  it("shows the end screen with no series winner during the Prelude or break", () => {
     const inPrelude = must(foyerWith(2), { type: "start", guest: "g0" }, 1_000);
     expect(inPrelude.match?.intro?.step).toBe("prelude");
     const endedPrelude = must(inPrelude, { type: "endGame", guest: "g0" }, 1_500);

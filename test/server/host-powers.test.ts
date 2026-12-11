@@ -92,6 +92,14 @@ describe("cancelling or leaving the Foyer over WebSockets", () => {
     const late = await Client.connect(grant.code);
     late.send({ type: "join", name: "Di" });
     await late.until(() => late.errors().includes("the game has ended"));
+    await late.until(() => late.closed !== null);
+    expect(late.closed!.code).toBe(CLOSE_NO_SEAT);
+
+    const lateWatch = await Client.connect(grant.code);
+    lateWatch.send({ type: "join", name: "Eve", role: "watch" });
+    await lateWatch.until(() => lateWatch.errors().includes("the game has ended"));
+    await lateWatch.until(() => lateWatch.closed !== null);
+    expect(lateWatch.closed!.code).toBe(CLOSE_NO_SEAT);
   });
 
   it("lets a non-Host guest leave the Foyer, closes their socket, invalidates their token, and frees the seat", async () => {

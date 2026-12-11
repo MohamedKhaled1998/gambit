@@ -1,15 +1,15 @@
 import { CODE_LENGTH, MAX_NAME_LENGTH, SALON_MIN_GUESTS, SOIREE_LENGTHS, SOIREE_MATCHES, type ClientAction, type GameKind, type GuestView, type SoireeLength } from "../shared/types";
 import { MaskIcon } from "./mask";
-import { GalleryStrip, InPersonSwitch } from "./screens";
+import { GalleryStrip, InPersonSwitch, isOnlooker } from "./screens";
 import { salonOpen } from "./salon";
 import { useMusic } from "./audio";
-import { ConfirmAction, DockSlot, Shell, ShellHeader } from "./shell";
+import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
 import { useState } from "react";
 
 type Act = (action: ClientAction) => void;
 
-/** The header Home, the Foyer and the full-game card share with the rest of the shell: no menu, no clock, no score. */
-const entranceHeader = (phase: string) => <ShellHeader phase={phase} deadline={null} now={0} score={null} />;
+/** The header Home, the Foyer and the full-game card share with the rest of the shell: no clock, no score, and an optional menu. */
+const entranceHeader = (phase: string, onMenu?: () => void) => <ShellHeader phase={phase} deadline={null} now={0} score={null} onMenu={onMenu} />;
 
 /** The house's opening card: your name, then Host a game (the primary button) or join with an Invitation code. */
 export function Home({ name, setName, code, setCode, error, notice, host, join, watch }: {
@@ -131,7 +131,7 @@ function SeriesChoice({ view, act }: { view: Extract<GuestView, { phase: "foyer"
 }
 
 /** Cancelling or leaving the Foyer asks for confirmation first. */
-function FoyerExitButton({ isHost, act }: { isHost: boolean; act: Act }) {
+function FoyerExitButton({ isHost, act, onDone }: { isHost: boolean; act: Act; onDone: () => void }) {
   return (
     <ConfirmAction
       label={isHost ? "Cancel game" : "Leave Foyer"}
@@ -139,58 +139,65 @@ function FoyerExitButton({ isHost, act }: { isHost: boolean; act: Act }) {
       message={isHost ? "Cancel the game and close the Foyer for everyone?" : "Leave the Foyer? Your seat will be freed for another guest."}
       confirmLabel={isHost ? "Yes, cancel game" : "Yes, leave Foyer"}
       cancelLabel="Stay"
-      className="foyer-exit-button"
-      dialogClassName="panel foyer-exit-confirm"
-      onConfirm={() => act({ type: isHost ? "cancelGame" : "leave" })}
+      onConfirm={() => { act({ type: isHost ? "cancelGame" : "leave" }); onDone(); }}
     />
   );
 }
 
 /** The Foyer: the Invitation code with Share, the two seats as masks, and the Host's start button docked. */
-export function Foyer({ view, code, act, error }: { view: Extract<GuestView, { phase: "foyer" }>; code: string; act: Act; error: string | null }) {
+export function Foyer({ view, code, act, error, onLeave }: { view: Extract<GuestView, { phase: "foyer" }>; code: string; act: Act; error: string | null; onLeave: () => void }) {
   useMusic(view);
   const { share, copied } = useShare(code);
+  const [menu, setMenu] = useState(false);
   const isHost = view.you === view.host;
-  const isSeated = view.guests.some((g) => g.id === view.you);
   const seats = view.guests.length;
   const salon = view.kind === "salon";
   const total = view.seats;
   return (
-    <Shell phaseKey="foyer" header={entranceHeader("The Foyer")}>
-      <section className="entrance">
-        <div className="panel center foyer-code-row">
-          <div className="small muted">Invitation code</div>
-          <div className="foyer-code" aria-label={`Invitation code ${code.split("").join(" ")}`}>{code}</div>
-          <button className="secondary" onClick={share}>{copied ? "Link copied" : "Share"}</button>
-        </div>
-        <div className="entrance-seats">
-          {view.guests.map((g) => (
-            <div key={g.id} className="panel seat">
-              <MaskIcon mask={g.mask} size={salon ? 42 : 52} />
-              <span>{g.id === view.you ? "You" : g.name}{g.id === view.host && <span className="muted small"> · Host</span>}</span>
-              {view.canRemove && g.id !== view.host && <button className="small" onClick={() => act({ type: "removeGuest", target: g.id })}>Remove</button>}
-            </div>
-          ))}
-          {salon
-            ? seats < total && (
-              <div className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for more guests… ({seats} of {total})</span></div>
-            )
-            : Array.from({ length: Math.max(0, total - seats) }, (_, i) => (
-              <div key={`empty-${i}`} className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for the other guest…</span></div>
+    <>
+      <Shell phaseKey="foyer" header={entranceHeader("The Foyer", () => setMenu(true))}>
+        <section className="entrance">
+          <div className="panel center foyer-code-row">
+            <div className="small muted">Invitation code</div>
+            <div className="foyer-code" aria-label={`Invitation code ${code.split("").join(" ")}`}>{code}</div>
+            <button className="secondary" onClick={share}>{copied ? "Link copied" : "Share"}</button>
+          </div>
+          <div className="entrance-seats">
+            {view.guests.map((g) => (
+              <div key={g.id} className="panel seat">
+                <MaskIcon mask={g.mask} size={salon ? 42 : 52} />
+                <span>{g.id === view.you ? "You" : g.name}{g.id === view.host && <span className="muted small"> · Host</span>}</span>
+                {view.canRemove && g.id !== view.host && <button className="small" onClick={() => act({ type: "removeGuest", target: g.id })}>Remove</button>}
+              </div>
             ))}
-        </div>
-        <p className="muted small center">{seats} of {total} seats taken.{isHost && salon && seats < SALON_MIN_GUESTS ? ` A Salon needs at least ${SALON_MIN_GUESTS} guests.` : isHost && !salon && seats < total ? " Share the code with the other guest." : ""}</p>
-        <GalleryStrip gallery={view.gallery} you={view.you} />
-        <SeriesChoice view={view} act={act} />
-        <InPersonSwitch view={view} act={act} />
-        {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the {salon ? "Soirée" : "series"}.</p>}
-        {isHost && view.startReason && <p className="hint" role="status">{`${view.startReason[0]!.toUpperCase()}${view.startReason.slice(1)}.`}</p>}
-        {error && <p className="error">{error}</p>}
-        {isSeated && <FoyerExitButton isHost={isHost} act={act} />}
-      </section>
-      {isHost && (
-        <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>{salon ? `Start the Soirée · ${view.soireeLength === "single" ? "single match" : `${SOIREE_MATCHES[view.soireeLength]} matches`}` : `Start the series · ${view.seriesLength === "single" ? "single match" : "best of three"}`}</button></DockSlot>
+            {salon
+              ? seats < total && (
+                <div className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for more guests… ({seats} of {total})</span></div>
+              )
+              : Array.from({ length: Math.max(0, total - seats) }, (_, i) => (
+                <div key={`empty-${i}`} className="panel seat empty"><span className="seat-empty-mask" aria-hidden="true" /><span className="muted small">Waiting for the other guest…</span></div>
+              ))}
+          </div>
+          <p className="muted small center">{seats} of {total} seats taken.{isHost && salon && seats < SALON_MIN_GUESTS ? ` A Salon needs at least ${SALON_MIN_GUESTS} guests.` : isHost && !salon && seats < total ? " Share the code with the other guest." : ""}</p>
+          <GalleryStrip gallery={view.gallery} you={view.you} />
+          <SeriesChoice view={view} act={act} />
+          <InPersonSwitch view={view} act={act} />
+          {!isHost && <p className="ready">Waiting for the <b>Host</b> to start the {salon ? "Soirée" : "series"}.</p>}
+          {isHost && view.startReason && <p className="hint" role="status">{`${view.startReason[0]!.toUpperCase()}${view.startReason.slice(1)}.`}</p>}
+          {error && <p className="error">{error}</p>}
+        </section>
+        {isHost && (
+          <DockSlot><button className="primary" disabled={!view.canStart} onClick={() => act({ type: "start" })}>{salon ? `Start the Soirée · ${view.soireeLength === "single" ? "single match" : `${SOIREE_MATCHES[view.soireeLength]} matches`}` : `Start the series · ${view.seriesLength === "single" ? "single match" : "best of three"}`}</button></DockSlot>
+        )}
+      </Shell>
+      {menu && (
+        <Sheet label="Menu" onClose={() => setMenu(false)}>
+          <InPersonSwitch view={view} act={act} />
+          {!isOnlooker(view)
+            ? <FoyerExitButton isHost={isHost} act={act} onDone={() => setMenu(false)} />
+            : <button className="destructive" onClick={() => { setMenu(false); onLeave(); }}>Leave Foyer</button>}
+        </Sheet>
       )}
-    </Shell>
+    </>
   );
 }

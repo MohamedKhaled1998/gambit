@@ -154,7 +154,7 @@ describe("ending the game early", () => {
 
 describe("cancelling or leaving the Foyer", () => {
   it("lets the Host cancel the Foyer, ending it for guests and onlookers and scheduling deletion", () => {
-    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Watcher", role: "watch" }, 10);
+    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Onlooker", role: "watch" }, 10);
     const cancelled = must(withOnlooker, { type: "cancelGame", guest: "g0" }, 500);
     expect(cancelled.phase).toBe("ended");
     expect(nextDeadline(cancelled)).toBe(500 + 30 * 24 * 60 * 60_000);
@@ -166,7 +166,7 @@ describe("cancelling or leaving the Foyer", () => {
   });
 
   it("refuses cancelGame from a non-Host, an onlooker, after start, or after cancellation", () => {
-    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Watcher", role: "watch" }, 10);
+    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Onlooker", role: "watch" }, 10);
     expect(apply(withOnlooker, { type: "cancelGame", guest: "g1" }, 20)).toEqual({ ok: false, reason: "only the Host can do that" });
     expect(apply(withOnlooker, { type: "cancelGame", guest: "o0" }, 20)).toEqual({ ok: false, reason: "onlookers can't act on play" });
     const started = must(foyerWith(2), { type: "start", guest: "g0" }, 20);
@@ -181,7 +181,7 @@ describe("cancelling or leaving the Foyer", () => {
   });
 
   it("lets a non-Host guest leave the Foyer, freeing their seat, while the Host must cancel instead", () => {
-    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Watcher", role: "watch" }, 10);
+    const withOnlooker = must(foyerWith(2), { type: "join", guest: "o0", name: "Onlooker", role: "watch" }, 10);
     expect(apply(withOnlooker, { type: "leave", guest: "g0" }, 20)).toEqual({ ok: false, reason: "the Host cancels the game in the Foyer" });
     expect(apply(withOnlooker, { type: "leave", guest: "o0" }, 20)).toEqual({ ok: false, reason: "onlookers can't act on play" });
 

@@ -168,6 +168,7 @@ export class Game extends Server<Cloudflare.Env> {
         this.send(connection, { type: "error", reason: result.reason });
         if (result.reason === "this game is full") connection.close(CLOSE_FULL, result.reason);
         else if (result.reason === "no seat is free" || result.reason === "doors are closed") connection.close(CLOSE_WATCH_ONLY, result.reason);
+        else if (result.reason === "the game has ended") connection.close(CLOSE_NO_SEAT, result.reason);
         return;
       }
       this.logAction(id, "join", { type: "join", guest: id, name: [...result.state.guests, ...result.state.onlookers].find((g) => g.id === id)!.name, role }, Date.now());
