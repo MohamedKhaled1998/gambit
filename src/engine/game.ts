@@ -97,7 +97,37 @@ const reject = (reason: Extract<ApplyResult, { ok: false }>["reason"]): ApplyRes
 /** The actions an onlooker may take; everything else touches play, and is rejected. */
 const ONLOOKER_ACTIONS: readonly Action["type"][] = ["join", "switchRole", "setInPerson", "presence", "tick"];
 /** Actions still allowed while the Host has paused the game. */
-const ALLOWED_WHILE_PAUSED: readonly Action["type"][] = ["resume", "endGame", "leave", "presence", "rejoinLink", "setInPerson", "join"];
+const ALLOWED_WHILE_PAUSED: readonly Action["type"][] = ["resume", "endGame", "leave", "presence"];
+
+function requireActiveHost(state: GameState, guest: GuestId): Extract<ApplyResult, { ok: false }>["reason"] | null {
+  if (!state.guests.some((g) => g.id === guest)) return "no such guest";
+  if (state.phase === "foyer") return "the game hasn't started";
+  if (guest !== state.host) return "only the Host can do that";
+  return null;
+}
+
+/** Resumes a paused game at `now`, shifting all deadlines and intro/match timestamps by the pause duration. */
+function resumeState(state: GameState, now: number): GameState {
+  const paused = state.paused!;
+  const elapsed = Math.max(0, now - paused.at);
+  const absentAtPause = paused.absent;
+  let next = structuredClone(state);
+  next.paused = null;
+  if (next.deadline !== null) next.deadline += elapsed;
+  if (next.narration !== null) next.narration.startedAt += elapsed;
+  if (next.match?.intro) {
+    next.match.intro.startedAt += elapsed;
+    if (next.match.intro.replayAt !== null) next.match.intro.replayAt += elapsed;
+  }
+  if (next.phase === "match" && next.match && !next.match.intro) {
+    const run = matchOf(next.match);
+    const resumed = run.type.resume ? run.type.resume(run.state, now, elapsed) : run.state;
+    next.match.state = resumed;
+    next.deadline = run.type.nextDeadline(resumed);
+    next = matchPresence({ ...next, absent: absentAtPause }, next, now);
+  }
+  return endBelowMinimum(endBreakIfReady(endIntroIfReady(next, now), now), now);
+}
 
 export function apply(state: GameState, action: Action, now: number): ApplyResult {
   if ("guest" in action && !ONLOOKER_ACTIONS.includes(action.type) && state.onlookers.some((o) => o.id === action.guest)) return reject("onlookers can't act on play");
@@ -115,47 +145,29 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     case "tick":
       return { ok: true, state: tick(state, now) };
     case "pause": {
-      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
-      if (state.phase === "foyer") return reject("the game hasn't started");
-      if (action.guest !== state.host) return reject("only the Host can do that");
+      const err = requireActiveHost(state, action.guest);
+      if (err) return reject(err);
       let next = structuredClone(tick(state, now));
       if (next.phase !== "match" && next.phase !== "break") return reject("the game has ended");
       if (next.phase === "match" && next.match && !next.match.intro) {
         const run = matchOf(next.match);
-        next = settle(next, run.type.pause(run.state, now), now);
-        if (next.phase !== "match" && next.phase !== "break") return { ok: true, state: next };
+        if (run.type.pause) {
+          next = settle(next, run.type.pause(run.state, now), now);
+          if (next.phase !== "match" && next.phase !== "break") return { ok: true, state: next };
+        }
       }
       next.paused = { by: action.guest, at: now, absent: [...next.absent] };
       return { ok: true, state: next };
     }
     case "resume": {
-      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
-      if (state.phase === "foyer") return reject("the game hasn't started");
-      if (action.guest !== state.host) return reject("only the Host can do that");
+      const err = requireActiveHost(state, action.guest);
+      if (err) return reject(err);
       if (!state.paused) return reject("the game isn't paused");
-      const elapsed = Math.max(0, now - state.paused.at);
-      const absentAtPause = state.paused.absent;
-      let next = structuredClone(state);
-      next.paused = null;
-      if (next.deadline !== null) next.deadline += elapsed;
-      if (next.narration !== null) next.narration.startedAt += elapsed;
-      if (next.match?.intro) {
-        next.match.intro.startedAt += elapsed;
-        if (next.match.intro.replayAt !== null) next.match.intro.replayAt += elapsed;
-      }
-      if (next.phase === "match" && next.match && !next.match.intro) {
-        const run = matchOf(next.match);
-        const resumed = run.type.resume(run.state, now, elapsed);
-        next.match.state = resumed;
-        next.deadline = run.type.nextDeadline(resumed);
-        next = matchPresence({ ...next, absent: absentAtPause }, next, now);
-      }
-      return { ok: true, state: endBelowMinimum(endBreakIfReady(endIntroIfReady(next, now), now), now) };
+      return { ok: true, state: resumeState(state, now) };
     }
     case "endGame": {
-      if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
-      if (state.phase === "foyer") return reject("the game hasn't started");
-      if (action.guest !== state.host) return reject("only the Host can do that");
+      const err = requireActiveHost(state, action.guest);
+      if (err) return reject(err);
       return { ok: true, state: end(state, now) };
     }
     case "cancelGame": {
@@ -518,7 +530,11 @@ function leaveSoiree(state: GameState, guest: GuestId, now: number): ApplyResult
     const run = matchOf(next.match);
     next = settle(next, run.type.leave(run.state, guest, at), at);
   }
-  return { ok: true, state: endBreakIfReady(endBelowMinimum(endIntroIfReady(next, now), now), now) };
+  next = endBelowMinimum(next, now);
+  if (next.paused && guest === next.host && next.phase !== "ended") {
+    return { ok: true, state: resumeState(next, now) };
+  }
+  return { ok: true, state: endBreakIfReady(endIntroIfReady(next, now), now) };
 }
 
 /** The Prelude is over, or think time is: on to think time, or to play. */

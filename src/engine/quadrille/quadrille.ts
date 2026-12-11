@@ -1,6 +1,6 @@
 import type { GuestId, LegalMove, MatchResult, Ranking, Piece, PieceKind, QuadrilleDef, QuadrilleFigure, QuadrilleUnmasking, QuadrilleView, RoutineSlot, Square } from "../../shared/types";
 import { duelGuests, duelRanking } from "../ranking";
-import type { MatchType } from "../match-type";
+import { shiftResume, type MatchType } from "../match-type";
 import { drawInt, shuffle } from "../random";
 import { legalMoves } from "./moves";
 
@@ -218,15 +218,7 @@ export const quadrille: QuadrilleType = {
 
   presence: (state) => state,
   leave: (state) => state,
-  pause: (state) => state,
-  resume: (state, _now, pausedForMs) =>
-    state.step === "done"
-      ? state
-      : {
-          ...state,
-          deadline: state.deadline === null ? null : state.deadline + pausedForMs,
-          clockEnds: state.clockEnds === null ? null : state.clockEnds + pausedForMs,
-        },
+  resume: shiftResume,
 
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };

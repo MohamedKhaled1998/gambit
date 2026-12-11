@@ -531,13 +531,16 @@ function EndGameButton({ act, salon, onDone }: { act: Act; salon: boolean; onDon
   );
 }
 
+const isActiveHost = (view: InGame): boolean =>
+  view.you === view.host && !view.series?.standings?.some((s) => s.guest === view.you && s.left);
+
 /** The one menu sheet: the Rules card, Host pause/resume, the in-person switch, the guests, End game (Host) and Leave. */
 function MenuSheet({ view, code, links, act, onClose }: { view: InGame; code: string; links: Record<string, string>; act: Act; onClose: () => void }) {
   const [rules, setRules] = useState(false);
   const rulesCard = view.phase === "match" ? view.match : null;
   const inSeries = view.phase !== "ended";
   const hasLeft = Boolean(view.series?.standings?.some((s) => s.guest === view.you && s.left));
-  const isHost = view.you === view.host && !isOnlooker(view);
+  const isHost = isActiveHost(view);
   return (
     <Sheet label="Menu" onClose={onClose}>
       {rulesCard && (
@@ -807,8 +810,8 @@ function phaseKeyOf(view: InGame): string {
 }
 
 /** Opaque overlay covering the play area while the Host has paused the game, hiding all boards, hands, clues, and cards. */
-function PauseOverlay({ view, act }: { view: InGame; act: Act }) {
-  const isHost = view.you === view.host && !isOnlooker(view);
+function PauseOverlay({ view, act, error }: { view: InGame; act: Act; error: string | null }) {
+  const isHost = isActiveHost(view);
   const vigilBurning = view.phase === "match" && view.match.view?.type === "vigil" && view.match.view.step === "burning";
   return (
     <div className="pause-overlay fade-in" role="dialog" aria-modal="true" aria-label="Paused by Host">
@@ -825,6 +828,7 @@ function PauseOverlay({ view, act }: { view: InGame; act: Act }) {
       ) : (
         <p className="ready">Waiting for the <b>Host</b> to resume.</p>
       )}
+      {error && <p className="error pause-error" role="alert">{error}</p>}
     </div>
   );
 }
@@ -836,7 +840,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
   const notice = useSound(view, displayNow);
   const [menu, setMenu] = useState(false);
   const head = headerFor(view);
-  const isHost = view.you === view.host && !isOnlooker(view);
+  const isHost = isActiveHost(view);
   const canPause = isHost && (view.phase === "match" || view.phase === "break") && !view.paused;
   const pauseBtn = canPause ? (
     <button className="secondary small pause-button" aria-label="Pause game" onClick={() => act({ type: "pause" })}>
@@ -848,7 +852,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
       <Shell
         phaseKey={phaseKeyOf(view)}
         watching={isOnlooker(view)}
-        overlay={view.paused ? <PauseOverlay view={view} act={act} /> : undefined}
+        overlay={view.paused ? <PauseOverlay view={view} act={act} error={error} /> : undefined}
         header={
           <ShellHeader
             phase={head.phase}
@@ -874,7 +878,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
         ) : (
           <EndScreen view={view} now={displayNow} act={act} />
         )}
-        {error && <p className="error">{error}</p>}
+        {error && !view.paused && <p className="error">{error}</p>}
       </Shell>
       {menu && <MenuSheet view={view} code={code} links={links} act={act} onClose={() => setMenu(false)} />}
     </>

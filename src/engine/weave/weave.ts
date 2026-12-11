@@ -1,6 +1,6 @@
 import { THREADS_PER_COLOUR, WEAVE_COLOURS, type GuestId, type MatchResult, type Ranking, type Thread, type WeaveBoard, type WeaveCheck, type WeaveDef, type WeavePaths, type WeaveRoundEnd, type WeaveUnmasking, type WeaveView } from "../../shared/types";
 import { duelGuests, duelRanking } from "../ranking";
-import type { MatchType } from "../match-type";
+import { shiftResume, type MatchType } from "../match-type";
 import { drawInt } from "../random";
 import { checkPaths, checklistFor } from "./paths";
 
@@ -136,8 +136,7 @@ export const weave: WeaveType = {
 
   presence: (state) => state,
   leave: (state) => state,
-  pause: (state) => state,
-  resume: (state, _now, pausedForMs) => (state.step === "done" || state.deadline === null ? state : { ...state, deadline: state.deadline + pausedForMs }),
+  resume: shiftResume,
 
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };

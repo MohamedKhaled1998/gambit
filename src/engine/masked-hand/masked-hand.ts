@@ -220,7 +220,6 @@ export const maskedHand: MaskedHandType = {
     next.left = [...next.left, guest];
     return next;
   },
-  pause: (state, now) => advance(state, now),
   resume(state, _now, pausedForMs) {
     if (state.step === "ended" || pausedForMs <= 0) return state;
     const next = structuredClone(state);

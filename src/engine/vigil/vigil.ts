@@ -114,6 +114,7 @@ export const vigil: VigilType = {
     const mine = state.step === "burning" && state.entered[guest] === true;
     const resuming = mine && state.resuming === true;
     const burning = mine && !resuming && state.paused !== true;
+    const myBurned = mine ? (state.burned?.[guest] ?? 0) : 0;
     const seated = state.guests.includes(guest);
     const satOut = seated && hidden && !mine && !(guest in state.bids);
     const shown = state.lots.slice(0, state.shown);
@@ -131,7 +132,8 @@ export const vigil: VigilType = {
       burning,
       satOut,
       ...(resuming ? { resuming: true } : {}),
-      burnFrom: state.burnFrom,
+      ...(myBurned > 0 ? { burnedMs: myBurned } : {}),
+      burnFrom: state.step === "countdown" ? state.burnFrom : mine && state.paused !== true ? state.burnFrom : null,
       results: shown.map((l) => ({ lot: l.lot, winner: l.winner })),
       deadline: resuming ? state.burnFrom : burning ? state.burnFrom + state.candle[guest]! : hidden ? null : state.deadline,
     };
@@ -177,11 +179,10 @@ export const vigil: VigilType = {
           const held = Math.min(Math.max(0, now - next.burnFrom), next.candle[g]!);
           next.candle[g] = next.candle[g]! - held;
           next.burned[g] = (next.burned[g] ?? 0) + held;
-          next.holding[g] = false;
         }
-      } else {
-        next.holding = {};
       }
+      next.resuming = false;
+      next.holding = {};
       next.deadline = null;
     }
     return next;

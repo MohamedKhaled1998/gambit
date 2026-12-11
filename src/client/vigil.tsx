@@ -27,7 +27,7 @@ function useCandle(view: VigilView, now: number): number {
     const t = setInterval(() => setLocal(Date.now() + skew.current), 100);
     return () => clearInterval(t);
   }, [view.burning]);
-  return view.burning ? Math.max(0, view.candleMs - (Math.max(local, now) - view.burnFrom)) : view.candleMs;
+  return view.burning && view.burnFrom !== null ? Math.max(0, view.candleMs - (Math.max(local, now) - view.burnFrom)) : view.candleMs;
 }
 
 /** Sculpted SVG wax taper candle sitting in a gold saucer; wax height scales linearly with remaining Candle. */
@@ -121,7 +121,7 @@ export function VigilScreen({ view, guests, you, now, act, demo = false }: { vie
     : "Match over";
   const max = Math.max(1, view.candleMaxMs || view.candleMs || 180_000);
   const bar = Math.max(0, Math.min(1, candle / max));
-  const heldMs = view.burning ? Math.max(0, view.candleMs - candle) : 0;
+  const heldMs = view.burning ? (view.burnedMs ?? 0) + Math.max(0, view.candleMs - candle) : 0;
   const resolution = Math.max(1, view.resolutionMs || 500);
   const bidMs = Math.floor(heldMs / resolution) * resolution;
   const countdownLeft = view.step === "countdown" && view.deadline !== null ? Math.max(0, Math.ceil((view.deadline - now) / 1000)) : null;

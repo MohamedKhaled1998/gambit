@@ -1,6 +1,6 @@
 import type { CipherDef, CipherUnmasking, CipherView, ClueRow, GuestId, MatchResult, Ranking, UnmaskedGuess } from "../../shared/types";
 import { duelGuests, duelRanking } from "../ranking";
-import type { MatchType } from "../match-type";
+import { shiftResume, type MatchType } from "../match-type";
 import { clues } from "./clues";
 import { checkSecret, drawSecret } from "./secret";
 
@@ -120,8 +120,7 @@ export const cipher: MatchType<CipherDef, CipherState, CipherAction> = {
 
   presence: (state) => state,
   leave: (state) => state,
-  pause: (state) => state,
-  resume: (state, _now, pausedForMs) => (state.step === "done" || state.deadline === null ? state : { ...state, deadline: state.deadline + pausedForMs }),
+  resume: shiftResume,
 
   result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };

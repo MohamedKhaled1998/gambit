@@ -26,19 +26,34 @@ export interface MatchType<Def extends MatchDef = MatchDef, State = unknown, Act
   presence(state: State, guest: GuestId, here: boolean, now: number): State;
   /** A guest left for good; a match with no Leaving rule of its own returns the state unchanged. */
   leave(state: State, guest: GuestId, now: number): State;
-  /** Freezes any live clocks when the Host pauses at `now`. */
-  pause(state: State, now: number): State;
-  /** Restores clocks after `pausedForMs` ms of pause when the Host resumes at `now`. */
-  resume(state: State, now: number, pausedForMs: number): State;
+  /** Optional hook for match types that must settle continuous state when paused at `now`. */
+  pause?(state: State, now: number): State;
+  /** Shifts clocks after `pausedForMs` ms of pause when the Host resumes at `now`. */
+  resume?(state: State, now: number, pausedForMs: number): State;
   /** The Ranking; null while the match is running. */
   result(state: State): Ranking | null;
 }
 
+/** Shifts a match state's `deadline` (and optional `clockEnds`) forward by `pausedForMs` on resume. */
+export function shiftResume<S extends { step: string; deadline: number | null; clockEnds?: number | null }>(
+  state: S,
+  _now: number,
+  pausedForMs: number,
+): S {
+  if (state.step === "done" || pausedForMs <= 0) return state;
+  const next: S = { ...state, deadline: state.deadline === null ? null : state.deadline + pausedForMs };
+  if ("clockEnds" in state && state.clockEnds !== undefined) {
+    next.clockEnds = state.clockEnds === null ? null : state.clockEnds + pausedForMs;
+  }
+  return next;
+}
+
 /** Every match type the game can play, by the `type` its matches name. */
-export const MATCH_TYPES: Record<string, MatchType<never, never, never>> = {
-  cipher: cipher as unknown as MatchType<never, never, never>,
-  weave: weave as unknown as MatchType<never, never, never>,
-  vigil: vigil as unknown as MatchType<never, never, never>,
-  quadrille: quadrille as unknown as MatchType<never, never, never>,
-  maskedHand: maskedHand as unknown as MatchType<never, never, never>,
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const MATCH_TYPES: Record<string, MatchType<any, any, any>> = {
+  cipher,
+  weave,
+  vigil,
+  quadrille,
+  maskedHand,
 };

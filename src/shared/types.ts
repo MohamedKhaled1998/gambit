@@ -902,8 +902,10 @@ export interface VigilView {
   satOut: boolean;
   /** True during the 3-second resume countdown after a pause during a live Lot. */
   resuming?: boolean;
-  /** When the countdown ends and burning begins. */
-  burnFrom: number;
+  /** Milliseconds you burned in the current Lot prior to a pause; omitted otherwise. Never exposed for another guest. */
+  burnedMs?: number;
+  /** When the countdown ends and burning begins, or null when not applicable or hidden. */
+  burnFrom: number | null;
   /** Past Lots' results: the winner, or null for No Favour. */
   results: { lot: number; winner: GuestId | null }[];
   deadline: number | null;

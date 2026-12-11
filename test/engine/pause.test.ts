@@ -111,13 +111,16 @@ describe("Actions while paused", () => {
       { type: "accuse", guest: "g0", accusation: null },
       { type: "removeGuest", guest: "g0", target: "g1" },
       { type: "setSeriesLength", guest: "g0", length: "single" },
+      { type: "setInPerson", guest: "g1", inPerson: true },
+      { type: "rejoinLink", guest: "g0", target: "g1" },
+      { type: "join", guest: "o", name: "Watcher", role: "watch" },
     ];
     for (const action of blocked) {
       expect(apply(paused, action, 5_000)).toEqual({ ok: false, reason: "the game is paused" });
     }
   });
 
-  it("still allows endGame, leave, presence, rejoinLink, setInPerson, and watch joins while paused", () => {
+  it("still allows resume, endGame, leave, and presence while paused", () => {
     const base = started(1_000);
     const skippedOne = must(base, { type: "skipPrelude", guest: "g0" }, 1_100);
     const paused = must(skippedOne, { type: "pause", guest: "g0" }, 1_200);
@@ -132,21 +135,26 @@ describe("Actions while paused", () => {
     const resumed = must(absent, { type: "resume", guest: "g0" }, 10_000);
     expect(matchView(resumed).intro?.step).toBe("think");
 
-    // In-person, rejoinLink, watch join, leave, and endGame all work while paused.
     const p2 = must(resumed, { type: "pause", guest: "g0" }, 11_000);
-    const inPerson = must(p2, { type: "setInPerson", guest: "g1", inPerson: true }, 11_100);
-    expect(view(inPerson, "g1").inPerson).toBe(true);
-    expect(apply(inPerson, { type: "rejoinLink", guest: "g0", target: "g1" }, 11_200).ok).toBe(true);
-    const watched = must(inPerson, { type: "join", guest: "o", name: "Watcher", role: "watch" }, 11_300);
-    expect(view(watched, "o").paused).toEqual({ at: 11_000 });
-
-    const ended = must(watched, { type: "endGame", guest: "g0" }, 11_400);
+    const ended = must(p2, { type: "endGame", guest: "g0" }, 11_400);
     expect(ended.phase).toBe("ended");
     expect(view(ended, "g0").paused).toBeNull();
 
     const forfeited = must(p2, { type: "leave", guest: "g1" }, 11_500);
     expect(forfeited.phase).toBe("ended");
     expect(view(forfeited, "g0").paused).toBeNull();
+  });
+
+  it("auto-resumes a paused Salon if the Host leaves and enough guests remain", () => {
+    const s = intoAllPlay(salonStarted(4, 1_000, "the-masked-table"), 1_000);
+    const dealtEnd = nextDeadline(s)!;
+    const paused = must(s, { type: "pause", guest: "g0" }, 2_000);
+    const remainingMs = dealtEnd - 2_000;
+
+    const afterHostLeft = must(paused, { type: "leave", guest: "g0" }, 20_000);
+    expect(afterHostLeft.phase).toBe("match");
+    expect(view(afterHostLeft, "g1").paused).toBeNull();
+    expect(nextDeadline(afterHostLeft)).toBe(20_000 + remainingMs);
   });
 });
 
@@ -365,10 +373,11 @@ describe("The Vigil pause and 3-second resume countdown", () => {
     c = must(c, { type: "press", guest: "g0" }, 21_500);
     expect(vigilView(c, "g0").holding).toBe(true);
 
-    // At 23_000, burning resumes for g0, while g1 finalizes with their 2_200 ms pre-pause hold -> 2_000 ms bid.
+    // At 23_000, burning resumes for g0 with burnedMs preserving the pre-pause burn, while g1 finalizes with their 2_200 ms pre-pause hold -> 2_000 ms bid.
     const burningAgain = must(c, { type: "tick" }, 23_000);
-    expect(vigilView(burningAgain, "g0")).toMatchObject({ step: "burning", burning: true, candleMs: 180_000 - 2_200, burnFrom: 23_000 });
-    expect(vigilView(burningAgain, "g1")).toMatchObject({ step: "pause", burning: false, satOut: false, candleMs: 180_000 - 2_200, deadline: null });
+    expect(vigilView(burningAgain, "g0")).toMatchObject({ step: "burning", burning: true, candleMs: 180_000 - 2_200, burnedMs: 2_200, burnFrom: 23_000 });
+    expect(vigilView(burningAgain, "g1")).toMatchObject({ step: "pause", burning: false, satOut: false, candleMs: 180_000 - 2_200, burnFrom: null, deadline: null });
+    expect(vigilView(burningAgain, "g1").burnedMs).toBeUndefined();
 
     // g0 holds 1.4s more (total 2.2 + 1.4 = 3.6s -> 3.5s bid) and releases at 24_400.
     const closed = must(burningAgain, { type: "release", guest: "g0" }, 24_400);
@@ -408,9 +417,52 @@ describe("The Vigil pause and 3-second resume countdown", () => {
     const r2 = must(p2, { type: "resume", guest: "g0" }, resEnd + 10_000);
     expect(nextDeadline(r2)).toBe(resEnd + 11_000);
   });
+
+  it("clears the resume countdown if paused mid-countdown and restarts a full 3-second countdown on next resume", () => {
+    let s = vigilPlay(1_000);
+    s = must(s, { type: "press", guest: "g0" }, 2_000);
+    s = must(s, { type: "tick" }, nextDeadline(s)!); // burning at 6_000
+    const p1 = must(s, { type: "pause", guest: "g0" }, 8_000);
+    const r1 = must(p1, { type: "resume", guest: "g0" }, 20_000);
+    expect(vigilView(r1, "g0")).toMatchObject({ step: "countdown", resuming: true, deadline: 23_000 });
+
+    const p2 = must(r1, { type: "pause", guest: "g0" }, 21_500);
+    expect(nextDeadline(p2)).toBeNull();
+    expect(vigilView(p2, "g0")).toMatchObject({ step: "burning", burning: false, holding: false, burnFrom: null, deadline: null, candleMs: 178_000, burnedMs: 2_000 });
+    expect(vigilView(p2, "g0").resuming).toBeUndefined();
+
+    const r2 = must(p2, { type: "resume", guest: "g0" }, 30_000);
+    expect(nextDeadline(r2)).toBe(33_000);
+    expect(vigilView(r2, "g0")).toMatchObject({ step: "countdown", resuming: true, burnFrom: 33_000, deadline: 33_000, candleMs: 178_000, burnedMs: 2_000 });
+  });
 });
 
 describe("Leak safety while paused and resuming", () => {
+  it("never leaks whether a rival already released before pause via burnFrom or any other field", () => {
+    let f = foyerWith(2);
+    f = must(f, { type: "setAllowedMatches", guest: "g0", matches: ["the-vigil"] }, 0);
+    f = must(f, { type: "join", guest: "watcher", name: "Watcher", role: "watch" }, 1);
+    const startMatch = intoPlay(must(f, { type: "start", guest: "g0" }, 1_000), 1_000);
+
+    const play = (rivalReleasesBeforePause: boolean) => {
+      let s = must(startMatch, { type: "press", guest: "g0" }, 2_000);
+      s = must(s, { type: "press", guest: "g1" }, 2_000);
+      s = must(s, { type: "tick" }, nextDeadline(s)!); // burning at 6_000
+      s = must(s, { type: "release", guest: "g0" }, 7_000);
+      if (rivalReleasesBeforePause) s = must(s, { type: "release", guest: "g1" }, 8_000);
+      const paused = must(s, { type: "pause", guest: "g0" }, 8_500);
+      const resumed = must(paused, { type: "resume", guest: "g0" }, 20_000);
+      return { paused, resumed };
+    };
+
+    const withRivalHolding = play(false);
+    const withRivalReleased = play(true);
+    expect(view(withRivalHolding.paused, "g0")).toEqual(view(withRivalReleased.paused, "g0"));
+    expect(view(withRivalHolding.resumed, "g0")).toEqual(view(withRivalReleased.resumed, "g0"));
+    expect(view(withRivalHolding.paused, "watcher")).toEqual(view(withRivalReleased.paused, "watcher"));
+    expect(view(withRivalHolding.resumed, "watcher")).toEqual(view(withRivalReleased.resumed, "watcher"));
+    expect((matchView(withRivalHolding.resumed, "g0").view as VigilView).burnFrom).toBeNull();
+  });
   it("never leaks rival Vigil holds, releases, or Candle budgets while paused or during the 3-second resume countdown", () => {
     const withOnlooker = () => {
       let f = foyerWith(2);
@@ -425,7 +477,7 @@ describe("Leak safety while paused and resuming", () => {
       if (rivalEnters) s = must(s, { type: "press", guest: "g1" }, 2_000);
       s = must(s, { type: "tick" }, nextDeadline(s)!); // burning at 6_000
       if (rivalEnters && rivalReleasesBeforePause) s = must(s, { type: "release", guest: "g1" }, 6_000 + releaseAtOffset);
-      const paused = must(s, { type: "pause", guest: "g0" }, 10_000);
+      const paused = must(s, { type: "pause", guest: "g0" }, 8_500);
       const resumed = must(paused, { type: "resume", guest: "g0" }, 20_000);
       return { paused, resumed };
     };
@@ -454,19 +506,6 @@ describe("Leak safety while paused and resuming", () => {
   });
 
   it("never leaks hidden Cipher, Quadrille, or Masked Hand data while paused", () => {
-    const setupCipherPaused = (s0: string, s1: string, g0Guess: string, g1Guess: string) => {
-      let f = must(foyerWith(2), { type: "join", guest: "watcher", name: "Watcher", role: "watch" }, 0);
-      f = must(f, { type: "setAllowedMatches", guest: "g0", matches: ["the-cipher"] }, 0);
-      let s = intoPlay(must(f, { type: "start", guest: "g0" }, 1_000), 1_000);
-      s = must(s, { type: "submitSecret", guest: "g0", tiles: [...s0] }, 1_100);
-      s = must(s, { type: "submitSecret", guest: "g1", tiles: [...s1] }, 1_100);
-      s = must(s, { type: "submitGuess", guest: "g0", tiles: [...g0Guess] }, 1_200);
-      s = must(s, { type: "submitGuess", guest: "g1", tiles: [...g1Guess] }, 1_200);
-      //Wait: submitting both guesses ends the turn immediately; test with only g0 guessing:
-      return s;
-    };
-    void setupCipherPaused;
-
     fc.assert(
       fc.property(
         fc.constantFrom("18+63=9^2", "2×3^2=9×2"),

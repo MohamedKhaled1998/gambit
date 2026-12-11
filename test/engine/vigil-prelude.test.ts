@@ -133,6 +133,6 @@ describe("The Vigil's Prelude pictures agree with themselves", () => {
   it("shows a burning Candle at exactly the time the beat intends", () => {
     const burning = vigils().find((v) => v.step === "burning" && v.candleMs === 150_000)!;
     expect(burning.burnFrom).toBe(0);
-    expect(burning.candleMs - (0 - burning.burnFrom)).toBe(150_000);
+    expect(burning.candleMs - (0 - burning.burnFrom!)).toBe(150_000);
   });
 });
