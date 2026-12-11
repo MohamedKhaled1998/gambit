@@ -1,5 +1,5 @@
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { BeatFade, LockGlyph, MaskAvatar, MasqueradeStage, TimerBadge } from "./components/Stage";
+import { BeatFade, LockGlyph, MaskMark, MasqueradeStage, TimerBadge } from "./components/Stage";
 import { FONTS, PALETTE } from "./theme";
 
 type ClueKind = "green" | "yellow" | "red";
@@ -168,9 +168,9 @@ function BeatBuildSecret() {
     <BeatFade durationInFrames={300}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", paddingInline: 28 }}>
-          <MaskAvatar variant="gold" size={68} active />
+          <MaskMark variant="gold" size={68} active />
           <TimerBadge label="5:00" progress={frame / 300} />
-          <MaskAvatar variant="plum" size={68} active />
+          <MaskMark variant="plum" size={68} active />
         </div>
 
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 32 }}>
@@ -269,10 +269,10 @@ function BeatValidityAndPrecedence() {
   const frame = useCurrentFrame();
 
   const checks: Array<{ tiles: string[]; mark: "✓" | "✕"; err?: Set<number>; delay: number }> = [
-    { tiles: SECRET_A, mark: "✓", delay: 0 },
+    { tiles: ["1", "0", "+", "3", "^", "2", "=", "1", "9"], mark: "✓", delay: 0 },
     { tiles: ["0", "5", "+", "1", "+", "0", "=", "0", "6"], mark: "✕", err: new Set([0, 7]), delay: 48 },
     { tiles: ["+", "1", "+", "×", "2", "1", "=", "2", "2"], mark: "✕", err: new Set([0, 2, 3]), delay: 96 },
-    { tiles: ["1", "5", "÷", "4", "+", "0", "^", "0", "4"], mark: "✕", err: new Set([2, 5, 6, 7]), delay: 144 },
+    { tiles: ["8", "÷", "3", "+", "0", "^", "0", "=", "4"], mark: "✕", err: new Set([1, 4, 5, 6]), delay: 144 },
   ];
 
   const precStage = frame < 200 ? 0 : frame < 255 ? 1 : frame < 310 ? 2 : 3;
@@ -377,8 +377,9 @@ function BeatValidityAndPrecedence() {
 function BeatSimultaneousTurn() {
   const frame = useCurrentFrame();
 
-  const leftEntered = Math.min(9, Math.floor(interpolate(frame, [15, 95], [0, 9.4], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
-  const rightEntered = Math.min(9, Math.floor(interpolate(frame, [20, 105], [0, 9.4], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
+  const leftEntered = Math.min(9, Math.floor(interpolate(frame, [15, 85], [0, 9.4], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
+  const rightEntered = Math.min(9, Math.floor(interpolate(frame, [20, 115], [0, 9.4], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
+  const submittedCount = (leftEntered === 9 ? 1 : 0) + (rightEntered === 9 ? 1 : 0);
   const hiddenPhase = frame < 155;
   const flipStart = 165;
 
@@ -386,9 +387,25 @@ function BeatSimultaneousTurn() {
     <BeatFade durationInFrames={360}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", paddingInline: 24 }}>
-          <MaskAvatar variant="gold" size={68} active={frame < 130} />
-          <TimerBadge label="5:00" progress={frame / 360} />
-          <MaskAvatar variant="plum" size={68} active={frame < 130} />
+          <MaskMark variant="gold" size={68} active={leftEntered < 9} />
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <TimerBadge label="5:00" progress={frame / 360} />
+            <div
+              style={{
+                padding: "8px 18px",
+                borderRadius: 999,
+                border: `1.5px solid ${submittedCount === 2 ? PALETTE.emerald : PALETTE.leaf}`,
+                backgroundColor: submittedCount === 2 ? "rgba(29,154,107,0.18)" : "rgba(201,162,74,0.12)",
+                color: submittedCount === 2 ? PALETTE.emerald : PALETTE.leaf,
+                fontFamily: FONTS.serif,
+                fontSize: 22,
+                fontWeight: 700,
+              }}
+            >
+              {submittedCount} / 2
+            </div>
+          </div>
+          <MaskMark variant="plum" size={68} active={rightEntered < 9} />
         </div>
 
         <div style={{ display: "flex", width: "100%", gap: 36, alignItems: "center", marginBottom: 42 }}>
@@ -432,12 +449,11 @@ function BeatSimultaneousTurn() {
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
-                  opacity: col.entered === 9 ? 1 : 0.25,
+                  opacity: col.entered === 9 ? 1 : 0.35,
                 }}
               >
-                <span style={{ color: PALETTE.emerald, fontWeight: 700, fontSize: 22 }}>✓</span>
-                <span style={{ color: PALETTE.leaf, fontFamily: FONTS.serif, fontSize: 20 }}>
-                  {col.entered === 9 ? "2 / 2" : "…"}
+                <span style={{ color: col.entered === 9 ? PALETTE.emerald : PALETTE.leaf, fontWeight: 700, fontSize: 22 }}>
+                  {col.entered === 9 ? "✓" : "…"}
                 </span>
               </div>
             </div>
@@ -573,7 +589,7 @@ function BeatWinAndTie() {
     <BeatFade durationInFrames={180} fadeOut={12}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", paddingInline: 28 }}>
-          <MaskAvatar variant="gold" size={76} winner={!isTiePhase} pips={!isTiePhase ? 1 : 0} totalPips={2} />
+          <MaskMark variant="gold" size={76} winner={!isTiePhase} pips={!isTiePhase ? 1 : 0} totalPips={2} />
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             {isTiePhase ? (
               <div
@@ -615,7 +631,7 @@ function BeatWinAndTie() {
               </div>
             )}
           </div>
-          <MaskAvatar variant="plum" size={76} pips={0} totalPips={2} />
+          <MaskMark variant="plum" size={76} pips={0} totalPips={2} />
         </div>
 
         <div style={{ display: "flex", width: "100%", gap: 36, alignItems: "center", marginBottom: 40 }}>

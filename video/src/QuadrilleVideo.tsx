@@ -1,6 +1,8 @@
 import { AbsoluteFill, Sequence, interpolate, useCurrentFrame } from "remotion";
-import { BeatFade, MaskAvatar, MasqueradeStage } from "./components/Stage";
-import { FONTS, PALETTE, QUADRILLE_FIGURES, type FigureSpec } from "./theme";
+import { FIGURES } from "../../src/content/quadrille";
+import type { QuadrilleFigure } from "../../src/shared/types";
+import { BeatFade, MaskMark, MasqueradeStage } from "./components/Stage";
+import { FONTS, PALETTE } from "./theme";
 
 const ROWS = 6;
 const COLS = 5;
@@ -70,7 +72,7 @@ function QuadrilleBoard({
   litSquares = [],
   capSquares = [],
   blockedSquares = [],
-  pathLine,
+  pathLines,
   sqSize = 72,
   jumpPiece,
 }: {
@@ -78,7 +80,7 @@ function QuadrilleBoard({
   litSquares?: ReadonlyArray<readonly [number, number]>;
   capSquares?: ReadonlyArray<readonly [number, number]>;
   blockedSquares?: ReadonlyArray<readonly [number, number]>;
-  pathLine?: ReadonlyArray<readonly [number, number]>;
+  pathLines?: ReadonlyArray<{ points: ReadonlyArray<readonly [number, number]>; color?: string }>;
   sqSize?: number;
   jumpPiece?: { kind: "crown" | "escort"; mine: boolean; from: readonly [number, number]; to: readonly [number, number]; progress: number };
 }) {
@@ -157,16 +159,19 @@ function QuadrilleBoard({
         })}
       </div>
 
-      {pathLine && pathLine.length > 1 && (
+      {pathLines && pathLines.length > 0 && (
         <svg width={totalW} height={totalH} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-          <polyline
-            points={pathLine.map(([r, c]) => centerOf(r, c).join(",")).join(" ")}
-            fill="none"
-            stroke={PALETTE.leaf}
-            strokeWidth={5}
-            strokeDasharray="6 6"
-            strokeLinecap="round"
-          />
+          {pathLines.map((line, idx) => (
+            <polyline
+              key={idx}
+              points={line.points.map(([r, c]) => centerOf(r, c).join(",")).join(" ")}
+              fill="none"
+              stroke={line.color ?? PALETTE.leaf}
+              strokeWidth={5}
+              strokeDasharray="6 6"
+              strokeLinecap="round"
+            />
+          ))}
         </svg>
       )}
 
@@ -189,12 +194,12 @@ function QuadrilleBoard({
   );
 }
 
-function FigureCard({
+function FigurePlaque({
   figure,
   status = "normal",
   size = 96,
 }: {
-  figure: FigureSpec | null;
+  figure: QuadrilleFigure | null;
   status?: "normal" | "next" | "used" | "down" | "out";
   size?: number;
 }) {
@@ -274,9 +279,9 @@ function BeatBoardAndGoals() {
     return (
       <BeatFade durationInFrames={330}>
         <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", paddingInline: 48 }}>
-          <MaskAvatar variant="gold" size={76} active />
+          <MaskMark variant="gold" size={76} active />
           <QuadrilleBoard pieces={START_PIECES} litSquares={[[0, 2], [5, 2]]} sqSize={82} />
-          <MaskAvatar variant="plum" size={76} />
+          <MaskMark variant="plum" size={76} />
         </div>
       </BeatFade>
     );
@@ -288,7 +293,7 @@ function BeatBoardAndGoals() {
     return (
       <BeatFade durationInFrames={330}>
         <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", paddingInline: 48 }}>
-          <MaskAvatar variant="gold" size={80} winner={p >= 1} pips={p >= 1 ? 1 : 0} totalPips={2} />
+          <MaskMark variant="gold" size={80} winner={p >= 1} pips={p >= 1 ? 1 : 0} totalPips={2} />
           <QuadrilleBoard
             pieces={pieces}
             litSquares={[[0, 2]]}
@@ -314,7 +319,7 @@ function BeatBoardAndGoals() {
   return (
     <BeatFade durationInFrames={330}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", paddingInline: 48 }}>
-        <MaskAvatar variant="gold" size={80} winner={p >= 1} pips={p >= 1 ? 1 : 0} totalPips={2} />
+        <MaskMark variant="gold" size={80} winner={p >= 1} pips={p >= 1 ? 1 : 0} totalPips={2} />
         <QuadrilleBoard
           pieces={pieces}
           capSquares={[[1, 3]]}
@@ -335,7 +340,7 @@ function BeatFiguresAndRoutine() {
   const activeIdx = Math.min(4, Math.floor(frame / 34));
   const inRoutinePhase = frame >= 175;
 
-  // Swap cards 1 and 3 smoothly around frame 210..260, then hide slots 3-5 around frame 285
+  // Re-order Figures 2 and 4 smoothly around frame 210..260, then hide slots 3-5 around frame 285
   const swapped = frame >= 225;
   const hiddenPhase = frame >= 285;
 
@@ -346,7 +351,7 @@ function BeatFiguresAndRoutine() {
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "center", alignItems: "center", gap: 46 }}>
         <div style={{ display: "flex", gap: 28, alignItems: "flex-end" }}>
           {order.map((figIdx, slotIdx) => {
-            const fig = QUADRILLE_FIGURES[figIdx]!;
+            const fig = FIGURES[figIdx]!;
             let status: "normal" | "next" | "used" | "down" = "normal";
             if (!inRoutinePhase) {
               status = slotIdx === activeIdx ? "next" : "normal";
@@ -357,7 +362,7 @@ function BeatFiguresAndRoutine() {
             }
             return (
               <div key={slotIdx} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-                <FigureCard figure={status === "down" ? null : fig} status={status} size={146} />
+                <FigurePlaque figure={status === "down" ? null : fig} status={status} size={146} />
                 <span style={{ fontFamily: FONTS.serif, fontSize: 24, color: PALETTE.leaf, opacity: 0.85 }}>
                   {slotIdx + 1}
                 </span>
@@ -399,7 +404,7 @@ function BeatJumpAndCapture() {
     return (
       <BeatFade durationInFrames={330}>
         <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-evenly" }}>
-          <FigureCard figure={QUADRILLE_FIGURES[2]!} status="next" size={140} />
+          <FigurePlaque figure={FIGURES[2]!} status="next" size={140} />
           <QuadrilleBoard
             pieces={pieces}
             litSquares={[[2, 2]]}
@@ -423,7 +428,7 @@ function BeatJumpAndCapture() {
   return (
     <BeatFade durationInFrames={330}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-evenly" }}>
-        <FigureCard figure={QUADRILLE_FIGURES[1]!} status="next" size={140} />
+        <FigurePlaque figure={FIGURES[1]!} status="next" size={140} />
         <QuadrilleBoard
           pieces={pieces}
           capSquares={[[1, 2]]}
@@ -443,12 +448,18 @@ function BeatJumpAndCapture() {
 /** Beat 4 (35-45s): Cycle 1 (5 vs 4) & Re-order -> Cycle 2 */
 function BeatCyclesAndReorder() {
   const frame = useCurrentFrame();
-  const cycle2 = frame >= 215;
-  const reorderRight = frame >= 110 && frame < 185;
-  const reorderLeft = frame >= 160 && frame < 215;
+  // 0-65: Cycle 1, Second finishes 4th move (5th sits out)
+  // 65-120: Second re-orders all 5 Figures -> [4, 2, 0, 3, 1] (kept into Cycle 2)
+  // 120-165: First plays 5th Figure
+  // 165-220: First re-orders all 5 Figures -> [2, 0, 4, 1, 3]
+  // 220-300: Cycle 2 begins with Second moving first
+  const secondReordered = frame >= 65;
+  const first5th = frame >= 120 && frame < 165;
+  const firstReordered = frame >= 165;
+  const cycle2 = frame >= 220;
 
-  const firstOrder = reorderLeft ? [2, 0, 4, 1, 3] : [0, 1, 2, 3, 4];
-  const secondOrder = reorderRight ? [4, 2, 0, 3, 1] : [1, 3, 0, 4, 2];
+  const firstOrder = firstReordered ? [2, 0, 4, 1, 3] : [0, 1, 2, 3, 4];
+  const secondOrder = secondReordered ? [4, 2, 0, 3, 1] : [1, 3, 0, 4, 2];
 
   return (
     <BeatFade durationInFrames={300}>
@@ -471,44 +482,56 @@ function BeatCyclesAndReorder() {
 
         {/* First guest (5 Figures) */}
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          <MaskAvatar variant="plum" size={68} active={!cycle2 && frame < 105} />
+          <MaskMark variant="plum" size={68} active={first5th || (firstReordered && !cycle2)} />
           <div style={{ display: "flex", gap: 14 }}>
-            {firstOrder.map((figIdx, i) => (
-              <FigureCard
-                key={i}
-                figure={QUADRILLE_FIGURES[figIdx]!}
-                status={!cycle2 && i < 4 ? "used" : !cycle2 && i === 4 ? "next" : cycle2 && i === 0 ? "next" : "normal"}
-                size={104}
-              />
-            ))}
+            {firstOrder.map((figIdx, i) => {
+              const status = cycle2
+                ? i === 0
+                  ? "next"
+                  : "normal"
+                : firstReordered
+                  ? "normal"
+                  : first5th
+                    ? i < 4
+                      ? "used"
+                      : "next"
+                    : i < 4
+                      ? "used"
+                      : "normal";
+              return <FigurePlaque key={i} figure={FIGURES[figIdx]!} status={status} size={104} />;
+            })}
           </div>
           <span style={{ fontFamily: FONTS.serif, fontSize: 32, color: PALETTE.leaf, width: 42 }}>5</span>
         </div>
 
-        {/* Second guest (4 in Cycle 1, 5 in Cycle 2) */}
+        {/* Second guest (4 in Cycle 1, re-orders all 5 before Cycle 2, moves first in Cycle 2) */}
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          <MaskAvatar variant="gold" size={68} active={reorderRight || cycle2} />
+          <MaskMark variant="gold" size={68} active={(!first5th && !firstReordered) || cycle2} />
           <div style={{ display: "flex", gap: 14 }}>
             {secondOrder.map((figIdx, i) => {
-              const sitsOut = !cycle2 && i === 4;
-              return (
-                <FigureCard
-                  key={i}
-                  figure={sitsOut ? null : QUADRILLE_FIGURES[figIdx]!}
-                  status={sitsOut ? "out" : !cycle2 && i < 3 ? "used" : !cycle2 && i === 3 ? "next" : cycle2 && i === 0 ? "next" : "normal"}
-                  size={104}
-                />
-              );
+              const sitsOut = !secondReordered && i === 4;
+              const status = sitsOut
+                ? "out"
+                : cycle2
+                  ? i === 0
+                    ? "next"
+                    : "normal"
+                  : secondReordered
+                    ? "normal"
+                    : i < 3
+                      ? "used"
+                      : "next";
+              return <FigurePlaque key={i} figure={sitsOut ? null : FIGURES[figIdx]!} status={status} size={104} />;
             })}
           </div>
-          <span style={{ fontFamily: FONTS.serif, fontSize: 32, color: PALETTE.leaf, width: 42 }}>{cycle2 ? "5" : "4"}</span>
+          <span style={{ fontFamily: FONTS.serif, fontSize: 32, color: PALETTE.leaf, width: 42 }}>{secondReordered ? "5" : "4"}</span>
         </div>
       </div>
     </BeatFade>
   );
 }
 
-/** Beat 5 (45-54s): 6-Cycle Cap Tie-Break (Most pieces -> Empty-board Glide distance) & Best of 3 Rounds */
+/** Beat 5 (45-54s): 6-Cycle Cap Tie-Break (Most pieces -> Empty-board Glide distance) & First to 2 Rounds */
 function BeatCapAndRounds() {
   const frame = useCurrentFrame();
   const tieBreakGlide = frame >= 95 && frame < 200;
@@ -523,7 +546,7 @@ function BeatCapAndRounds() {
           </div>
           <div style={{ display: "flex", gap: 64, alignItems: "center" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-              <MaskAvatar variant="gold" size={76} winner />
+              <MaskMark variant="gold" size={76} winner />
               <div style={{ display: "flex", gap: 10 }}>
                 <PieceDisc kind="crown" mine size={44} />
                 <PieceDisc kind="escort" mine size={44} />
@@ -534,7 +557,7 @@ function BeatCapAndRounds() {
             </div>
             <span style={{ fontFamily: FONTS.serif, fontSize: 40, color: PALETTE.leaf }}>&gt;</span>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, opacity: 0.7 }}>
-              <MaskAvatar variant="plum" size={76} />
+              <MaskMark variant="plum" size={76} />
               <div style={{ display: "flex", gap: 10 }}>
                 <PieceDisc kind="crown" mine={false} size={44} />
                 <PieceDisc kind="escort" mine={false} size={44} />
@@ -549,28 +572,55 @@ function BeatCapAndRounds() {
   }
 
   if (tieBreakGlide) {
-    // Equal pieces (3 = 3) -> empty-board Glide distance from Crown to rival Throne (2 vs 4)
-    const pieces: PiecePos[] = [
+    // Equal pieces (3 = 3) -> empty-board Glide distance from Crown to rival Throne (2 vs 5)
+    const crownsOnly: PiecePos[] = [
       { id: "mc", kind: "crown", mine: true, row: 2, col: 2 },
       { id: "fc", kind: "crown", mine: false, row: 2, col: 0 },
     ];
     return (
       <BeatFade durationInFrames={270}>
         <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-evenly" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-            <FigureCard figure={QUADRILLE_FIGURES[0]!} status="next" size={120} />
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 10,
+                padding: "12px 18px",
+                borderRadius: 10,
+                border: "1.5px solid rgba(201,162,74,0.4)",
+                backgroundColor: "rgba(255,255,255,0.03)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <PieceDisc kind="crown" mine size={32} />
+                <PieceDisc kind="escort" mine size={32} />
+                <PieceDisc kind="escort" mine size={32} />
+              </div>
+              <span style={{ fontFamily: FONTS.serif, fontSize: 26, color: PALETTE.leaf, fontWeight: 700 }}>3 = 3</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <PieceDisc kind="crown" mine={false} size={32} />
+                <PieceDisc kind="escort" mine={false} size={32} />
+                <PieceDisc kind="escort" mine={false} size={32} />
+              </div>
+            </div>
+            <FigurePlaque figure={FIGURES[0]!} status="next" size={112} />
             <span style={{ fontFamily: FONTS.serif, fontSize: 34, color: PALETTE.emerald, fontWeight: 700 }}>2 &lt; 5 ✓</span>
           </div>
           <QuadrilleBoard
-            pieces={pieces}
-            litSquares={[[0, 2]]}
-            pathLine={[[2, 2], [1, 2], [0, 2]]}
+            pieces={crownsOnly}
+            litSquares={[
+              [0, 2],
+              [5, 2],
+            ]}
+            pathLines={[
+              { points: [[2, 2], [1, 2], [0, 2]], color: PALETTE.leaf },
+              { points: [[2, 0], [3, 0], [4, 0], [5, 0], [5, 1], [5, 2]], color: PALETTE.plumBorder },
+            ]}
             sqSize={82}
           />
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-            <MaskAvatar variant="gold" size={76} winner />
-            <span style={{ fontFamily: FONTS.serif, fontSize: 28, color: PALETTE.leaf }}>3 = 3</span>
-          </div>
+          <MaskMark variant="gold" size={84} winner />
         </div>
       </BeatFade>
     );
@@ -579,9 +629,9 @@ function BeatCapAndRounds() {
   return (
     <BeatFade durationInFrames={270} fadeOut={12}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", gap: 120 }}>
-        <MaskAvatar variant="gold" size={110} winner pips={2} totalPips={2} />
+        <MaskMark variant="gold" size={110} winner pips={2} totalPips={2} />
         <span style={{ fontSize: 64, color: PALETTE.emerald, fontWeight: 800 }}>✓</span>
-        <MaskAvatar variant="plum" size={96} pips={1} totalPips={2} />
+        <MaskMark variant="plum" size={96} pips={1} totalPips={2} />
       </div>
     </BeatFade>
   );

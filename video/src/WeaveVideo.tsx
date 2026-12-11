@@ -1,5 +1,5 @@
 import { AbsoluteFill, Sequence, interpolate, useCurrentFrame } from "remotion";
-import { BeatFade, MaskAvatar, MasqueradeStage, TimerBadge } from "./components/Stage";
+import { BeatFade, MaskMark, MasqueradeStage, TimerBadge } from "./components/Stage";
 import { FONTS, PALETTE, WEAVE_ANCHORS, WEAVE_HUES, weaveTextInk } from "./theme";
 
 const GRID = 7;
@@ -40,7 +40,21 @@ function WeaveBoard({
   const viewBox = `-1 -1 ${GRID * step + 2} ${GRID * step + 2}`;
   const center = (cell: number) => [(cell % GRID) * step + 5, Math.floor(cell / GRID) * step + 5] as const;
 
-  const disc = (cell: number, letter: string, anchor = false, pending = false, ring = false, key?: string) => {
+  const disc = ({
+    cell,
+    letter,
+    anchor = false,
+    pending = false,
+    ring = false,
+    key,
+  }: {
+    cell: number;
+    letter: string;
+    anchor?: boolean;
+    pending?: boolean;
+    ring?: boolean;
+    key?: string;
+  }) => {
     const [x, y] = center(cell);
     const fill = anchor ? WEAVE_ANCHORS[letter] ?? "#4a4a58" : WEAVE_HUES[letter] ?? PALETTE.leaf;
     return (
@@ -125,9 +139,17 @@ function WeaveBoard({
         );
       })}
 
-      {ANCHOR_CELLS.map((a) => disc(a.cell, a.letter, true, false, false, `anchor-${a.cell}`))}
-      {threads.map((t, i) => disc(t.cell, t.letter, false, Boolean(t.pending), Boolean(t.ring), `t-${i}-${t.cell}`))}
-      {loneTarget && disc(loneTarget.cell, loneTarget.letter, false, true, false, `lone-${loneTarget.cell}`)}
+      {ANCHOR_CELLS.map((a) => disc({ cell: a.cell, letter: a.letter, anchor: true, key: `anchor-${a.cell}` }))}
+      {threads.map((t, i) =>
+        disc({
+          cell: t.cell,
+          letter: t.letter,
+          pending: Boolean(t.pending),
+          ring: Boolean(t.ring),
+          key: `t-${i}-${t.cell}`,
+        }),
+      )}
+      {loneTarget && disc({ cell: loneTarget.cell, letter: loneTarget.letter, pending: true, key: `lone-${loneTarget.cell}` })}
 
       {paths.map((p, idx) => {
         if (p.errorCell === undefined) return null;
@@ -197,6 +219,12 @@ function ThreadTray({ counts, highlight }: { counts: Record<string, number>; hig
   );
 }
 
+function letterCounts(placed: readonly PlacedThread[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const l of ALL_LETTERS) counts[l] = 2 - placed.filter((t) => t.letter === l).length;
+  return counts;
+}
+
 /** Beat 1 (0-11s): Shared 7x7 board with Anchors + Threads A-N */
 function BeatBoardAndThreads() {
   const frame = useCurrentFrame();
@@ -208,13 +236,12 @@ function BeatBoardAndThreads() {
   if (frame > 205) placed.push({ cell: 6 * GRID + 2, letter: "C" });
   if (frame > 240) placed.push({ cell: 2 * GRID + 6, letter: "C" });
 
-  const counts: Record<string, number> = {};
-  for (const l of ALL_LETTERS) counts[l] = 2 - placed.filter((t) => t.letter === l).length;
+  const counts = letterCounts(placed);
 
   const previewPaths: PathSegment[] =
     frame > 250
       ? [
-          { letter: "A", cells: [8, 9, 10, 17, 24] },
+          { letter: "A", cells: [8, 9, 10, 17, 16, 23, 24] },
           { letter: "X", cells: [11, 18, 25, 32, 39, 38, 37, 36], colorOverride: "#7a7a8c" },
         ]
       : [];
@@ -222,12 +249,12 @@ function BeatBoardAndThreads() {
   return (
     <BeatFade durationInFrames={330}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", gap: 36 }}>
-        <MaskAvatar variant="gold" size={72} active={frame < 150} pips={0} totalPips={2} />
+        <MaskMark variant="gold" size={72} active={frame < 150} pips={0} totalPips={2} />
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
           <WeaveBoard threads={placed} paths={previewPaths} size={440} />
           <ThreadTray counts={counts} highlight={new Set(placed.slice(-1).map((t) => t.letter))} />
         </div>
-        <MaskAvatar variant="plum" size={72} active={frame >= 150} pips={0} totalPips={2} />
+        <MaskMark variant="plum" size={72} active={frame >= 150} pips={0} totalPips={2} />
       </div>
     </BeatFade>
   );
@@ -272,10 +299,11 @@ function BeatPathRules() {
   } else {
     const short = frame < 318;
     const cells = short ? [21, 14, 7, 8] : [21, 14, 7, 0, 1, 8];
-    const threadsOverride = [
+    const threadsOverride: PlacedThread[] = [
       { cell: 3 * GRID + 0, letter: "C" },
       { cell: 1 * GRID + 1, letter: "C" },
-      ...baseThreads.slice(2),
+      { cell: 4 * GRID + 3, letter: "B" },
+      { cell: 2 * GRID + 5, letter: "B" },
     ];
     return (
       <BeatFade durationInFrames={360}>
@@ -296,13 +324,13 @@ function BeatPathRules() {
     <BeatFade durationInFrames={360}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", gap: 48 }}>
         <WeaveBoard threads={baseThreads} paths={paths} numberedPath={numbered} size={470} />
-        <RuleBadge mark={badge} label={badge === "✓" ? "6" : "✕"} ok={badge === "✓"} />
+        <RuleBadge mark={badge} label={badge === "✓" ? "6" : undefined} ok={badge === "✓"} />
       </div>
     </BeatFade>
   );
 }
 
-function RuleBadge({ mark, label, ok }: { mark: string; label: string; ok: boolean }) {
+function RuleBadge({ mark, label, ok }: { mark: string; label?: string; ok: boolean }) {
   return (
     <div
       style={{
@@ -333,19 +361,19 @@ function RuleBadge({ mark, label, ok }: { mark: string; label: string; ok: boole
       >
         {mark}
       </div>
-      <div style={{ fontFamily: FONTS.serif, fontSize: 34, fontWeight: 700, color: PALETTE.paper }}>{label}</div>
+      {label && <div style={{ fontFamily: FONTS.serif, fontSize: 34, fontWeight: 700, color: PALETTE.paper }}>{label}</div>}
     </div>
   );
 }
 
-/** Beat 3 (23-33s): Turn cadence — 1st move places 1 Thread, later moves place 2 different colours */
-function BeatTurnCadence() {
+/** Beat 3 (23-33s): Move cadence — 1st move places 1 Thread, later moves place 2 different colours */
+function BeatMoveCadence() {
   const frame = useCurrentFrame();
 
-  // 0-100: Turn 1 (Left) places 1 Thread (A) pending then confirmed
-  // 100-200: Turn 2 (Right) places 2 Threads (B, C) pending then confirmed
-  // 200-300: Turn 3 (Left) places 2 Threads (A, D) pending then confirmed
-  const turn = frame < 100 ? 1 : frame < 200 ? 2 : 3;
+  // 0-100: Move 1 (Left) places 1 Thread (A) pending then confirmed
+  // 100-200: Move 2 (Right) places 2 Threads (B, C) pending then confirmed
+  // 200-300: Move 3 (Left) places 2 Threads (A, D) pending then confirmed
+  const move = frame < 100 ? 1 : frame < 200 ? 2 : 3;
   const threads: PlacedThread[] = [];
   if (frame > 20) threads.push({ cell: 2 * GRID + 3, letter: "A", pending: frame < 68, ring: frame >= 68 && frame < 100 });
   if (frame > 118) threads.push({ cell: 2 * GRID + 2, letter: "B", pending: frame < 170, ring: frame >= 170 && frame < 200 });
@@ -353,14 +381,13 @@ function BeatTurnCadence() {
   if (frame > 218) threads.push({ cell: 3 * GRID + 1, letter: "A", pending: frame < 268, ring: frame >= 268 });
   if (frame > 236) threads.push({ cell: 3 * GRID + 5, letter: "D", pending: frame < 268, ring: frame >= 268 });
 
-  const counts: Record<string, number> = {};
-  for (const l of ALL_LETTERS) counts[l] = 2 - threads.filter((t) => t.letter === l).length;
+  const counts = letterCounts(threads);
 
   return (
     <BeatFade durationInFrames={300}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", paddingInline: 28 }}>
-          <MaskAvatar variant="gold" size={68} active={turn !== 2} />
+          <MaskMark variant="gold" size={68} active={move !== 2} />
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <TimerBadge label="3:00" progress={(frame % 100) / 100} />
             <div
@@ -375,10 +402,10 @@ function BeatTurnCadence() {
                 color: PALETTE.leaf,
               }}
             >
-              ×{turn === 1 ? "1" : "2"}
+              ×{move === 1 ? "1" : "2"}
             </div>
           </div>
-          <MaskAvatar variant="plum" size={68} active={turn === 2} />
+          <MaskMark variant="plum" size={68} active={move === 2} />
         </div>
 
         <WeaveBoard threads={threads} size={420} />
@@ -406,7 +433,7 @@ function BeatCallKnot() {
   const drawB = frame >= 230;
   const paths: PathSegment[] = [];
   if (drawA) {
-    const aCells = [17, 10, 9, 8, 15, 22];
+    const aCells = [17, 24, 31, 30, 29, 22];
     const len = Math.max(1, Math.min(aCells.length, Math.floor(interpolate(frame, [155, 220], [1, 6.4]))));
     paths.push({ letter: "A", cells: aCells.slice(0, len) });
   }
@@ -420,14 +447,14 @@ function BeatCallKnot() {
     <BeatFade durationInFrames={330}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", gap: 30 }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
-          <MaskAvatar variant="gold" size={76} active={knotTriggered} />
+          <MaskMark variant="gold" size={76} active={knotTriggered} />
           {knotTriggered && <TimerBadge label="5:00" progress={(frame - 60) / 270} />}
         </div>
 
         <WeaveBoard threads={threads} paths={paths} size={460} />
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20, width: 220 }}>
-          <MaskAvatar variant="plum" size={76} active={!knotTriggered} />
+          <MaskMark variant="plum" size={76} active={!knotTriggered} />
           {/* Knot emblem */}
           <div
             style={{
@@ -503,13 +530,13 @@ function BeatCallKnot() {
   );
 }
 
-/** Beat 5 (44-52s): Unravelling win vs fail + Best of 3 Rounds */
+/** Beat 5 (44-52s): Unravelling win vs fail + First to 2 Rounds */
 function BeatUnravelOutcome() {
   const frame = useCurrentFrame();
   const secondPhase = frame >= 120;
 
   if (!secondPhase) {
-    // Prover solves all pairs including lone D (26 -> 47: 6 squares)
+    // Prover solves all pairs including lone D (26 -> 45: 6 squares)
     const threads: PlacedThread[] = [
       { cell: 2 * GRID + 3, letter: "A" },
       { cell: 3 * GRID + 1, letter: "A" },
@@ -519,16 +546,16 @@ function BeatUnravelOutcome() {
     ];
     const paths: PathSegment[] = [
       { letter: "A", cells: [17, 10, 9, 8, 15, 22] },
-      { letter: "C", cells: [18, 19, 20, 27, 34, 32] },
-      { letter: "D", cells: [26, 33, 40, 47, 46, 45] },
+      { letter: "C", cells: [18, 19, 20, 27, 34, 33, 32] },
+      { letter: "D", cells: [26, 25, 24, 31, 38, 45] },
       { letter: "X", cells: [11, 12, 13, 6, 5, 4, 3, 2, 1, 0, 7, 14, 21, 28, 35, 36], colorOverride: "#7a7a8c" },
     ];
     return (
       <BeatFade durationInFrames={240}>
         <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", gap: 36 }}>
-          <MaskAvatar variant="gold" size={80} winner pips={1} totalPips={2} />
+          <MaskMark variant="gold" size={80} winner pips={1} totalPips={2} />
           <WeaveBoard threads={threads} paths={paths} loneTarget={{ cell: 45, letter: "D" }} size={450} />
-          <RuleBadge mark="✓" label="✓" ok />
+          <RuleBadge mark="✓" ok />
         </div>
       </BeatFade>
     );
@@ -548,12 +575,12 @@ function BeatUnravelOutcome() {
   return (
     <BeatFade durationInFrames={240} fadeOut={12}>
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "space-between", gap: 36 }}>
-        <MaskAvatar variant="gold" size={76} pips={1} totalPips={2} />
+        <MaskMark variant="gold" size={76} pips={1} totalPips={2} />
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
           <TimerBadge label="0:00" progress={1} urgent />
-          <WeaveBoard threads={wallThreads} paths={[{ letter: "X", cells: [11, 18, 17], errorCell: 24, colorOverride: PALETTE.red }]} size={410} />
+          <WeaveBoard threads={wallThreads} paths={[{ letter: "X", cells: [11, 18, 17, 24], errorCell: 24, colorOverride: PALETTE.red }]} size={410} />
         </div>
-        <MaskAvatar variant="plum" size={84} winner pips={2} totalPips={2} />
+        <MaskMark variant="plum" size={84} winner pips={2} totalPips={2} />
       </div>
     </BeatFade>
   );
@@ -571,7 +598,7 @@ export function WeaveVideo() {
           <BeatPathRules />
         </Sequence>
         <Sequence from={690} durationInFrames={300}>
-          <BeatTurnCadence />
+          <BeatMoveCadence />
         </Sequence>
         <Sequence from={990} durationInFrames={330}>
           <BeatCallKnot />

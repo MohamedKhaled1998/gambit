@@ -1,15 +1,9 @@
 import type { ReactNode } from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { FONTS, PALETTE } from "../theme";
 
 /** Full 1280x720 Two-Faced dark velvet + antique-gold masquerade frame. */
-export function MasqueradeStage({
-  children,
-  accentColor = PALETTE.leaf,
-}: {
-  children: ReactNode;
-  accentColor?: string;
-}) {
+export function MasqueradeStage({ children }: { children: ReactNode }) {
   return (
     <AbsoluteFill
       style={{
@@ -26,7 +20,7 @@ export function MasqueradeStage({
         style={{
           position: "absolute",
           inset: 16,
-          border: `1.5px solid ${accentColor}`,
+          border: `1.5px solid ${PALETTE.leaf}`,
           opacity: 0.65,
           pointerEvents: "none",
         }}
@@ -45,7 +39,7 @@ export function MasqueradeStage({
             ...pos,
             width: 10,
             height: 10,
-            backgroundColor: accentColor,
+            backgroundColor: PALETTE.leaf,
             transform: "rotate(45deg)",
             opacity: 0.85,
             pointerEvents: "none",
@@ -58,7 +52,7 @@ export function MasqueradeStage({
 }
 
 /** Anonymous masquerade mask matching Two-Faced's MaskIcon style (zero names). */
-export function MaskAvatar({
+export function MaskMark({
   variant,
   size = 72,
   active = false,
@@ -66,15 +60,14 @@ export function MaskAvatar({
   totalPips = 0,
   winner = false,
 }: {
-  variant: "gold" | "plum" | "sapphire";
+  variant: "gold" | "plum";
   size?: number;
   active?: boolean;
   pips?: number;
   totalPips?: number;
   winner?: boolean;
 }) {
-  const fill =
-    variant === "gold" ? PALETTE.gold : variant === "plum" ? "#9d4572" : PALETTE.sapphire;
+  const fill = variant === "gold" ? PALETTE.gold : "#9d4572";
   const stroke = variant === "plum" ? PALETTE.plumBorder : PALETTE.ink;
   const isFox = variant === "gold";
   const feathers = variant === "gold" ? [30] : [22, 38];
@@ -184,17 +177,6 @@ export function BeatFade({
         })
       : 1;
   return <AbsoluteFill style={{ opacity: Math.min(inOpacity, outOpacity) }}>{children}</AbsoluteFill>;
-}
-
-/** Smooth pop-in scale helper using Remotion spring. */
-export function usePop(delayFrames = 0) {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return spring({
-    frame: Math.max(0, frame - delayFrames),
-    fps,
-    config: { damping: 14, stiffness: 170, mass: 0.8 },
-  });
 }
 
 /** Language-neutral clock pill (`5:00`, `3:00`, `2:00`, etc.) with animated arc. */
