@@ -59,7 +59,7 @@ export const THE_MASKED_HAND: MaskedHandDef = {
     durationSeconds: 55,
     script: {
       en: "Play up to seven Deals starting with sixty Chips each. Make the best five-card Hand from your two Hidden cards and four Table cards. Both ante one Chip, capped at the smaller stack. Two Table cards turn up for the first betting pass, then two more for the second, with no checking and up to four raises. Folding wins the Pot at once. Before showdown, each guest may seal one Accusation naming a Hand rank and number. Any exact match, even your own, drops below every unaccused Hand; a miss costs nothing. At showdown, the best unaccused Hand takes the Pot. If all Hands are accused or tied through hidden cards, the Pot splits. Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed.",
-      ar: "العب حتى سبع توزيعات، يبدأ فيها كل ضيف بستين رقاقة. كوّن أفضل يد من خمس أوراق من ورقتيك المخفيتين وأوراق الطاولة الأربع. يدفع الضيفان رهان دخول قدره رقاقة واحدة، والسقف هو الرصيد الأصغر. تُكشف ورقتا طاولة لمرحلة الرهان الأولى، ثم ورقتان أخريان للثانية، بلا تمرير وبما لا يزيد على أربع رفعات. والطيّ يمنح الكومة فورًا. قبل المواجهة، يجوز لكل ضيف أن يختم اتهامًا واحدًا يسمّي فيه رتبة اليد ورقمها. وكل مطابقة تامة، ولو ليدك أنت، تهبط دون كل يد غير متهمة؛ والخطأ لا يكلّف شيئًا. في المواجهة، تأخذ الكومة أفضل يد غير متهمة. وإذا اتُّهمت كل الأيدي أو تعادلت بالأوراق المخفية، قُسّمت الكومة. من يملك رقائق أكثر بعد سبع توزيعات يفوز، أو يترك خصمه عاجزًا عن رهان الدخول. وتساوي الرقائق تعادل تُعاد معه المباراة.",
+      ar: "العب حتى سبع توزيعات، ولكل ضيف ستون رقاقة. كوّن أفضل يد من خمس أوراق من ورقتيك المخفيتين وأوراق الطاولة الأربع. رهان الدخول رقاقة واحدة، والسقف هو الرصيد الأصغر. تُكشف ورقتا طاولة للرهان الأول، ثم ورقتان للثاني، بلا تمرير وبأربع رفعات على الأكثر. والطيّ يمنح الكومة فورًا. قبل المواجهة، يختم كل ضيف إن شاء اتهامًا واحدًا برتبة يد ورقمها. كل مطابقة تامة، ولو ليدك، تهبط دون كل يد غير متهمة؛ والخطأ بلا ثمن. في المواجهة تأخذ الكومة أفضل يد غير متهمة، وإن اتُّهمت الأيدي كلها أو تعادلت، قُسّمت الكومة. يفوز من يملك رقائق أكثر بعد سبع توزيعات، أو من يعجز خصمه عن رهان الدخول. وتساوي الرقائق تعادل يُعاد.",
     },
     captions: {
       en: [
@@ -70,11 +70,11 @@ export const THE_MASKED_HAND: MaskedHandDef = {
         { startSeconds: 46, endSeconds: 55, text: "Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed." },
       ],
       ar: [
-        { startSeconds: 0, endSeconds: 11, text: "العب حتى سبع توزيعات، يبدأ فيها كل ضيف بستين رقاقة. كوّن أفضل يد من خمس أوراق من ورقتيك المخفيتين وأوراق الطاولة الأربع." },
-        { startSeconds: 11, endSeconds: 24, text: "يدفع الضيفان رهان دخول قدره رقاقة واحدة، والسقف هو الرصيد الأصغر. تُكشف ورقتا طاولة لمرحلة الرهان الأولى، ثم ورقتان أخريان للثانية، بلا تمرير وبما لا يزيد على أربع رفعات. والطيّ يمنح الكومة فورًا." },
-        { startSeconds: 24, endSeconds: 36, text: "قبل المواجهة، يجوز لكل ضيف أن يختم اتهامًا واحدًا يسمّي فيه رتبة اليد ورقمها. وكل مطابقة تامة، ولو ليدك أنت، تهبط دون كل يد غير متهمة؛ والخطأ لا يكلّف شيئًا." },
-        { startSeconds: 36, endSeconds: 46, text: "في المواجهة، تأخذ الكومة أفضل يد غير متهمة. وإذا اتُّهمت كل الأيدي أو تعادلت بالأوراق المخفية، قُسّمت الكومة." },
-        { startSeconds: 46, endSeconds: 55, text: "من يملك رقائق أكثر بعد سبع توزيعات يفوز، أو يترك خصمه عاجزًا عن رهان الدخول. وتساوي الرقائق تعادل تُعاد معه المباراة." },
+        { startSeconds: 0, endSeconds: 11, text: "العب حتى سبع توزيعات، ولكل ضيف ستون رقاقة. كوّن أفضل يد من خمس أوراق من ورقتيك المخفيتين وأوراق الطاولة الأربع." },
+        { startSeconds: 11, endSeconds: 24, text: "رهان الدخول رقاقة واحدة، والسقف هو الرصيد الأصغر. تُكشف ورقتا طاولة للرهان الأول، ثم ورقتان للثاني، بلا تمرير وبأربع رفعات على الأكثر. والطيّ يمنح الكومة فورًا." },
+        { startSeconds: 24, endSeconds: 36, text: "قبل المواجهة، يختم كل ضيف إن شاء اتهامًا واحدًا برتبة يد ورقمها. كل مطابقة تامة، ولو ليدك، تهبط دون كل يد غير متهمة؛ والخطأ بلا ثمن." },
+        { startSeconds: 36, endSeconds: 46, text: "في المواجهة تأخذ الكومة أفضل يد غير متهمة، وإن اتُّهمت الأيدي كلها أو تعادلت، قُسّمت الكومة." },
+        { startSeconds: 46, endSeconds: 55, text: "يفوز من يملك رقائق أكثر بعد سبع توزيعات، أو من يعجز خصمه عن رهان الدخول. وتساوي الرقائق تعادل يُعاد." },
       ],
     },
   },
@@ -144,7 +144,7 @@ export const THE_MASKED_TABLE: MaskedHandDef = {
     durationSeconds: 56,
     script: {
       en: "Three to six guests play up to ten Deals starting with sixty Chips each, racing to reach the Target chip count. Everyone at the table antes one Chip, setting the cap at the smallest stack. Two Table cards turn up, then two more, with betting in seat order and no checking. Before showdown, everyone still in may seal one Accusation naming a Hand rank and number. Every exact match drops to last, and the best unaccused Hand takes the Pot. Reach the Target after a Pot to keep it and leave Safe, splitting Chips above it as a Gift around the table. Zero Chips puts you Out with no comeback, and a leaver's Chips become a Gift too. The match ends when one or no guest remains or after ten Deals. Final Ranking orders Safe guests first, then table guests by Chips, then Out guests — last out highest — and leavers last.",
-      ar: "يلعب من ثلاثة إلى ستة ضيوف حتى عشر توزيعات، يبدأ كل منهم بستين رقاقة، في سباق إلى بلوغ الهدف من الرقائق. يدفع كل من على الطاولة رهان دخول قدره رقاقة واحدة، فيكون السقف أصغر رصيد. تُكشف ورقتا طاولة، ثم ورقتان أخريان، والرهان بترتيب المقاعد وبلا تمرير. قبل المواجهة، يجوز لكل من بقي في التوزيعة أن يختم اتهامًا واحدًا يسمّي فيه رتبة اليد ورقمها. كل مطابقة تامة تهبط إلى الأخير، وتأخذ الكومة أفضل يد غير متهمة. من يبلغ الهدف بعد كومة يحتفظ به ويغادر آمنًا، وتُقسّم الرقائق التي فوقه هدية على من حول الطاولة. ومن نفدت رقائقه خرج من الطاولة بلا عودة، ورقائق المغادر تصير هدية أيضًا. تنتهي المباراة حين يبقى ضيف واحد أو لا يبقى أحد، أو بعد عشر توزيعات. ويقدّم الترتيب الأخير الآمنين أولًا، ثم ضيوف الطاولة بحسب رقائقهم، ثم الخارجين وأعلاهم من خرج أخيرًا، ثم المغادرين.",
+      ar: "يلعب من ثلاثة إلى ستة ضيوف حتى عشر توزيعات، ولكل منهم ستون رقاقة، في سباق إلى الهدف. على الجميع رهان دخول برقاقة واحدة، والسقف أصغر رصيد. تُكشف ورقتا طاولة ثم ورقتان، والرهان بترتيب المقاعد بلا تمرير. قبل المواجهة، يختم كل من بقي اتهامًا واحدًا برتبة يد ورقمها. كل مطابقة تامة تهبط إلى الأخير، وأفضل يد غير متهمة تأخذ الكومة. من يبلغ الهدف بعد كومة يغادر آمنًا به، وما فوقه هدية لمن حول الطاولة. ومن نفدت رقائقه خرج بلا عودة، ورقائق المغادر هدية أيضًا. تنتهي المباراة حين يبقى ضيف واحد أو لا أحد، أو بعد عشر توزيعات. ثم الترتيب: الآمنون أولًا، فمن على الطاولة برقائقهم، فالخارجون وأعلاهم آخرهم خروجًا، ثم المغادرون.",
     },
     captions: {
       en: [
@@ -155,11 +155,11 @@ export const THE_MASKED_TABLE: MaskedHandDef = {
         { startSeconds: 47, endSeconds: 56, text: "The match ends when one or no guest remains or after ten Deals. Final Ranking orders Safe guests first, then table guests by Chips, then Out guests — last out highest — and leavers last." },
       ],
       ar: [
-        { startSeconds: 0, endSeconds: 11, text: "يلعب من ثلاثة إلى ستة ضيوف حتى عشر توزيعات، يبدأ كل منهم بستين رقاقة، في سباق إلى بلوغ الهدف من الرقائق." },
-        { startSeconds: 11, endSeconds: 24, text: "يدفع كل من على الطاولة رهان دخول قدره رقاقة واحدة، فيكون السقف أصغر رصيد. تُكشف ورقتا طاولة، ثم ورقتان أخريان، والرهان بترتيب المقاعد وبلا تمرير." },
-        { startSeconds: 24, endSeconds: 35, text: "قبل المواجهة، يجوز لكل من بقي في التوزيعة أن يختم اتهامًا واحدًا يسمّي فيه رتبة اليد ورقمها. كل مطابقة تامة تهبط إلى الأخير، وتأخذ الكومة أفضل يد غير متهمة." },
-        { startSeconds: 35, endSeconds: 47, text: "من يبلغ الهدف بعد كومة يحتفظ به ويغادر آمنًا، وتُقسّم الرقائق التي فوقه هدية على من حول الطاولة. ومن نفدت رقائقه خرج من الطاولة بلا عودة، ورقائق المغادر تصير هدية أيضًا." },
-        { startSeconds: 47, endSeconds: 56, text: "تنتهي المباراة حين يبقى ضيف واحد أو لا يبقى أحد، أو بعد عشر توزيعات. ويقدّم الترتيب الأخير الآمنين أولًا، ثم ضيوف الطاولة بحسب رقائقهم، ثم الخارجين وأعلاهم من خرج أخيرًا، ثم المغادرين." },
+        { startSeconds: 0, endSeconds: 11, text: "يلعب من ثلاثة إلى ستة ضيوف حتى عشر توزيعات، ولكل منهم ستون رقاقة، في سباق إلى الهدف." },
+        { startSeconds: 11, endSeconds: 24, text: "على الجميع رهان دخول برقاقة واحدة، والسقف أصغر رصيد. تُكشف ورقتا طاولة ثم ورقتان، والرهان بترتيب المقاعد بلا تمرير." },
+        { startSeconds: 24, endSeconds: 35, text: "قبل المواجهة، يختم كل من بقي اتهامًا واحدًا برتبة يد ورقمها. كل مطابقة تامة تهبط إلى الأخير، وأفضل يد غير متهمة تأخذ الكومة." },
+        { startSeconds: 35, endSeconds: 47, text: "من يبلغ الهدف بعد كومة يغادر آمنًا به، وما فوقه هدية لمن حول الطاولة. ومن نفدت رقائقه خرج بلا عودة، ورقائق المغادر هدية أيضًا." },
+        { startSeconds: 47, endSeconds: 56, text: "تنتهي المباراة حين يبقى ضيف واحد أو لا أحد، أو بعد عشر توزيعات. ثم الترتيب: الآمنون أولًا، فمن على الطاولة برقائقهم، فالخارجون وأعلاهم آخرهم خروجًا، ثم المغادرون." },
       ],
     },
   },

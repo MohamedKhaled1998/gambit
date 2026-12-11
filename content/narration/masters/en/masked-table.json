@@ -1,0 +1,18 @@
+{
+  "id": "en/masked-table",
+  "script": "Three to six guests play up to ten Deals starting with sixty Chips each, racing to reach the Target chip count. Everyone at the table antes one Chip, setting the cap at the smallest stack. Two Table cards turn up, then two more, with betting in seat order and no checking. Before showdown, everyone still in may seal one Accusation naming a Hand rank and number. Every exact match drops to last, and the best unaccused Hand takes the Pot. Reach the Target after a Pot to keep it and leave Safe, splitting Chips above it as a Gift around the table. Zero Chips puts you Out with no comeback, and a leaver's Chips become a Gift too. The match ends when one or no guest remains or after ten Deals. Final Ranking orders Safe guests first, then table guests by Chips, then Out guests — last out highest — and leavers last.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "ed193f67"
+}

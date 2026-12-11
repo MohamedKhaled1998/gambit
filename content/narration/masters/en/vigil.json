@@ -1,0 +1,18 @@
+{
+  "id": "en/vigil",
+  "script": "Each guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free. Your Candle burns only while you hold, hidden from your rival. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. Higher Bid wins the Favour, any Bid beats sitting out, and equal Bids void the Lot. The match ends early once a lead beats the Lots left, or after nine Lots — with more Candle breaking a tie.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "16fe4661"
+}

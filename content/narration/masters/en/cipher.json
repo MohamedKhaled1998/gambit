@@ -1,0 +1,18 @@
+{
+  "id": "en/cipher",
+  "script": "Build a hidden nine-tile Secret from digits zero to nine and six operators, with one equals sign. Both sides must match, with no leading zeros, no adjacent or edge operators, exact division, and no zero to the zero. Each Turn, both guests submit a nine-tile Guess at once, and both are revealed together. Green means right place, yellow means elsewhere, and red means no more copies in the Secret. Be the only guest to crack your rival's Secret to win. A tie is replayed with fresh Secrets.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "ee7fb3f7"
+}

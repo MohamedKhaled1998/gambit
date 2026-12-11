@@ -1,0 +1,18 @@
+{
+  "id": "en/quadrille",
+  "script": "Lead your Crown and three Escorts across a six-by-five board. Land your Crown on your rival's Throne or take theirs to win a Round. Secretly order your five Figures — Glide, Turn, Leap, Sweep, and Gallop — into a Routine. Only your next and used Figures are public. Every Figure jumps over pieces in between, stays on the board, and takes a rival piece it lands on. In Cycle one, the first guest dances five Figures and the second dances four before both re-order their Routines. At the six-Cycle cap, most pieces or a nearer Crown wins. First guest to win two Rounds wins the match.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "ec4f438c"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "en/masked-hand",
+  "script": "Play up to seven Deals starting with sixty Chips each. Make the best five-card Hand from your two Hidden cards and four Table cards. Both ante one Chip, capped at the smaller stack. Two Table cards turn up for the first betting pass, then two more for the second, with no checking and up to four raises. Folding wins the Pot at once. Before showdown, each guest may seal one Accusation naming a Hand rank and number. Any exact match, even your own, drops below every unaccused Hand; a miss costs nothing. At showdown, the best unaccused Hand takes the Pot. If all Hands are accused or tied through hidden cards, the Pot splits. Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips ties and is replayed.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "01ab2118"
+}

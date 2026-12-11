@@ -1,0 +1,18 @@
+{
+  "id": "en/weave",
+  "script": "Alternate placing coloured Threads A to N on a shared board, keeping every matching pair and grey Anchor joinable. A valid path steps orthogonally through empty squares, never crosses another path or piece, and spans at least six squares. The first move of a Round places one Thread; every later move places two Threads of different colours. After your rival moves, call a Knot instead of placing to challenge them in the Unravelling to draw every path. If they join every path, they win the Round; if they give up or run out of time, you win it. First to two Rounds wins.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "173638da"
+}
