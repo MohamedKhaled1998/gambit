@@ -138,6 +138,14 @@ _Avoid_: Announcer, MC, host, game master
 The short (~45–60 s), language-neutral, captioned explainer video with localized voiceover, shown before a match is first played in a series or Soirée; the Host can skip it immediately for everyone, or it ends early once every present guest has skipped, and any guest can watch it on demand during think time or from the Rules menu.
 _Avoid_: Prelude, tutorial, how-to
 
+**Device language**:
+The language one phone shows the game in, English or Arabic (العربية), switched on Home, in the Foyer and in every in-game menu and saved on that device; Arabic mirrors the layout right to left. It sets that guest's UI, Rules cards and captions, and never changes what another guest sees.
+_Avoid_: Locale (in game text), translation, region
+
+**Room language**:
+The language the Host's phone speaks the Explainers in for the room, English or Arabic; it starts as the Host's device language, only the Host changes it, and every guest and onlooker can see it.
+_Avoid_: Speaker language, voice language, locale (in game text)
+
 **Think time**:
 The time after an Explainer, of a length the match sets (longer on first play), when guests plan a strategy; they can watch the Explainer on demand or read the Rules card, and play starts once all present guests are ready.
 _Avoid_: Planning phase, warm-up, practice
