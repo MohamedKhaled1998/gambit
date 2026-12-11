@@ -37,9 +37,17 @@ button:hover:not(:disabled) { background: #c9a24a22; }
 /* The Cipher's tiles: cream paper in bold Bodoni, clues in the house's bright emerald, gold and red. */
 .tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
 .t { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--ink); font: 700 clamp(.8rem, 4.6vw, 1.45rem) "Bodoni Moda", serif; border-radius: 2px; box-shadow: inset 0 -2px 0 #0003; }
-.t.blank { background: #ffffff0d; box-shadow: inset 0 0 0 1px #c9a24a44; }
+button.t { min-height: 0; margin: 0; padding: 0; border: 0; width: 100%; border-radius: 2px; background: var(--paper); color: var(--ink); transition: transform .12s var(--ease), opacity .12s var(--ease), box-shadow .12s var(--ease); }
+button.t:hover:not(:disabled) { background: var(--paper); }
+.t.blank, button.t.blank { background: #ffffff0d; color: transparent; box-shadow: inset 0 0 0 1px #c9a24a44; }
+button.t.blank:hover:not(:disabled) { background: #ffffff18; }
 .t.hidden { background: #2a2a38; color: transparent; box-shadow: inset 0 0 0 1px #c9a24a55; }
-.t.cur { box-shadow: inset 0 0 0 2px var(--leaf); }
+.t.cur { box-shadow: inset 0 0 0 2px var(--leaf), 0 0 8px #c9a24a66; }
+.t.placed { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.t.cur.placed { outline: 2px solid var(--leaf); outline-offset: -1px; box-shadow: inset 0 0 0 2px var(--ink), 0 0 10px #c9a24a88; z-index: 1; }
+.t.dragging { opacity: .28; cursor: grabbing; }
+.t.drop-target, button.t.drop-target { box-shadow: inset 0 0 0 2px #fff, 0 0 10px #c9a24a99; transform: scale(1.06); z-index: 2; }
+.t-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -65%) scale(1.1); width: 2.3rem; box-shadow: 0 8px 20px #000a; }
 .t.green { background: var(--emerald); color: #fff; } .t.yellow { background: var(--gold); color: var(--ink); } .t.red { background: var(--red); color: #fff; }
 .t i { position: absolute; top: 1px; right: 2px; font: 600 .5em Inter, sans-serif; font-style: normal; opacity: .9; }
 .t.flip { animation: flip .5s var(--ease) both; }
@@ -64,7 +72,7 @@ button:hover:not(:disabled) { background: #c9a24a22; }
 .check { min-height: 1.3rem; font-size: .85rem; margin: 0 0 .3rem; opacity: .8; } .check.ok { color: #7fd4a8; opacity: 1; } .check.bad { color: #f09a90; opacity: 1; }
 .kb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .kb button { margin: 0; padding: .65rem 0; font: 700 1.15rem "Bodoni Moda", serif; }
-.kb .wide { grid-column: span 2; font: 600 .85rem Inter, sans-serif; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
+.kb .wide { grid-column: span 2; font: 600 .85rem Inter, sans-serif; } .kb .wide.half { grid-column: span 4; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
 
 /* The Prelude and think time: a full-screen card with a step bar and a large centred caption. */
 .intro { display: flex; flex-direction: column; gap: .9rem; }

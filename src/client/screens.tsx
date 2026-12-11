@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CLUE_MARKS, PRELUDE_GUESTS, PRELUDE_TABLE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
+import { clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "./cipher-tiles";
 import { MaskIcon } from "./mask";
 import { forgetSeat, rejoinLink } from "./connection";
 import { Caption } from "./caption";
@@ -101,33 +102,141 @@ function CipherHead({ pair, wins }: { pair: Pair; wins: Record<string, number> }
   );
 }
 
-/** A row of paper tiles. A revealed row flips in, tile by tile; `cursor` outlines the next tile to type. */
-function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label }: { tiles: readonly (string | null)[]; clues?: readonly (Clue | null)[] | undefined; length: number; hidden?: boolean | undefined; flip?: boolean | undefined; cursor?: number | undefined; small?: boolean | undefined; label: string }) {
+/** Shared 9-slot row editing state and handlers for Secret building and Guess entry. */
+function useTileRow(length: number) {
+  const [row, setRow] = useState<TileRowState>(() => clearTiles(length));
+  const reset = () => setRow(clearTiles(length));
+  return {
+    row,
+    reset,
+    onSelect: (index: number) => setRow((r) => selectSlot(r, index)),
+    onMove: (from: number, to: number) => setRow((r) => moveOrSwapTile(r, from, to)),
+    onType: (tile: string) => setRow((r) => placeTile(r, tile)),
+    onDelete: () => setRow((r) => deleteTile(r)),
+    onClear: reset,
+  };
+}
+
+/** A row of paper tiles. A revealed row flips in, tile by tile; `cursor` outlines the selected slot, and editable rows support tap-to-select and drag-to-move/swap. */
+function Tiles({ tiles, clues, length, hidden, flip, cursor, small, label, onSelect, onMove }: {
+  tiles: readonly (string | null)[];
+  clues?: readonly (Clue | null)[] | undefined;
+  length: number;
+  hidden?: boolean | undefined;
+  flip?: boolean | undefined;
+  cursor?: number | undefined;
+  small?: boolean | undefined;
+  label: string;
+  onSelect?: ((index: number) => void) | undefined;
+  onMove?: ((fromIndex: number, toIndex: number) => void) | undefined;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const skipClick = useRef(false);
+  const [drag, setDrag] = useState<{ from: number; pointerId: number; startX: number; startY: number; x: number; y: number; active: boolean; over: number | null } | null>(null);
+  const editable = Boolean(onSelect || onMove);
+  useEffect(() => { if (!onMove) setDrag(null); }, [onMove]);
+
+  const slotUnder = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y)?.closest("[data-cipher-slot]");
+    if (!el || !rowRef.current?.contains(el)) return null;
+    const idx = Number(el.getAttribute("data-cipher-slot"));
+    return Number.isInteger(idx) && idx >= 0 && idx < length ? idx : null;
+  };
+
+  const armSkipClick = () => {
+    skipClick.current = true;
+    setTimeout(() => { skipClick.current = false; }, 0);
+  };
+
+  const startDrag = (i: number) => (e: React.PointerEvent) => {
+    if (!onMove || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDrag({ from: i, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: false, over: null });
+  };
+
+  const moveDrag = (e: React.PointerEvent) => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    const active = drag.active || dist > 6;
+    const over = active ? slotUnder(e.clientX, e.clientY) : null;
+    setDrag({ ...drag, x: e.clientX, y: e.clientY, active, over });
+  };
+
+  const endDrag = (e: React.PointerEvent) => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const current = drag;
+    setDrag(null);
+    armSkipClick();
+    if (current.active) {
+      const to = slotUnder(e.clientX, e.clientY);
+      if (to !== null && to !== current.from) onMove?.(current.from, to);
+    } else {
+      onSelect?.(current.from);
+    }
+  };
+
+  const draggedTile = drag?.active ? (tiles[drag.from] ?? null) : null;
   return (
-    <div className={`tiles${small ? " sm" : ""}`} role="row" aria-label={label}>
+    <div ref={rowRef} className={`tiles${small ? " sm" : ""}${editable ? " editable" : ""}`} role="row" aria-label={label}>
       {Array.from({ length }, (_, i) => {
         const t = tiles[i] || null;
         const clue = clues?.[i] ?? null;
         const kind = t === null ? (hidden ? " hidden" : " blank") : clue ? ` ${clue}` : "";
+        const isDragging = Boolean(drag?.active && drag.from === i);
+        const isTarget = Boolean(drag?.active && drag.over === i && drag.from !== i);
+        const cls = `t${kind}${flip && clue ? " flip" : ""}${cursor === i ? " cur" : ""}${editable && t !== null ? " placed" : ""}${isDragging ? " dragging" : ""}${isTarget ? " drop-target" : ""}`;
+        if (!editable) {
+          return (
+            <span key={i} role="cell" className={cls} style={flip && clue ? { animationDelay: `${i * 70}ms` } : undefined}>
+              {t ?? ""}
+              {t !== null && clue && <i aria-label={clue}>{CLUE_MARKS[clue]}</i>}
+            </span>
+          );
+        }
         return (
-          <span key={i} role="cell" className={`t${kind}${flip && clue ? " flip" : ""}${cursor === i ? " cur" : ""}`} style={flip && clue ? { animationDelay: `${i * 70}ms` } : undefined}>
+          <button
+            key={i}
+            type="button"
+            role="cell"
+            data-cipher-slot={i}
+            className={cls}
+            aria-label={`Slot ${i + 1}: ${t ?? "empty"}`}
+            aria-current={cursor === i ? "true" : undefined}
+            onPointerDown={t !== null && onMove ? startDrag(i) : undefined}
+            onPointerMove={t !== null && onMove ? moveDrag : undefined}
+            onPointerUp={t !== null && onMove ? endDrag : undefined}
+            onPointerCancel={t !== null && onMove ? () => setDrag(null) : undefined}
+            onClick={() => { if (skipClick.current) { skipClick.current = false; return; } onSelect?.(i); }}
+          >
             {t ?? ""}
-            {t !== null && clue && <i aria-label={clue}>{CLUE_MARKS[clue]}</i>}
-          </span>
+          </button>
         );
       })}
+      {draggedTile && drag && <span className="t t-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{draggedTile}</span>}
     </div>
   );
 }
 
 /** The tile keypad at the foot of the stage; its Submit button goes on the shell's dock. */
-function Keypad({ tiles, length, keys, status, statusClass, submit, canSubmit, onType, onDelete, onSubmit }: { tiles: string[]; length: number; keys: string[]; status: string; statusClass?: string | undefined; submit: string; canSubmit: boolean; onType: (t: string) => void; onDelete: () => void; onSubmit: () => void }) {
+function Keypad({ hasTiles, keys, status, statusClass, submit, canSubmit, onType, onDelete, onClear, onSubmit }: {
+  hasTiles: boolean;
+  keys: string[];
+  status: string;
+  statusClass?: string | undefined;
+  submit: string;
+  canSubmit: boolean;
+  onType: (t: string) => void;
+  onDelete: () => void;
+  onClear: () => void;
+  onSubmit: () => void;
+}) {
   return (
     <div className="keypad">
       <p className={`check${statusClass ? ` ${statusClass}` : ""}`} role="status">{status}</p>
       <div className="kb">
-        {keys.map((t) => <button key={t} disabled={tiles.length >= length} onClick={() => onType(t)}>{t}</button>)}
-        <button className="wide" disabled={tiles.length === 0} onClick={onDelete}>⌫ Delete</button>
+        {keys.map((t) => <button key={t} type="button" onClick={() => onType(t)}>{t}</button>)}
+        <button type="button" className="wide half" disabled={!hasTiles} onClick={onClear}>Clear</button>
+        <button type="button" className="wide half" disabled={!hasTiles} onClick={onDelete}>⌫ Delete</button>
       </div>
       <DockSlot><button className="primary" disabled={!canSubmit} onClick={onSubmit}>{submit}</button></DockSlot>
     </div>
@@ -136,10 +245,13 @@ function Keypad({ tiles, length, keys, status, statusClass, submit, canSubmit, o
 
 /** The secret phase: your secret as paper tiles, checked as you build it, with the keyboard docked below. */
 function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: number; act: Act; pair: Pair; wins: Record<string, number> }) {
-  const [tiles, setTiles] = useState<string[]>([]);
   const n = view.secretLength;
+  const editor = useTileRow(n);
   const sealed = view.submitted && view.secret;
-  const check = checkSecret(tiles);
+  useEffect(() => { if (!view.submitted) editor.reset(); }, [view.submitted, n]);
+  const count = filledCount(editor.row);
+  const full = filledTiles(editor.row);
+  const check = checkSecret(full ?? placedTiles(editor.row));
   if (pair.watching) {
     return (
       <div className="fit cipher-fit">
@@ -161,14 +273,29 @@ function SecretPhase({ view, now, act, pair, wins }: { view: CipherView; now: nu
       </div>
       <div className="panel">
         <div className="panel-label">{sealed ? "Your secret · sealed" : "Your secret"}</div>
-        <Tiles tiles={sealed ? view.secret! : tiles} length={n} cursor={sealed || tiles.length >= n ? undefined : tiles.length} label="Your secret" />
+        <Tiles
+          tiles={sealed ? view.secret! : editor.row.slots}
+          length={n}
+          cursor={sealed ? undefined : editor.row.cursor}
+          onSelect={sealed ? undefined : editor.onSelect}
+          onMove={sealed ? undefined : editor.onMove}
+          label="Your secret"
+        />
       </div>
       {sealed && <p className="ready"><b>{view.ready} of 2</b> secrets sealed</p>}
       {!sealed && (
-        <Keypad tiles={tiles} length={n} keys={view.tiles} submit={`Seal my secret · ${view.ready} of 2`} canSubmit={check.ok}
-          status={tiles.length === 0 ? "Build a true 9-tile equation." : check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}
-          statusClass={tiles.length === 0 ? undefined : check.ok ? "ok" : "bad"}
-          onType={(t) => setTiles([...tiles, t])} onDelete={() => setTiles(tiles.slice(0, -1))} onSubmit={() => act({ type: "submitSecret", tiles })} />
+        <Keypad
+          hasTiles={count > 0}
+          keys={view.tiles}
+          submit={`Seal my secret · ${view.ready} of 2`}
+          canSubmit={check.ok}
+          status={count === 0 ? "Build a true 9-tile equation." : check.ok ? "✓ A valid secret" : `✕ ${check.reason}`}
+          statusClass={count === 0 ? undefined : check.ok ? "ok" : "bad"}
+          onType={editor.onType}
+          onDelete={editor.onDelete}
+          onClear={editor.onClear}
+          onSubmit={() => full && act({ type: "submitSecret", tiles: full })}
+        />
       )}
     </div>
   );
@@ -188,7 +315,14 @@ function Line({ n, children, className }: { n: string | number; children: React.
 }
 
 /** Facing boards: your guesses against their secret on the left, theirs against yours on the right, every tile under its secret tile. */
-function Boards({ view, typing, pair, flip }: { view: CipherView; typing: string[] | null; pair: Pair; flip: boolean }) {
+function Boards({ view, typing, onSelect, onMove, pair, flip }: {
+  view: CipherView;
+  typing: TileRowState | null;
+  onSelect?: ((index: number) => void) | undefined;
+  onMove?: ((fromIndex: number, toIndex: number) => void) | undefined;
+  pair: Pair;
+  flip: boolean;
+}) {
   const n = view.secretLength;
   const mine = view.turns.map((t) => t.mine);
   const theirs = view.turns.map((t) => t.theirs);
@@ -219,7 +353,14 @@ function Boards({ view, typing, pair, flip }: { view: CipherView; typing: string
         {mine.map((r, i) => <Line key={i} n={i + 1}>{row(r, i, pair.watching ? `${pair.me.name}'s` : "Your")}</Line>)}
         {current && (
           <Line n={mine.length + 1} className={view.guess ? "locked" : "drafting"}>
-            <Tiles tiles={view.guess ?? typing ?? []} length={n} cursor={view.guess || (typing ?? []).length >= n ? undefined : (typing ?? []).length} label="Your guess" />
+            <Tiles
+              tiles={view.guess ?? typing?.slots ?? []}
+              length={n}
+              cursor={view.guess || !typing ? undefined : typing.cursor}
+              onSelect={view.guess || !typing ? undefined : onSelect}
+              onMove={view.guess || !typing ? undefined : onMove}
+              label="Your guess"
+            />
           </Line>
         )}
       </div>
@@ -231,18 +372,28 @@ function Boards({ view, typing, pair, flip }: { view: CipherView; typing: string
 
 /** The turns: the header, the facing boards, and the tile keyboard docked below them. */
 function TurnsPhase({ view, now, act, pair, wins, matchNo }: { view: CipherView; now: number; act: Act; pair: Pair; wins: Record<string, number>; matchNo: number }) {
-  const [tiles, setTiles] = useState<string[]>([]);
-  const guessing = view.step === "turns" && !view.guess && !pair.watching;
   const n = view.secretLength;
+  const editor = useTileRow(n);
+  const guessing = view.step === "turns" && !view.guess && !pair.watching;
   // A new turn starts with an empty row.
-  useEffect(() => { if (!view.guess) setTiles([]); }, [view.turns.length, view.guess]);
+  useEffect(() => { if (!view.guess) editor.reset(); }, [view.turns.length, view.guess, n]);
+  const count = filledCount(editor.row);
+  const full = filledTiles(editor.row);
   return (
     <div className="fit cipher-fit">
-      <Boards view={view} typing={guessing ? tiles : null} pair={pair} flip />
+      <Boards view={view} typing={guessing ? editor.row : null} onSelect={guessing ? editor.onSelect : undefined} onMove={guessing ? editor.onMove : undefined} pair={pair} flip />
       {guessing && (
-        <Keypad tiles={tiles} length={n} keys={view.tiles} submit={`Submit guess · ${view.ready} of 2`} canSubmit={tiles.length === n}
-          status={tiles.length === n ? "Any 9 tiles. It doesn't have to be true." : `${tiles.length} of ${n} tiles`}
-          onType={(t) => setTiles([...tiles, t])} onDelete={() => setTiles(tiles.slice(0, -1))} onSubmit={() => act({ type: "submitGuess", tiles })} />
+        <Keypad
+          hasTiles={count > 0}
+          keys={view.tiles}
+          submit={`Submit guess · ${view.ready} of 2`}
+          canSubmit={full !== null}
+          status={full ? "Any 9 tiles. It doesn't have to be true." : `${count} of ${n} tiles`}
+          onType={editor.onType}
+          onDelete={editor.onDelete}
+          onClear={editor.onClear}
+          onSubmit={() => full && act({ type: "submitGuess", tiles: full })}
+        />
       )}
     </div>
   );
