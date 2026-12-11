@@ -30,8 +30,7 @@ const entry = (id: string, name: string, guestCounts: number[]): MatchDef =>
     kind: "salon",
     guestCounts,
     rulesSummary: "A test match.",
-    workedExample: "A test match.",
-    rulesCard: "A test match.",
+    rulesCard: { goal: "A test match.", play: ["A test match."], win: ["A test match."], limits: ["A test match."] },
     prelude: [{ seconds: 5, caption: "A test match." }],
     thinkSeconds: { first: 30, later: 10 },
   }) as MatchDef;

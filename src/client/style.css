@@ -267,7 +267,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .sheet button { margin: 0; }
 .sheet-grip { width: 2.5rem; height: 4px; border-radius: 2px; background: #c9a24a88; align-self: center; }
 .sheet-title { margin: 0 0 var(--space-1); font-size: var(--text-md); }
-.sheet .rules-card { max-height: 40dvh; overflow-y: auto; border: 1px solid #c9a24a55; padding: 0 var(--space-3); }
+.sheet .rules-card { max-height: 45dvh; overflow-y: auto; border: 1px solid #c9a24a55; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.rules-section h4 { margin: 0 0 var(--space-1); font: 600 var(--text-xs) Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); }
+.rules-section p { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.rules-section ul { list-style: disc; margin: 0; padding-inline-start: 1.15rem; display: flex; flex-direction: column; gap: var(--space-1); }
+.rules-section li { font-size: var(--text-sm); line-height: 1.45; }
 .sheet .party ul { margin: 0; }
 .sheet label { display: flex; align-items: center; gap: .5rem; min-height: var(--tap); }
 .confirm-dialog { display: flex; flex-direction: column; gap: var(--space-2); }

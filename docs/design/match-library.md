@@ -14,12 +14,12 @@ Every match in Two-Faced, for a Duel's series or a Salon's Soirée. Terms follow
 
 ## Library-wide rules
 
-- **A match is data.** A match definition holds its name, rules summary, Rules card, worked example, Prelude script, think time on first play and on later plays, phase timings and match-type settings. A new match on an existing match type needs no code change.
+- **A match is data.** A match definition holds its name, rules summary, structured Rules card (with no worked example), Prelude script, think time on first play and on later plays, phase timings and match-type settings. A new match on an existing match type needs no code change.
 - **Every match ends in a Ranking.** A Duel match's is strict: a win for one guest, or a tie, which the series replays. A Salon match's may share places, by its own tie-breaks, and is never replayed ([ADR 0003](../adr/0003-soiree-scored-in-points.md)).
 - **The clock never waits for anyone.** A guest who doesn't act gets the step's worst result.
-- **Names and rules voice.** Masquerade names, playful and wry; rules summaries speak to the guest as "you", in about 40 words.
+- **Names and rules voice.** Masquerade names, playful and wry; rules summaries speak to the guest as "you" in 1–2 crisp sentences (under 30 words), and Rules cards hold short, scannable sections (Goal, How it plays, Winning, Key limits) with no worked examples.
 - **Colour-blind guests.** A match never relies on hue alone.
-- **Library entry checks** (CI): Prelude script and worked example present, think time set, and one simulated run (two guests for a Duel match; every guest count it allows for a Salon match).
+- **Library entry checks** (CI): Prelude script, rules summary, and structured Rules card (with no worked example) present, think time set, and one simulated run (two guests for a Duel match; every guest count it allows for a Salon match).
 - **Every match brings its own Prelude, Rules card and think time,** following The Cipher's template.
 - **Every match type draws its unmasking:** the final state shown to both guests and the Gallery when the match ends, opening the break or the end screen.
 - **Onlookers see the public view:** what every guest can see, never either guest's private data before its reveal.
@@ -89,11 +89,11 @@ Each tile of a guess gets a clue against the secret:
   3. a turn: both guess at once, both revealed together;
   4. a guess and its clues, with green, yellow and red and their marks, and a repeated tile;
   5. winning: the only guest to guess exactly; a tie is replayed.
-- **Rules card:** text only. Its summary:
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
 
-  > Build a secret equation of nine tiles, using `0–9 + − × ÷ ^ =`: one `=`, both sides equal, no operators side by side or at an end, no leading zeros, every `÷` exact, no `0^0`. Then guess each other's secret. Green ✓: right place. Yellow ↔: elsewhere. Red ✕: not in it. Only one of you cracking it wins.
+  > Build a 9-tile Secret equation, then both guess at once each Turn. Be the only guest to crack your rival's Secret to win.
 
-  The card also holds the precedence (`^` right to left, then `× ÷`, then `+ −`), the timings (5 minutes for the secret, 5 minutes a turn; a missed secret is drawn at random, a missed guess is an empty row) and the worked example.
+  The card holds the secret rules, the precedence (`^` right to left, then `× ÷`, then `+ −`), the clues, winning/tie rules, and the timings (5 minutes for the Secret, 5 minutes a Turn; a missed Secret is drawn at random, a missed Guess is an empty row).
 
 ## The Weave
 
@@ -151,7 +151,7 @@ The rows are in `src/content/weave.ts`. **CI check:** a one-off solver, in tests
   6. calling a Knot and the Unravelling, including giving up;
   7. scoring: first to 2 rounds;
   8. a worked example on The Little Hall: a wall of seven Threads across the middle row splits the hall, Ana calls a Knot, and Ben can't join the two Xs and gives up.
-- **Rules card:** text only. It holds the goal, the path rules, the turn rules (1, then 2 of different colours), the Knot and Unravelling rules, the timings (choose 60 s, turn 3 min, Unravelling 5 min) and first to 2 rounds.
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. It holds the goal, the path rules, the turn rules (1, then 2 of different colours), the Knot and Unravelling rules, the timings (choose 60 s, turn 3 min, Unravelling 5 min) and first to 2 Rounds.
 
 ## The Quadrille
 
@@ -222,7 +222,7 @@ Routine 2 minutes; move 90 seconds; penalty move 30 seconds. A guest who runs ou
   9. the cap and its tie-breaks; first to 2 rounds;
   10. the worked example.
 - **Worked example:** Ana dances Glide, Leap, Turn, Sweep, Gallop and Ben Leap, Sweep, Glide, Turn (his Gallop sits out). Squares are (row, column), row 0 being Ana's back row. Ana's front Escort (1,2)→(2,2); Ben (5,1)→(3,1); Ana (0,1)→(2,1); Ben (5,3)→(4,4); Ana's front Escort (2,2)→(3,2); Ben's front Escort (4,2)→(4,1); Ana (0,3)→(1,4); Ben (3,1)→(4,0). Ben re-orders, and his new first Figure, Leap, threatens Ana's Escort on (3,2); Ana Gallops (3,2)→(4,0), saving it and taking the Escort that just moved. The script is in `src/content/quadrille.ts`, and a test plays every move on the real engine.
-- **Rules card:** text only. It holds the goal, the five Figure patterns (drawn as small grids on the card), the move rules (one piece, every Figure jumps, capture by landing, your own piece blocks), the Routine (5 against 4 in the opening, then 5 each, the next Figure public), the timings (2 min Routine, 90 s move, the penalty), the 6-cycle cap and its tie-breaks, and first to 2 rounds.
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits) plus the five Figure patterns drawn as small grids, with no worked example. It holds the goal, the move rules (one piece, every Figure jumps, capture by landing, your own piece blocks), the Routine (5 against 4 in the opening, then 5 each, the next Figure public), the timings (2 min Routine, 90 s move, 30 s penalty), the 6-Cycle cap and its tie-breaks, and first to 2 Rounds.
 
 ## The Masked Hand
 
@@ -337,11 +337,11 @@ The picker offers only hands that can exist (no "3 straight").
   - Second round: Ana bets 2; Ben raises to 10; Ana calls. Pot 34.
   - Accusations: Ana accuses a 10 straight; Ben accuses a pair of 10s. Ana's hits: Ben's straight is turned up and falls to last. Ben's misses.
   - Showdown: Ana's three 9s take the pot. Ana has 77 chips, Ben 43.
-- **Rules card:** text only. Its summary:
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
 
-  > Two cards are yours, four are shared. Bet, call or fold; there's no checking, and no bet beats the smaller stack. Before the showdown, accuse one hand by name: if it's there, even yours, it falls to last. Most chips after seven Deals wins.
+  > Make the best five-card Hand from two Hidden cards and four Table cards, bet with no checking, and seal one Accusation. Most Chips after seven Deals wins.
 
-  The card also holds the hand ranks, what an Accusation names, the tie-breaks and splits, the timings (20 s turn, 20 s Accusation), the 4-raise limit and the worked example.
+  The card holds the hand ranks, betting rules, Accusation rules, pot tie-breaks and splits, the 4-raise limit, and the timings (20 s betting turn, 20 s Accusation).
 
 ## The Masked Table
 
@@ -449,11 +449,11 @@ After each pot is paid:
   - Accusations: Ana accuses a 10 straight; Ben accuses a pair of 10s; Cleo accuses a 9 straight. Ana's hits Ben's straight and Ben's hits Cleo's pair: both fall to last. Cleo's misses.
   - Showdown: Ana's three 9s take the pot: 91 chips. She is **safe**, keeps 80, and her Gift of 11 goes to the table: 3 each to Ben, Cleo and Dev, and the odd 2 to Ben and Cleo. Ben has 49, Cleo 49, Dev 62.
   - Ben, Cleo and Dev play on, and Ben acts first in the next Deal.
-- **Rules card:** text only. Its summary:
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
 
-  > Two cards are yours, four are shared. Bet, call or fold; no bet beats the smallest stack. Accuse one hand by name: if it's there, even yours, it falls to last. Reach the target to be safe; your surplus goes to the table. Run dry and you're out; don't be the last one left.
+  > Play The Masked Hand with three to six guests. Reach the Target to become Safe and gift your surplus — don't finish last.
 
-  The card also holds the target for each table size, the hand ranks, what an Accusation names, the tie-breaks and splits, the Ranking, the timings (20 s turn, 20 s Accusation), the 4-raise limit and the worked example.
+  The card holds the Target for each table size, the hand ranks, betting and Accusation rules, Safe/Out/Gift rules, the Ranking, the 4-raise limit, and the timings (20 s betting turn with 5 s Grace if absent, 20 s Accusation).
 
 ## The Vigil
 
@@ -527,8 +527,8 @@ The pause hides the winning bid from the guest who let go first: without it, the
   - Lot 1: Ana holds 12 s and Ben 8 s. Ana wins the Favour and pays 12 s; Ben pays 8 s for nothing.
   - Lot 2: Ben sits out; Ana taps, bids 0 s and takes the Favour for free.
   - Lot 3: Ana holds 15.2 s and Ben 15.4 s; both bids count as 15.0 s, so the Lot is void, and both pay.
-- **Rules card:** text only. Its summary:
+- **Rules card:** structured sections (Goal, How it plays, Winning, Key limits), with no worked example. Its summary:
 
-  > Your Candle holds three minutes. Nine Lots, one Favour each: keep your Candle lit past the countdown, and it burns while you hold. The longer hold wins the Favour, but you both pay what you burned. Equal bids win nothing. Most Favours wins.
+  > Hold your 3-minute Candle to bid in nine hidden Lots for Favours. Longer hold wins the Favour, both guests pay what they burned, and most Favours wins.
 
-  The card also holds the half-second rounding, sitting out during the countdown, the tie-break on Candle left, ending early, the timings (5 s countdown, 3-minute Candle, 9 Lots) and the worked example.
+  The card holds the half-second rounding, sitting out during the countdown, the tie-break on Candle left, ending early, and the timings (5 s countdown, 3-minute Candle, 9 Lots, 0–5 s pause).

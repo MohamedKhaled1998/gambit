@@ -6,7 +6,7 @@ import type { GameState, VigilDef } from "../../src/shared/types";
 import { startedGame } from "./helpers";
 
 const DEF = {
-  id: "test-vigil", name: "Test Vigil", type: "vigil", kind: "duel", guestCounts: [2], rulesSummary: "", workedExample: "", rulesCard: "", prelude: [],
+  id: "test-vigil", name: "Test Vigil", type: "vigil", kind: "duel", guestCounts: [2], rulesSummary: "", rulesCard: { goal: "", play: [], win: [], limits: [] }, prelude: [],
   thinkSeconds: { first: 90, later: 30 }, candleSeconds: 180, lots: 9, countdownSeconds: 1, resolutionSeconds: 0.5, pauseSeconds: { min: 2, max: 3 }, resultSeconds: 3,
 } as unknown as VigilDef;
 

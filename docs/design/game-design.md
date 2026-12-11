@@ -147,7 +147,7 @@ See [ADR 0001](../adr/0001-durable-objects-over-colyseus.md) and [ADR 0004](../a
 - **Messages:** typed JSON envelopes. Client → server: `action`, with a client id so a resend isn't applied twice.
 - **Clock:** absolute deadlines in the state, one alarm on the earliest. An action counts only if it arrives before the deadline by server time.
 - **Content:** match definitions, Prelude scripts and generated narration are files in the repo, bundled into the Worker at deploy. A series copies a match's definition into its state when it is drawn, so a deploy never changes a running series.
-- **Library entry checks** run in CI for every match: Prelude script and worked example present, think time set, and one simulated run at every guest count the match allows (two for a Duel match).
+- **Library entry checks** run in CI for every match: Prelude script, rules summary, and structured Rules card (with no worked example) present, think time set, and one simulated run at every guest count the match allows (two for a Duel match).
 
 ## Before a public release
 

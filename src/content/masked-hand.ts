@@ -34,9 +34,6 @@ const PRELUDE: PreludeBeat[] = [
   beat(15, "Both are revealed together. Ana's hits: Ben's straight is turned up and falls to last, and Ben's misses. Ana's three nines take the pot, so Ana has seventy-seven chips and Ben forty-three. Now, a little time to think.", SHOWDOWN),
 ];
 
-const EXAMPLE =
-  "Ana acts first. Both ante 1 (pot 2; the cap is 59). Ana holds 9 9, Ben holds 7 8. The table turns up 9 6. First round: Ana bets 3; Ben raises to 6; Ana calls. Pot 14. The table turns up 10 4. Ana has three 9s; Ben has a 10 straight (6 7 8 9 10). Second round: Ana bets 2; Ben raises to 10; Ana calls. Pot 34. Accusations: Ana accuses a 10 straight; Ben accuses a pair of 10s. Ana's hits: Ben's straight is turned up and falls to last. Ben's misses. Showdown: Ana's three 9s take the pot. Ana has 77 chips, Ben 43.";
-
 /** The Masked Hand: two guests bet on hands of hidden and table cards, and each may seal one Accusation that sinks a hand. */
 export const THE_MASKED_HAND: MaskedHandDef = {
   id: "the-masked-hand",
@@ -45,17 +42,24 @@ export const THE_MASKED_HAND: MaskedHandDef = {
   kind: "duel",
   guestCounts: [2],
   rulesSummary:
-    "Two cards are yours, four are shared. Bet, call or fold; there's no checking, and no bet beats the smaller stack. Before the showdown, accuse one hand by name: if it's there, even yours, it falls to last. Most chips after seven Deals wins.",
-  workedExample: EXAMPLE,
-  rulesCard: [
-    "Two cards are yours, four are shared. Bet, call or fold; there's no checking, and no bet beats the smaller stack. Before the showdown, accuse one hand by name: if it's there, even yours, it falls to last. Most chips after seven Deals wins.",
-    "Cards: 40, four each of 1 to 10, no suits. Your hand is the best five of your six cards (two hidden, four on the table). From strongest: four of a kind, full house, straight (named by its top number, 5 to 10, no wrap-around), three of a kind, two pair, pair, high card. No flushes.",
-    "A Deal: each antes 1 chip (60 chips each to start). Two table cards turn up, you bet, two more turn up, you bet again. No checking: your first action in a round is a bet of at least the minimum (1, then 2) or a fold. Your bets across a Deal never top the smaller stack after the ante. Four raises a round, both of you together; after that, call or fold. Who acts first alternates each Deal.",
-    "Accusation: each of you may name one hand, a rank and a number, sealed and revealed together. A four of a kind, three of a kind or pair names its repeated number; a full house, the number of its three; a straight, its top number; two pair, the higher pair; a high card, the highest card. Any hand that matches exactly, even your own, falls below every hand that wasn't accused. A miss is free. If both hands are accused, the pot is split.",
-    "Who takes the pot: a fold gives it to the other guest. Otherwise the better hand: rank, then its numbers (a full house by its three, then its pair; two pair by the higher pair, then the lower), then your higher hidden card, then the other. Still level, the pot is split, and an odd chip goes to the guest who acted second.",
-    "Timings: 20 s a turn, and a turn you miss is a fold; 20 s for your Accusation, and one you miss is none; 5 s of showdown. Seven Deals at most. A guest who can't pay the ante loses at once; otherwise more chips wins. Equal chips is a tie and the match is played again.",
-    `Example: ${EXAMPLE}`,
-  ].join("\n\n"),
+    "Make the best five-card Hand from two Hidden cards and four Table cards, bet with no checking, and seal one Accusation. Most Chips after seven Deals wins.",
+  rulesCard: {
+    goal: "Finish 7 Deals with more Chips than your rival, or leave them unable to pay the ante.",
+    play: [
+      "40 cards (1–10, four each, no suits). Your Hand is the best 5 of 6 cards (2 Hidden cards + 4 Table cards).",
+      "Hand ranks: four of a kind, full house, straight (top 5–10, no wrap), three of a kind, two pair, pair, high card.",
+      "Both ante 1 Chip (60 each to start); 2 Table cards turn up, bet (min 1), 2 more turn up, bet (min 2). No checking; Deal cap is the smaller stack after the ante.",
+      "Before showdown, each may seal 1 Accusation (rank + number): any exact match, even yours, falls to last (a miss costs nothing).",
+    ],
+    win: [
+      "Best unaccused Hand takes the Pot (ties split; odd Chip goes to the guest who acted second).",
+      "Most Chips after 7 Deals wins (or rival cannot ante); equal Chips ties and is replayed.",
+    ],
+    limits: [
+      "Deals: 7 max; 4 raises per betting round.",
+      "Betting turn: 20 s (missed → fold). Accusation: 20 s (missed → none).",
+    ],
+  },
   prelude: PRELUDE,
   thinkSeconds: { first: 120, later: 30 },
   ...MASKED_HAND_SETTINGS,
@@ -92,11 +96,8 @@ const TABLE_PRELUDE: PreludeBeat[] = [
   beat(19, "Ana's three nines take the pot of ninety-one chips. She is safe, keeps eighty, and her Gift of eleven goes to the table: three each to Ben, Cleo and Dev, and the odd two to Ben and Cleo. Ben has forty-nine, Cleo forty-nine, Dev sixty-two, and they play on. Now, a little time to think.", T_SHOWDOWN),
 ];
 
-const TABLE_EXAMPLE =
-  "Four guests, so the target is 80. Ana acts first. Everyone antes 1 (pot 4; each has 59, so the cap is 59). Ana holds 9 9, Ben 7 8, Cleo 10 2, Dev 3 4. The table turns up 9 6. First round: Ana bets 3; Ben calls; Cleo raises to 6; Dev folds; Ana and Ben call. Pot 22. The table turns up 10 4. Ana has three 9s; Ben has a 10 straight (6 7 8 9 10); Cleo has a pair of 10s. Second round: Ana bets 2; Ben raises to 8; Cleo and Ana call. Pot 46. Accusations: Ana accuses a 10 straight; Ben accuses a pair of 10s; Cleo accuses a 9 straight. Ana's hits Ben's straight and Ben's hits Cleo's pair: both fall to last. Cleo's misses. Showdown: Ana's three 9s take the pot: 91 chips. She is safe, keeps 80, and her Gift of 11 goes to the table: 3 each to Ben, Cleo and Dev, and the odd 2 to Ben and Cleo. Ben has 49, Cleo 49, Dev 62. Ben, Cleo and Dev play on, and Ben acts first in the next Deal.";
-
 const TABLE_SUMMARY =
-  "Two cards are yours, four are shared. Bet, call or fold; no bet beats the smallest stack. Accuse one hand by name: if it's there, even yours, it falls to last. Reach the target to be safe; your surplus goes to the table. Run dry and you're out; don't be the last one left.";
+  "Play The Masked Hand with three to six guests. Reach the Target to become Safe and gift your surplus — don't finish last.";
 
 /** The Masked Table: the Masked Hand played by three to six guests at once, as a race to be safe. */
 export const THE_MASKED_TABLE: MaskedHandDef = {
@@ -106,18 +107,24 @@ export const THE_MASKED_TABLE: MaskedHandDef = {
   kind: "salon",
   guestCounts: [3, 4, 5, 6],
   rulesSummary: TABLE_SUMMARY,
-  workedExample: TABLE_EXAMPLE,
-  rulesCard: [
-    TABLE_SUMMARY,
-    "Cards: 40, four each of 1 to 10, no suits. Your hand is the best five of your six cards (two hidden, four on the table). From strongest: four of a kind, full house, straight (named by its top number, 5 to 10, no wrap-around), three of a kind, two pair, pair, high card. No flushes.",
-    "A Deal: every guest at the table antes 1 chip (60 chips each to start). Two table cards turn up, you bet, two more turn up, you bet again. Turns go round in seat order; the first to act moves one seat each Deal. No checking: your first action in a round is a bet of at least the minimum (1, then 2) or a fold. Your bets across a Deal never top the smallest stack after the ante, so there are no side pots. Four raises a round, all guests together; after that, call or fold.",
-    "Accusation: each guest still in may name one hand, a rank and a number, sealed and revealed together. A four of a kind, three of a kind or pair names its repeated number; a full house, the number of its three; a straight, its top number; two pair, the higher pair; a high card, the highest card. Two guests may name the same hand. Any hand that matches exactly, even your own, falls below every hand that wasn't accused. A miss is free.",
-    "Who takes the pot: if all but one fold, that guest takes it. Otherwise the best hand that wasn't accused: rank, then its numbers (a full house by its three, then its pair; two pair by the higher pair, then the lower), then your higher hidden card, then the other. If every hand was accused, or hands are still level, the pot is split, and an odd chip goes to the first of them in seat order from the guest who acted first.",
-    "Target: 60 × guests ÷ (guests − 1), rounded down: 90 for 3 guests, 80 for 4, 75 for 5, 72 for 6. After each pot, a guest with at least the target is safe: they keep exactly the target and leave the table, and their surplus is a Gift split evenly among the guests still at the table. A guest with no chips is out, with no comeback. A guest who leaves is placed last, and their chips are a Gift.",
-    "The Ranking: safe guests first, in the order they became safe (same pot: more chips ranks higher); then the guests still at the table by chips, and the last one left is here, alone; then out guests, the last to go out ranking highest; leavers last. The match ends when one guest or none is left at the table, or after 10 Deals. A Masked Table is never replayed.",
-    "Timings: 20 s a turn, and a turn you miss is a fold; 20 s for your Accusation, and one you miss is none; 5 s of showdown; 3 s for who is safe or out. An absent guest pays the ante, is dealt in, and folds after the Grace.",
-    `Example: ${TABLE_EXAMPLE}`,
-  ].join("\n\n"),
+  rulesCard: {
+    goal: "Reach the Target chip count to become Safe, and never finish last at the table.",
+    play: [
+      "3 to 6 guests, 60 Chips each, 40 cards (1–10, four each, no suits). Best 5 of 6 cards (2 Hidden cards + 4 Table cards).",
+      "Hand ranks: four of a kind, full house, straight (top 5–10, no wrap), three of a kind, two pair, pair, high card.",
+      "All at the table ante 1 Chip, then bet in seat order (min 1, then 2; no checking; cap is smallest stack dealt in). Before showdown, each may seal 1 Accusation: exact match falls to last.",
+      "Target: 90 (3 guests), 80 (4), 75 (5), or 72 (6). Reach it after a Pot to become Safe and leave; extra Chips become a Gift split among the table.",
+      "Unable to pay the 1-Chip ante → Out (no comeback).",
+    ],
+    win: [
+      "Ranking: Safe guests first (in order made Safe), then guests at the table by Chips, then Out guests (last Out highest), then leavers.",
+      "Ends when 1 or 0 guests remain at the table, or after 10 Deals (never replayed).",
+    ],
+    limits: [
+      "Deals: 10 max; 4 raises per betting round.",
+      "Betting turn: 20 s (5 s Grace if absent, missed → fold). Accusation: 20 s (missed → none).",
+    ],
+  },
   prelude: TABLE_PRELUDE,
   thinkSeconds: { first: 120, later: 30 },
   ...MASKED_TABLE_SETTINGS,

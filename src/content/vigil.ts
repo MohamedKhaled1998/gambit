@@ -29,17 +29,24 @@ export const THE_VIGIL: VigilDef = {
   kind: "duel",
   guestCounts: [2],
   rulesSummary:
-    "Your Candle holds three minutes. Nine Favours go up one at a time, and you bid for each by keeping your Candle lit. The longer hold wins the Favour, but you both pay what you burned. Most Favours wins.",
-  workedExample:
-    "In Lot 1, Ana holds 12 s and Ben 8 s: Ana wins the Favour and pays 12 s, and Ben pays 8 s for nothing. In Lot 2, Ben sits out; Ana taps, bids 0 s and takes the Favour for free. In Lot 3, Ana holds 15.2 s and Ben 15.4 s: both bids count as 15.0 s, so the Lot is void, and both pay.",
-  rulesCard: [
-    "Your Candle holds three minutes. Nine Lots, one Favour each: keep your Candle lit past the countdown, and it burns while you hold. The longer hold wins the Favour, but you both pay what you burned. Equal bids win nothing. Most Favours wins.",
-    "Each Lot opens with a 5 s countdown. During it you may press and let go freely; nothing burns. Hold the Candle button when it ends and you are in; not holding, you sit the Lot out, which costs nothing and makes no bid.",
-    "Letting go is final for the Lot. Your bid is the time you held after the countdown, rounded down to the half-second. A Candle that burns out lets go on its own. You never see whether the other guest is holding, nor their Candle.",
-    "Any bid, even 0, beats a guest who sat out. Equal bids void the Lot: no Favour, and both pay.",
-    "Favours level after the last Lot: more Candle left wins, to the half-second. Level on both is a tie and the match is played again. The match ends early once a lead is greater than the Lots left.",
-    "Example: In Lot 1, Ana holds 12 s and Ben 8 s: Ana wins the Favour and pays 12 s, and Ben pays 8 s for nothing. In Lot 2, Ben sits out; Ana taps, bids 0 s and takes the Favour for free. In Lot 3, Ana holds 15.2 s and Ben 15.4 s: both bids count as 15.0 s, so the Lot is void, and both pay.",
-  ].join("\n\n"),
+    "Hold your 3-minute Candle to bid in nine hidden Lots for Favours. Longer hold wins the Favour, both guests pay what they burned, and most Favours wins.",
+  rulesCard: {
+    goal: "Win the most Favours across 9 hidden Lots by bidding from your 3-minute Candle.",
+    play: [
+      "Each Lot opens with a 5 s countdown: hold the Candle button when it ends to enter, or let go beforehand to sit out free.",
+      "Your Candle burns only while you hold after the countdown; letting go is final for the Lot and hidden from your rival.",
+      "Your Bid is your hold time rounded down to the half-second (0.5 s). Both guests lose all time they burned, won or not.",
+      "Any Bid (even 0 s) beats sitting out; equal Bids void the Lot (no Favour, both still pay).",
+    ],
+    win: [
+      "Most Favours after Lot 9 wins (ends early once a lead exceeds Lots left).",
+      "Level Favours: more Candle left (to 0.5 s) wins; still level is a tie and replayed.",
+    ],
+    limits: [
+      "Candle: 3 min total. Lots: 9. Countdown: 5 s.",
+      "Bid resolution: 0.5 s rounded down. Pause before result: 0–5 s.",
+    ],
+  },
   prelude: PRELUDE,
   thinkSeconds: { first: 90, later: 30 },
   candleSeconds: 180,

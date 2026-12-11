@@ -143,7 +143,7 @@ The time after a Prelude, of a length the match sets (longer on first play), whe
 _Avoid_: Planning phase, warm-up, practice
 
 **Rules card**:
-A match's rules summary and worked example as text, shown during think time and available all through the match.
+A match's short, scannable rules (goal, how it plays, winning, key limits), shown during think time and available all through the match, with no worked example.
 _Avoid_: Help page, rulebook
 
 ## The Cipher

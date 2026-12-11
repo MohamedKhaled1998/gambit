@@ -85,18 +85,25 @@ export const THE_QUADRILLE: QuadrilleDef = {
   kind: "duel",
   guestCounts: [2],
   rulesSummary:
-    "Lead a Crown and three Escorts across a small board, moving them with five Figures that you dance in a secret order. Your next Figure is face up. Reach the other throne or take the other Crown. First to win two rounds wins.",
-  workedExample:
-    "Ana and Ben open with five Figures against four, Ana dancing Glide, Leap, Turn, Sweep, Gallop and Ben Leap, Sweep, Glide, Turn. Ben then re-orders, and his new first Figure, Leap, threatens Ana's Escort. Ana Gallops it to safety, taking the Escort that just moved.",
-  rulesCard: [
-    "The goal: land your Crown on the other guest's throne, or take their Crown.",
-    "The five Figures: Glide (one square straight), Turn (one square in any of eight directions), Leap (two squares straight), Sweep (one or two squares along a diagonal), Gallop (two squares one way and one to the side). Each is shown as a small grid on the card.",
-    "A move takes one piece with your current Figure. Every Figure jumps over pieces in between. A move may not leave the board or land on your own piece, which blocks it. Landing on a rival's piece captures it. With no legal square, your turn is skipped and the Figure is spent.",
-    "The Routine: you secretly order the five Figures. In the opening the first player dances 5 Figures against the second player's 4, then both dance 5 each. Your next Figure is face up, and the Figures you have used are public.",
-    "Timings: 2 minutes for a Routine or re-order, 90 seconds a move. Run out of move time and your rival has 30 seconds to move one of your pieces with your Figure; if that runs out too, a random legal move is played.",
-    "The cap: a round lasts at most 6 cycles. At the cap the guest with more pieces wins; if level, the Crown fewer Glide moves from the other throne; if still level, the round is played again and does not count.",
-    "Scoring: the first guest to win 2 rounds wins the match.",
-  ].join("\n\n"),
+    "Lead your Crown and three Escorts using five Figures danced in a secret Routine. Reach your rival's Throne or take their Crown; first to two Rounds wins.",
+  rulesCard: {
+    goal: "Land your Crown on your rival's Throne, or take their Crown.",
+    play: [
+      "Each guest leads 1 Crown and 3 Escorts on a 6×5 board. All five Figures jump over pieces in between, never leave the board, and cannot land on your own piece.",
+      "Secretly order your 5 Figures into a Routine; your next Figure and used Figures are public.",
+      "Opening: first guest dances 5 Figures against the second guest's 4 (their 5th sits out). After their 4th move, the second guest re-orders first; thereafter both dance all 5 each Cycle.",
+      "Landing on a rival's piece takes it. If your current Figure has no legal square, your move is skipped and the Figure is spent.",
+    ],
+    win: [
+      "Reaching the rival's Throne with your Crown, or taking their Crown, wins the Round at once.",
+      "At the 6-Cycle cap: most pieces wins; then Crown fewer Glide moves from the rival's Throne; still level replays the Round.",
+      "First to 2 Rounds wins the match.",
+    ],
+    limits: [
+      "Routine or re-order: 2 min (missed → current order kept).",
+      "Move: 90 s (missed → rival gets 30 s to move one of your pieces with your Figure, or a random legal move plays).",
+    ],
+  },
   prelude: PRELUDE,
   example: EXAMPLE,
   thinkSeconds: { first: 120, later: 30 },

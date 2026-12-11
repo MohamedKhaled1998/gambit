@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CLUE_MARKS, PRELUDE_GUESTS, PRELUDE_TABLE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView } from "../shared/types";
+import { CLUE_MARKS, PRELUDE_GUESTS, PRELUDE_TABLE_GUESTS, preludeBeatAt, type IntroView, type MatchSeen, type PreludeScene, type PreludeView, type CipherView, type Clue, type ClientAction, type ClueRow, type GuestView, type FinishedMatchView, type PublicGuest, type OneMoreView, type RulesCard as RulesCardData } from "../shared/types";
 import { checkSecret } from "../engine/cipher/secret";
 import { canDelete, clearTiles, deleteTile, filledCount, filledTiles, moveOrSwapTile, placeTile, placedTiles, selectSlot, type TileRowState } from "../shared/cipher-tiles";
 import { MaskIcon } from "./mask";
@@ -499,8 +499,25 @@ function IntroPhase({ intro, now, act, name, matchNo, watching, salon }: { intro
 }
 
 /** The Rules card, as a panel of its own that scrolls inside itself. */
-function RulesCard({ card, matchId }: { card: string; matchId: string }) {
-  return <section className="rules-card" aria-label="Rules card">{card.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}{matchId === "the-quadrille" && <FigurePatterns figures={FIGURES} />}</section>;
+function RulesCard({ card, matchId }: { card: RulesCardData; matchId: string }) {
+  const list = (heading: string, items: string[]) => (
+    <div className="rules-section">
+      <h4>{heading}</h4>
+      <ul>{items.map((item, i) => <li key={i}>{item}</li>)}</ul>
+    </div>
+  );
+  return (
+    <section className="rules-card" aria-label="Rules card">
+      <div className="rules-section">
+        <h4>Goal</h4>
+        <p>{card.goal}</p>
+      </div>
+      {list("How it plays", card.play)}
+      {list("Winning", card.win)}
+      {list("Key limits", card.limits)}
+      {matchId === "the-quadrille" && <FigurePatterns figures={FIGURES} />}
+    </section>
+  );
 }
 
 /** Leaving forfeits the series, so it asks first. */

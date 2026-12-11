@@ -180,6 +180,14 @@ export function preludeBeatAt(beats: readonly PreludeBeat[], elapsedMs: number):
   return null;
 }
 
+/** Short, scannable Rules card shown during think time and from the match menu. */
+export interface RulesCard {
+  goal: string;
+  play: string[];
+  win: string[];
+  limits: string[];
+}
+
 export type MatchKind = "duel" | "salon";
 
 /**
@@ -195,11 +203,10 @@ export interface MatchDef {
   kind: MatchKind;
   /** The guest counts it allows: a Duel match's is [2]; a Salon match's are within 3 to 8. */
   guestCounts: number[];
-  /** About 40 words, speaking to the guest as "you". */
+  /** 1–2 crisp sentences for the break screen, speaking to the guest as "you". */
   rulesSummary: string;
-  workedExample: string;
-  /** Text only: the rules, precedence, timings and worked example, opened from the rules button. */
-  rulesCard: string;
+  /** Structured, scannable rules (goal, how it plays, winning, key limits), opened from the rules button. */
+  rulesCard: RulesCard;
   /** The worked example and rules, narrated and captioned. */
   prelude: PreludeBeat[];
   /** Think time after the Prelude: on a match's first play in a series, and on later plays. */
@@ -976,7 +983,7 @@ export interface MatchSeen {
   matchId: string;
   name: string;
   rulesSummary: string;
-  rulesCard: string;
+  rulesCard: RulesCard;
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */

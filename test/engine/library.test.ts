@@ -46,10 +46,30 @@ describe("library entry checks", () => {
 
   for (const m of LIBRARY) {
     describe(m.name, () => {
-      it("has a rules summary of about 40 words and a worked example", () => {
-        expect(words(m.rulesSummary)).toBeGreaterThanOrEqual(25);
-        expect(words(m.rulesSummary)).toBeLessThanOrEqual(55);
-        expect(m.workedExample.trim().length).toBeGreaterThan(0);
+      it("has a concise 1–2 sentence rules summary and structured Rules card without example play", () => {
+        expect(words(m.rulesSummary)).toBeGreaterThanOrEqual(8);
+        expect(words(m.rulesSummary)).toBeLessThanOrEqual(30);
+        const sentences = m.rulesSummary.trim().split(/[.!?]+(?:\s|$)/).filter(Boolean);
+        expect(sentences.length).toBeGreaterThanOrEqual(1);
+        expect(sentences.length).toBeLessThanOrEqual(2);
+        expect("workedExample" in m).toBe(false);
+
+        const card = m.rulesCard as unknown as { goal: string; play: string[]; win: string[]; limits: string[] };
+        expect(typeof card).toBe("object");
+        expect(card.goal.trim().length).toBeGreaterThan(0);
+        expect(card.play.length).toBeGreaterThan(0);
+        expect(card.win.length).toBeGreaterThan(0);
+        expect(card.limits.length).toBeGreaterThan(0);
+        for (const line of [card.goal, ...card.play, ...card.win, ...card.limits]) {
+          expect(line.trim().length).toBeGreaterThan(0);
+          expect(words(line)).toBeLessThanOrEqual(40);
+        }
+
+        const allText = [m.rulesSummary, card.goal, ...card.play, ...card.win, ...card.limits].join(" ");
+        expect(allText).not.toMatch(/\b(Ana|Ben|Cleo|Dev|player|players|opponent|opponents|worked example)\b/i);
+        expect(allText).not.toMatch(/\bexample:/i);
+        if (m.type === "cipher") expect(allText).not.toMatch(/\bround\b/i);
+        if (m.type === "quadrille") expect(allText).not.toMatch(/\b(card|cards|turn|turns)\b/i);
       });
 
       it("has a Prelude script, played by Ana and Ben alone", () => {
@@ -93,8 +113,11 @@ describe("library entry checks reject an incomplete match", () => {
     const weave = LIBRARY[1]!;
     expect(entryProblems(weave)).toEqual([]);
     expect(entryProblems({ ...weave, prelude: weave.prelude.map((b) => ({ seconds: b.seconds, caption: b.caption })) })).toContain("Prelude pictures");
-    expect(entryProblems({ ...good, rulesCard: " " })).toContain("Rules card");
-    expect(entryProblems({ ...good, workedExample: "" })).toContain("worked example");
+    expect(entryProblems({ ...good, rulesSummary: " " })).toContain("rules summary");
+    expect(entryProblems({ ...good, rulesCard: { goal: " ", play: ["x"], win: ["y"], limits: ["z"] } })).toContain("Rules card");
+    expect(entryProblems({ ...good, rulesCard: { goal: "g", play: [], win: ["y"], limits: ["z"] } })).toContain("Rules card");
+    expect(entryProblems({ ...good, rulesCard: { goal: "g", play: ["x"], win: [], limits: ["z"] } })).toContain("Rules card");
+    expect(entryProblems({ ...good, rulesCard: { goal: "g", play: ["x"], win: ["y"], limits: [] } })).toContain("Rules card");
     expect(entryProblems({ ...good, thinkSeconds: { first: 0, later: 30 } })).toContain("think times");
     expect(entryProblems({ ...good, thinkSeconds: { first: 90, later: undefined as never } })).toContain("think times");
   });

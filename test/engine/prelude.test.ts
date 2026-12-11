@@ -74,9 +74,9 @@ describe("The Prelude and think time", () => {
 
   it("gives the rules button's Rules card all through the match", () => {
     const s = started();
-    expect(match(s).rulesCard).toBe(THE_CIPHER.rulesCard);
+    expect(match(s).rulesCard).toEqual(THE_CIPHER.rulesCard);
     const play = must(must(must(must(s, { type: "skipPrelude", guest: "g0" }, 2_000), { type: "skipPrelude", guest: "g1" }, 2_000), { type: "ready", guest: "g0" }, 3_000), { type: "ready", guest: "g1" }, 3_000);
-    expect(match(play).rulesCard).toBe(THE_CIPHER.rulesCard);
+    expect(match(play).rulesCard).toEqual(THE_CIPHER.rulesCard);
   });
 
   it("skips the Prelude and uses the shorter think time on a tie replay, and teaches the next match type in its turn", () => {

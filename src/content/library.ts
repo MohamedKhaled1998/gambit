@@ -12,15 +12,24 @@ export const THE_CIPHER: CipherDef = {
   kind: "duel",
   guestCounts: [2],
   rulesSummary:
-    "Build a secret equation of nine tiles, using 0–9 + − × ÷ ^ =: one =, both sides equal, no operators side by side or at an end, no leading zeros, every ÷ exact, no 0^0. Then guess each other's secret. Only one of you cracking it wins.",
-  workedExample: "Ana can't use 08+73=9^2, which starts with a zero. She builds 18+63=9^2 instead: 18 plus 63 is 81, and 9 squared is 81.",
-  rulesCard: [
-    "Build a secret equation of nine tiles, using 0–9 + − × ÷ ^ =: one =, both sides equal, no operators side by side or at an end, no leading zeros, every ÷ exact, no 0^0. Then guess each other's secret.",
-    "Green ✓: right place. Yellow ↔: elsewhere. Red ✕: not in it. Only one of you cracking it wins; if you both crack it on the same turn, it is a tie and is played again.",
-    "Precedence: ^ first, right to left; then × and ÷; then + and −.",
-    "Timings: 5 minutes to build your secret, 5 minutes a turn. A secret you miss is drawn at random; a guess you miss is an empty row.",
-    "Example: Ana can't use 08+73=9^2, which starts with a zero. She builds 18+63=9^2 instead: 18 plus 63 is 81, and 9 squared is 81.",
-  ].join("\n\n"),
+    "Build a 9-tile Secret equation, then both guess at once each Turn. Be the only guest to crack your rival's Secret to win.",
+  rulesCard: {
+    goal: "Crack your rival's 9-tile Secret before they crack yours.",
+    play: [
+      "Build a valid 9-tile Secret (0–9 + − × ÷ ^ =): one =, equal sides, no adjacent or edge operators, no leading zeros, exact ÷, and no 0^0.",
+      "Order of operations: ^ first (right to left), then × and ÷, then + and −.",
+      "Each Turn, both guests submit a 9-tile Guess (need not be valid); both are revealed together.",
+      "Clues: Green ✓ right place, Yellow ↔ elsewhere, Red ✕ not in it (repeated tiles never overstate).",
+    ],
+    win: [
+      "Be the only guest to match your rival's Secret on a Turn.",
+      "If both match on the same Turn, the match ties and is replayed with fresh Secrets.",
+    ],
+    limits: [
+      "Secret: 5 min (missed → random valid Secret).",
+      "Turn: 5 min, unlimited Turns (missed → empty row with no Clues).",
+    ],
+  },
   prelude: [
     { seconds: 7, scene: "title", caption: "Welcome to The Cipher: a duel of secret equations, played tonight by Ana and Ben." },
     { seconds: 8, scene: "tiles", caption: "Everything is built from sixteen tiles: the digits nought to nine, plus, minus, times, divide, power and equals." },

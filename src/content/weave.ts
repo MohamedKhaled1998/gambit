@@ -41,17 +41,25 @@ export const THE_WEAVE: WeaveDef = {
   kind: "duel",
   guestCounts: [2],
   rulesSummary:
-    "Take turns placing coloured Threads on a shared board, two a turn, so that every pair of Threads can still be joined by its own path. Think the board is tangled beyond repair? Call a Knot. First to win two rounds wins.",
-  workedExample:
-    "On The Little Hall, Ana places a lone A in the middle row, Ben a B and a C, Ana a D and an E, and Ben an F and a G. The seven Threads make a wall that splits the hall, so Ana calls a Knot. Ben can't join the two Xs through the wall, gives up, and Ana scores the round.",
-  rulesCard: [
-    "The goal: every pair of Threads, the grey Anchors too, is joined by its own path.",
-    "A path runs through orthogonally adjacent empty squares, never visits a square twice, shares no square with another path, never passes through a piece (Anchors and Threads included) and is at least 6 squares long, counting both ends.",
-    "Turns: the first turn of a round places 1 Thread; every later turn places exactly 2 Threads of different colours, on empty squares. Drag them from the tray and press Place. There are 14 colours, A to N, two Threads of each. A lone Thread's partner is placed at the end of its path, so keep every lone Thread joinable.",
-    "A Knot: instead of placing, once your rival has moved, you may call a Knot, claiming the board can't be untangled. Your rival then has the Unravelling to draw a path for every pair. If they join them all, they score the round. If they give up or run out of time, you score it.",
-    "Timings: choose who goes first, 60 seconds (if you don't, you go first); each turn, 3 minutes (if you don't place, you lose the round); the Unravelling, 5 minutes.",
-    "Scoring: a round scores 1 point, and the first to win 2 rounds wins the match.",
-  ].join("\n\n"),
+    "Take turns placing coloured Threads on a shared board while keeping every pair joinable. Call a Knot when the board can't be untangled; first to two Rounds wins.",
+  rulesCard: {
+    goal: "Keep every pair of Threads and grey Anchors joinable by its own path — or trap your rival with a Knot.",
+    play: [
+      "14 colours (A–N), 2 Threads of each, shared by both guests; grey Anchors are fixed pairs.",
+      "Round 1's chooser is drawn by coin toss; later Rounds are chosen by the previous Round's loser.",
+      "First turn places 1 Thread; every later turn places 2 Threads of different colours on empty squares.",
+      "A valid path steps orthogonally through empty squares, never crosses or revisits a square, skips all Anchors and Threads, and spans at least 6 squares (counting both ends).",
+      "After your rival moves, call a Knot instead of placing to trigger the Unravelling: your rival must draw valid paths for every pair, placing any lone Thread's partner at its path end.",
+    ],
+    win: [
+      "In the Unravelling, joining every pair scores 1 Round for the prover; giving up or running out of time scores 1 Round for the caller.",
+      "Failing to place in time loses the Round. First to 2 Rounds wins the match.",
+    ],
+    limits: [
+      "Choose who goes first: 60 s (missed → chooser goes first).",
+      "Turn: 3 min (missed → loses the Round). Unravelling: 5 min.",
+    ],
+  },
   prelude: PRELUDE,
   thinkSeconds: { first: 120, later: 30 },
   roundsToWin: 2,
