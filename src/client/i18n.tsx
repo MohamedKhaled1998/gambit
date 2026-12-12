@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DICTIONARIES, DIRECTION, LOCALES, LOCALE_NAMES, LOCALE_STORAGE_KEY, boldRuns, count, errorText, matchCard, matchName, matchSummary, named, parseLocale, pathText, secretText, text, weaveEndText, type Locale, type Params, type PluralKey, type UiKey } from "../i18n";
+import { DICTIONARIES, DIRECTION, LOCALES, LOCALE_NAMES, LOCALE_STORAGE_KEY, boldRuns, count, errorText, glowText, matchCard, matchName, matchSummary, named, parseLocale, pathText, secretText, text, weaveEndText, type Locale, type Params, type PluralKey, type UiKey } from "../i18n";
 
 /** The device's saved language; English until a guest switches it. */
 function loadLocale(): Locale {
@@ -30,6 +30,8 @@ export interface I18n {
   secret: (check: Parameters<typeof secretText>[1]) => string;
   path: (reason: Parameters<typeof pathText>[1]) => string;
   named: (prefix: "board" | "figure", id: string, fallback: string) => string;
+  /** A Lantern's glow named with its rays ("bright, 3-ray"). */
+  glow: (glow: Parameters<typeof glowText>[1]) => string;
   weaveEnd: (why: Parameters<typeof weaveEndText>[1]) => string;
   matchName: (id: string, name: string) => string;
   matchSummary: (id: string, summary: string) => string;
@@ -49,6 +51,7 @@ function build(locale: Locale, setLocale: (l: Locale) => void): I18n {
     secret: (check) => secretText(locale, check),
     path: (reason) => pathText(locale, reason),
     named: (prefix, id, fallback) => named(locale, prefix, id, fallback),
+    glow: (g) => glowText(locale, g),
     weaveEnd: (why) => weaveEndText(locale, why),
     matchName: (id, name) => matchName(locale, id, name),
     matchSummary: (id, summary) => matchSummary(locale, id, summary),

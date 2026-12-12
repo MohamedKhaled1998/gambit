@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ClientAction, Glow, LanternsUnmasking, LanternsView, PublicGuest } from "../shared/types";
 import { checkGarland, padFor, type PadReason } from "../engine/lanterns/garland";
+import { raysOf } from "../engine/lanterns/glow";
 import type { UiKey } from "../i18n";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
@@ -20,6 +21,24 @@ const PAD_KEY: Record<PadReason, UiKey> = {
   "no way to stay within the total": "lanterns.pad.total",
 };
 
+/** Where each ray points, in degrees from straight up: a crown over the cap, the same for every Lantern of a glow. */
+const RAY_ANGLES: Record<1 | 2 | 3 | 4, number[]> = { 1: [0], 2: [-26, 26], 3: [-44, 0, 44], 4: [-60, -20, 20, 60] };
+/** One ray as a spike from just over the cap outward, so even a lone ray reads as a ray and not as a string. */
+const rayPoints = (deg: number): string => {
+  const r = (deg * Math.PI) / 180, sin = Math.sin(r), cos = Math.cos(r);
+  const at = (d: number, w: number) => `${(22 + d * sin + w * cos).toFixed(2)},${(9 - d * cos + w * sin).toFixed(2)}`;
+  return [at(5, -2.1), at(18, 0), at(5, 2.1)].join(" ");
+};
+
+/** A glow's rays, one colour on every glow, so the count, not the brightness, tells the glow apart. */
+function Rays({ glow }: { glow: Glow }) {
+  return (
+    <g className="lantern-rays" fill="#fff1c9" stroke="#2a2018" strokeWidth=".8" strokeLinejoin="round">
+      {RAY_ANGLES[raysOf(glow)].map((a) => <polygon key={a} points={rayPoints(a)} />)}
+    </g>
+  );
+}
+
 /** The gradients every Lantern fills from, once per screen. */
 function LanternDefs() {
   return (
@@ -37,7 +56,7 @@ function LanternDefs() {
 
 /**
  * One Lantern, drawn the same way on every screen: its glow, and its Fortune when known. Every Lantern in the match is
- * drawn here, so a mark that belongs to every glow (its rays, for guests who can't tell the glows apart) is added once.
+ * drawn here, with its glow's 1 to 4 rays as a crown over the cap, so a glow is never told by brightness alone.
  */
 export function Lantern({ glow, fortune = null, size = 44, faded = false, pending = false, selected = false, tag, label, onClick }: {
   glow: Glow;
@@ -62,7 +81,7 @@ export function Lantern({ glow, fortune = null, size = 44, faded = false, pendin
     <>
       <svg width={size} height={h} viewBox="0 0 44 68" aria-hidden="true" focusable="false">
         {halo && <ellipse cx="22" cy="40" rx={glow === "brightest" ? 34 : 26} ry={glow === "brightest" ? 40 : 30} fill="url(#lantern-halo)" opacity={glow === "brightest" ? 1 : 0.55} />}
-        <line x1="22" y1="0" x2="22" y2="7" stroke="#c9a24a" strokeWidth="1" />
+        <Rays glow={glow} />
         <rect x="14" y="7" width="16" height="5" rx="1" fill="#2a2018" stroke="#c9a24a" strokeWidth="1" />
         <path d="M10 14 Q2 36 10 56 L34 56 Q42 36 34 14 Z" fill={`url(#lantern-${glow})`} stroke="#c9a24a" strokeWidth="1.1" />
         <path d="M16 14 Q11 36 16 56 M22 14 L22 56 M28 14 Q33 36 28 56" stroke="#00000033" strokeWidth=".8" fill="none" />
@@ -80,12 +99,12 @@ export function Lantern({ glow, fortune = null, size = 44, faded = false, pendin
 
 /** A guest's unshown Lanterns counted by glow: never laid out by position. */
 function Cluster({ counts }: { counts: Partial<Record<Glow, number>> }) {
-  const { t } = useI18n();
+  const { t, glow: glowText } = useI18n();
   return (
     <ul className="lanterns-cluster" aria-label={t("lanterns.clusterAria")}>
       {GLOWS.filter((g) => g in counts).map((g) => (
         <li key={g} className={counts[g] ? undefined : "zero"}>
-          <Lantern glow={g} size={14} label={t(GLOW_KEY[g])} />
+          <Lantern glow={g} size={26} label={glowText(g)} />
           <span>{t("lanterns.cluster", { glow: t(GLOW_KEY[g]), n: counts[g] ?? 0 })}</span>
         </li>
       ))}
@@ -105,7 +124,7 @@ export function LanternsScreen({ view, guests, you, now: _now, act, demo = false
 
 /** Building: the seven Lanterns in a row, the 0–9 pad greyed with reasons, the running total, and Seal docked. */
 function Building({ view, act, demo }: { view: LanternsView; act: Act; demo: boolean }) {
-  const { t } = useI18n();
+  const { t, glow: glowText } = useI18n();
   const [pending, setPending] = useState<(number | null)[]>(() => view.garland ?? view.glows.map(() => null));
   const [selected, setSelected] = useState(() => Math.max(0, pending.findIndex((f) => f === null)));
   const [why, setWhy] = useState<string | null>(null);
@@ -115,11 +134,11 @@ function Building({ view, act, demo }: { view: LanternsView; act: Act; demo: boo
   const row = (onPick?: (i: number) => void) => (
     <div className="lanterns-row" dir="ltr">
       {garland.map((f, i) => {
-        const glow = t(GLOW_KEY[view.glows[i]!]);
+        const glow = glowText(view.glows[i]!);
         return (
           <div key={i} className="lanterns-cell">
             <Lantern glow={view.glows[i]!} fortune={f} size={42} selected={!!onPick && i === selected} label={f === null ? t("lanterns.lanternAria", { n: i + 1, glow }) : t("lanterns.lanternFortuneAria", { n: i + 1, glow, fortune: f })} onClick={onPick && (() => onPick(i))} />
-            <span className="lanterns-glow-name">{glow}</span>
+            <span className="lanterns-glow-name">{t(GLOW_KEY[view.glows[i]!])}</span>
           </div>
         );
       })}
@@ -185,12 +204,11 @@ function curve(count: number): { x: number; y: number }[] {
 
 /** The Showings, in the Garland layout: the rival's shown Lanterns and glow cluster at the top, the Showing in a spotlight, seven marks, your Garland hung as a curve at the bottom. */
 function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests: PublicGuest[]; you: string; act: Act; demo: boolean }) {
-  const { t } = useI18n();
+  const { t, glow: glowName } = useI18n();
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   const them = guests.find((g) => g.id !== me.id) ?? me;
   const nameOf = (id: string | null) => guests.find((g) => g.id === id)?.name ?? "";
   const mine = (id: string | null) => !demo && id === me.id;
-  const glowName = (g: Glow) => t(GLOW_KEY[g]);
   const now = view.record[view.record.length - 1];
   const result = view.play === "result" ? now?.result ?? null : null;
   const leader = view.leader;
@@ -320,7 +338,7 @@ function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests
 
 /** The unmasking: both Garlands in their real order with every Fortune, each Lantern tagged with its Showing, then every Showing with the one that settled the match highlighted. */
 export function LanternsUnmasked({ unmasking, view, guests, you, demo }: { unmasking: LanternsUnmasking; view: LanternsView; guests: PublicGuest[]; you: string; demo: boolean }) {
-  const { t } = useI18n();
+  const { t, glow: glowText } = useI18n();
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   const them = guests.find((g) => g.id !== me.id) ?? me;
   const nm = (g: PublicGuest) => (demo || g.id !== you ? g.name : t("common.you"));
@@ -330,7 +348,7 @@ export function LanternsUnmasked({ unmasking, view, guests, you, demo }: { unmas
       <div className="lanterns-row" dir="ltr">
         {(unmasking.garlands[g.id] ?? []).map((l, i) => {
           const glow = view.glows[i]!;
-          const label = `${t("lanterns.lanternFortuneAria", { n: i + 1, glow: t(GLOW_KEY[glow]), fortune: l.fortune })}, ${l.showing === null ? t("lanterns.notShown") : t("lanterns.tagAria", { n: l.showing })}`;
+          const label = `${t("lanterns.lanternFortuneAria", { n: i + 1, glow: glowText(glow), fortune: l.fortune })}, ${l.showing === null ? t("lanterns.notShown") : t("lanterns.tagAria", { n: l.showing })}`;
           return <div key={i} className="lanterns-cell"><Lantern glow={glow} fortune={l.fortune} size={36} faded={l.showing === null} tag={l.showing === null ? "—" : String(l.showing)} label={label} /></div>;
         })}
       </div>

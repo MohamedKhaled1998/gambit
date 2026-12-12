@@ -1,5 +1,6 @@
 import { LIBRARY } from "../content/library";
-import type { Locale, MatchDef, RulesCard } from "../shared/types";
+import { raysOf } from "../engine/lanterns/glow";
+import type { Glow, Locale, MatchDef, RulesCard } from "../shared/types";
 import { en, type Dictionary } from "./en";
 import { ar } from "./ar";
 
@@ -47,6 +48,11 @@ export function count(locale: Locale, key: PluralKey, n: number, params?: Params
   const form = type === "cardinal" && n === 0 && `${key}_zero` in ui ? "zero" : new Intl.PluralRules(locale, { type }).select(n);
   const template = ui[`${key}_${form}`] ?? ui[`${key}_other`]!;
   return fill(locale, template, { n, ...params });
+}
+
+/** A Lantern's glow named with its rays ("bright, 3-ray"), so game text never tells a glow by its brightness word alone. */
+export function glowText(locale: Locale, glow: Glow): string {
+  return text(locale, "lanterns.glowRays", { glow: text(locale, `lanterns.glow.${glow}`), rays: count(locale, "lanterns.rays", raysOf(glow)) });
 }
 
 /** A name looked up by its id under a key prefix (`board.the-rings`, `figure.glide`); an id the dictionary doesn't know keeps the name it came with. */

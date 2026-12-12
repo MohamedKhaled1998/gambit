@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { THE_LANTERNS } from "../../src/content/lanterns";
+import { raysOf } from "../../src/engine/lanterns/glow";
 import type { Glow } from "../../src/shared/types";
 import { BeatFade, LockGlyph, MaskMark, MasqueradeStage, TimerBadge } from "./components/Stage";
 import { FONTS, PALETTE } from "./theme";
@@ -17,7 +18,16 @@ const FILL: Record<Glow, [number, string][]> = {
   brightest: [[0, "#fffbe8"], [0.5, "#ffe08a"], [1, "#e0a03a"]],
 };
 
-/** One Lantern as the client draws it: its glow, and its Fortune when shown. Every Lantern in the video is drawn here. */
+/** Where each ray points, in degrees from straight up, matching src/client/lanterns.tsx: 1 dim, 2 low, 3 bright, 4 brightest. */
+const RAY_ANGLES: Record<1 | 2 | 3 | 4, number[]> = { 1: [0], 2: [-26, 26], 3: [-44, 0, 44], 4: [-60, -20, 20, 60] };
+/** One ray as a spike from just over the cap outward, so even a lone ray reads as a ray and not as a string. */
+const rayPoints = (deg: number): string => {
+  const r = (deg * Math.PI) / 180, sin = Math.sin(r), cos = Math.cos(r);
+  const at = (d: number, w: number) => `${(22 + d * sin + w * cos).toFixed(2)},${(9 - d * cos + w * sin).toFixed(2)}`;
+  return [at(5, -2.1), at(18, 0), at(5, 2.1)].join(" ");
+};
+
+/** One Lantern as the client draws it: its glow with its 1 to 4 rays, and its Fortune when shown. Every Lantern in the video is drawn here. */
 export function LanternArt({ glow, fortune = null, width = 64, faded = false, ring = null }: { glow: Glow; fortune?: number | null; width?: number; faded?: boolean; ring?: string | null }) {
   const h = Math.round(width * 1.55);
   const id = `lv-${glow}`;
@@ -30,7 +40,9 @@ export function LanternArt({ glow, fortune = null, width = 64, faded = false, ri
           <radialGradient id="lv-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ffd877" stopOpacity=".55" /><stop offset="1" stopColor="#ffd877" stopOpacity="0" /></radialGradient>
         </defs>
         {halo && <ellipse cx="22" cy="40" rx={glow === "brightest" ? 34 : 26} ry={glow === "brightest" ? 40 : 30} fill="url(#lv-halo)" opacity={glow === "brightest" ? 1 : 0.55} />}
-        <line x1="22" y1="0" x2="22" y2="7" stroke={PALETTE.leaf} strokeWidth="1" />
+        <g fill="#fff1c9" stroke="#2a2018" strokeWidth=".8" strokeLinejoin="round">
+          {RAY_ANGLES[raysOf(glow)].map((a) => <polygon key={a} points={rayPoints(a)} />)}
+        </g>
         <rect x="14" y="7" width="16" height="5" rx="1" fill="#2a2018" stroke={PALETTE.leaf} strokeWidth="1" />
         <path d="M10 14 Q2 36 10 56 L34 56 Q42 36 34 14 Z" fill={`url(#${id})`} stroke={PALETTE.leaf} strokeWidth="1.1" />
         <path d="M16 14 Q11 36 16 56 M22 14 L22 56 M28 14 Q33 36 28 56" stroke="#00000033" strokeWidth=".8" fill="none" />
