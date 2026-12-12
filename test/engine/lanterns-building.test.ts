@@ -25,6 +25,9 @@ const DEF: LanternsDef = {
   copies: 2,
   total: 30,
   buildSeconds: 180,
+  playSeconds: 20,
+  resultSeconds: 3,
+  showings: 7,
 };
 
 const start = (seed = 7, def: LanternsDef = DEF) => lanterns.start(def, G, seed, T0).state;
@@ -61,6 +64,13 @@ describe("Building a Garland", () => {
         sealed: false,
         ready: 0,
         of: 2,
+        showing: 0,
+        showings: 7,
+        leader: null,
+        play: null,
+        choice: null,
+        shown: [],
+        record: [],
         deadline: BUILT,
       });
   });

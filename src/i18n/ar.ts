@@ -619,6 +619,8 @@ export const ar: Dictionary = {
     "that Garland goes down": "لا تنزل الأنصبة أبدًا من اليسار إلى اليمين.",
     "that Garland holds a Fortune too many times": "لا يتكرر نصيب أكثر من مرتين.",
     "that Garland adds up to too much": "مجموع الإكليل 30 أو أقل.",
+    "no such Lantern": "لا يوجد فانوس كهذا.",
+    "that Lantern has been shown": "عُرض هذا الفانوس من قبل.",
   },
 
   serverError: {

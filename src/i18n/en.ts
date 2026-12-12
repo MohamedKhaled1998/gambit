@@ -605,6 +605,8 @@ export const en = {
     "that Garland goes down": "Fortunes never go down from left to right.",
     "that Garland holds a Fortune too many times": "No Fortune can appear more than twice.",
     "that Garland adds up to too much": "A Garland adds up to 30 or less.",
+    "no such Lantern": "There's no such Lantern.",
+    "that Lantern has been shown": "That Lantern has already been shown.",
   } as const satisfies Record<Rejection, string>,
 
   /** What the server says that isn't a rules rejection. */

@@ -262,6 +262,12 @@ export interface LanternsSettings {
   total: number;
   /** Building the Garland, a sealed step. */
   buildSeconds: number;
+  /** Each play in a Showing: the leader's, then the follower's. */
+  playSeconds: number;
+  /** How long a Showing's result shows before the next Showing. */
+  resultSeconds: number;
+  /** How many Showings a match plays. */
+  showings: number;
 }
 
 /** The Lanterns' match definition: the common fields plus its own settings. */
@@ -269,10 +275,21 @@ export interface LanternsDef extends MatchDef, LanternsSettings {
   type: "lanterns";
 }
 
-/** What a guest sees of a Lanterns match while the Garlands are built. */
+/** A Showing as everyone may see it: each shown Lantern's glow, never its position, and both Fortunes once revealed together. */
+export interface LanternsShowingView {
+  leader: GuestId;
+  /** The glow of each guest's shown Lantern, once shown. */
+  glows: Record<GuestId, Glow>;
+  /** Both Fortunes, once revealed together; null before. */
+  fortunes: Record<GuestId, number> | null;
+  /** Who won the Showing, "even" for equal Fortunes; null before the reveal. */
+  result: GuestId | "even" | null;
+}
+
+/** What a guest sees of a Lanterns match. */
 export interface LanternsView {
   type: "lanterns";
-  step: "building" | "showings";
+  step: "building" | "showings" | "done";
   glows: Glow[];
   fortunes: { min: number; max: number };
   copies: number;
@@ -284,6 +301,19 @@ export interface LanternsView {
   /** "1 of 2 ready": guests who have sealed, of the two. */
   ready: number;
   of: number;
+  /** The Showing now up, from 1; 0 while the Garlands are built. */
+  showing: number;
+  showings: number;
+  /** Who leads the Showing now up; null while the Garlands are built. */
+  leader: GuestId | null;
+  /** Within a Showing: the leader shows, the follower answers, then the result shows. */
+  play: "lead" | "answer" | "result" | null;
+  /** Your pending choice, private until you show it; null for an onlooker. */
+  choice: number | null;
+  /** The positions of your Lanterns shown so far, in the order shown; empty for an onlooker. */
+  shown: number[];
+  /** Every Showing so far, the one now up included. */
+  record: LanternsShowingView[];
   deadline: number | null;
 }
 
@@ -697,7 +727,9 @@ export type Rejection =
   | "that Garland holds a Fortune out of range"
   | "that Garland goes down"
   | "that Garland holds a Fortune too many times"
-  | "that Garland adds up to too much";
+  | "that Garland adds up to too much"
+  | "no such Lantern"
+  | "that Lantern has been shown";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 

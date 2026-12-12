@@ -10,6 +10,9 @@ export const RULES: LanternsSettings = {
   copies: 2,
   total: 30,
   buildSeconds: 180,
+  playSeconds: 20,
+  resultSeconds: 3,
+  showings: 7,
 };
 
 describe("a Garland is valid only if it keeps every rule", () => {
