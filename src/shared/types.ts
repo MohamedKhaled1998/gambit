@@ -314,6 +314,10 @@ export interface LanternsView {
   shown: number[];
   /** Every Showing so far, the one now up included. */
   record: LanternsShowingView[];
+  /** Each guest's Showings won. */
+  scores: Record<GuestId, number>;
+  /** Each guest's unshown Lanterns as a cluster: how many of each glow on their Garland are still unshown, never where they hang. */
+  unshown: Record<GuestId, Partial<Record<Glow, number>>>;
   deadline: number | null;
 }
 
@@ -623,6 +627,14 @@ export type Action =
   | { type: "submitSecret"; guest: GuestId; tiles: string[] }
   /** A Cipher guess of any 9 tiles, final once accepted. */
   | { type: "submitGuess"; guest: GuestId; tiles: string[] }
+  /** The Lanterns: a pending Garland, private and changeable, null for a Lantern not filled yet. */
+  | { type: "setGarland"; guest: GuestId; fortunes: (number | null)[] }
+  /** The Lanterns: seals a valid Garland, final. */
+  | { type: "sealGarland"; guest: GuestId; fortunes: number[] }
+  /** The Lanterns: a pending choice of Lantern, private and changeable until shown; null clears it. */
+  | { type: "choose"; guest: GuestId; lantern: number | null }
+  /** The Lanterns: shows a Lantern in the Showing now up. */
+  | { type: "show"; guest: GuestId; lantern: number }
   /** The Weave's chooser picks who goes first: "me" or "you". */
   | { type: "chooseFirst"; guest: GuestId; first: "me" | "you" }
   /** The Weave's turn: 1 Thread on a round's first turn, then 2 of different colours, final once accepted. */
@@ -970,7 +982,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | null;
   /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
   tied: FinishedMatchView | null;
 }
@@ -1030,8 +1042,21 @@ export interface VigilUnmasking {
   why: "favours" | "candle" | "level" | "ranking";
 }
 
+/** The Lanterns' unmasking: both Garlands and every Showing, which the guests' views never carry together. */
+export interface LanternsUnmasking {
+  type: "lanterns";
+  /** Each guest's Garland in its real order: every Fortune, tagged with the Showing it was shown in (from 1), null if the match ended before it was shown. */
+  garlands: Record<GuestId, { fortune: number; showing: number | null }[]>;
+  /** Every Showing played: who led, both Fortunes, and the winner, null for an Even Showing. */
+  showings: { showing: number; leader: GuestId; fortunes: Record<GuestId, number>; winner: GuestId | null }[];
+  /** The Showing that settled the match, from 1: the one after which a lead could no longer be caught, or the seventh. */
+  settling: number;
+  /** The match's winner; null for a tie. */
+  winner: GuestId | null;
+}
+
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
@@ -1041,11 +1066,13 @@ export interface FinishedMatchView {
   result: MatchResult;
   /** The match's Ranking, places from the top. */
   ranking: Ranking;
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
   /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
   vigil?: VigilUnmasking;
+  /** The Lanterns' unmasking: both Garlands and every Showing, which its view alone never carries. Absent for other matches. */
+  lanterns?: LanternsUnmasking;
 }
 
 export type GuestView =
@@ -1080,6 +1107,10 @@ export type ClientAction =
   | { type: "setInPerson"; inPerson: boolean }
   | { type: "submitSecret"; tiles: string[] }
   | { type: "submitGuess"; tiles: string[] }
+  | { type: "setGarland"; fortunes: (number | null)[] }
+  | { type: "sealGarland"; fortunes: number[] }
+  | { type: "choose"; lantern: number | null }
+  | { type: "show"; lantern: number }
   | { type: "chooseFirst"; first: "me" | "you" }
   | { type: "placeThreads"; threads: Thread[] }
   | { type: "callKnot" }
@@ -1105,7 +1136,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

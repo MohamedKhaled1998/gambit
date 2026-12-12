@@ -208,7 +208,7 @@ describe("A missed play", () => {
     expect(view(st, "g1").record[0]).toMatchObject({ fortunes: { g0: 9, g1: 2 }, result: "g0" });
   });
 
-  it("plays all seven Showings on the clock alone for guests who miss every play, then the match is done", () => {
+  it("plays the Showings on the clock alone for guests who miss every play, until the match is done", () => {
     for (const seed of [1, 2, 3, 7]) {
       const st = showings(seed);
       const first = leaderOf(st);
@@ -219,12 +219,12 @@ describe("A missed play", () => {
       const late = lanterns.tick(st, at(7) + 60_000);
       for (const end of [s, late]) {
         const v = view(end, "g0");
-        expect(v).toMatchObject({ step: "done", play: null, deadline: null, showing: 7, shown: [0, 1, 2, 3, 4, 5, 6] });
-        expect(view(end, "g1").shown).toEqual([0, 1, 2, 3, 4, 5, 6]);
-        // A by position: 0 1 3 4 5 8 9; B: 2 2 4 4 5 6 7.
-        expect(v.record.map((r) => r.result)).toEqual(["g1", "g1", "g1", "even", "even", "g0", "g0"]);
-        // g1 wins and leads, then the first Even passes the lead to g0, the second back to g1, then g0 wins and leads.
-        expect(v.record.map((r) => r.leader)).toEqual([first, "g1", "g1", "g1", "g0", "g1", "g0"]);
+        // A by position: 0 1 3 4 5 8 9; B: 2 2 4 4 5 6 7. g1 leads 3–0 with two Showings left after the fifth, so it ends there.
+        expect(v).toMatchObject({ step: "done", play: null, deadline: null, showing: 5, shown: [0, 1, 2, 3, 4] });
+        expect(view(end, "g1").shown).toEqual([0, 1, 2, 3, 4]);
+        expect(v.record.map((r) => r.result)).toEqual(["g1", "g1", "g1", "even", "even"]);
+        // g1 wins and leads, then the first Even passes the lead to g0, the second back to g1.
+        expect(v.record.map((r) => r.leader)).toEqual([first, "g1", "g1", "g1", "g0"]);
       }
       expect(lanterns.nextDeadline(s)).toBeNull();
     }

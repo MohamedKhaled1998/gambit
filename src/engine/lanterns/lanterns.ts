@@ -1,5 +1,5 @@
-import type { GuestId, LanternsDef, LanternsShowingView, LanternsView, Ranking, Rejection } from "../../shared/types";
-import { duelGuests } from "../ranking";
+import type { Glow, GuestId, LanternsDef, LanternsUnmasking, LanternsShowingView, LanternsView, MatchResult, Ranking, Rejection } from "../../shared/types";
+import { duelGuests, duelRanking } from "../ranking";
 import { shiftResume, type MatchType } from "../match-type";
 import { drawInt } from "../random";
 import { checkGarland, drawGarland, type GarlandReason } from "./garland";
@@ -33,6 +33,8 @@ export interface LanternsState {
   /** Every Showing so far, the one now up last. */
   record: LanternsShowing[];
   deadline: number | null;
+  /** The match's result once it has ended: more Showings won, or a tie. */
+  outcome: MatchResult | null;
 }
 
 export type LanternsAction =
@@ -72,6 +74,7 @@ export const lanterns: LanternsType = {
         choices: { [guests[0]]: null, [guests[1]]: null },
         record: [],
         deadline: at + def.buildSeconds * 1000,
+        outcome: null,
       },
       seed,
     };
@@ -116,16 +119,36 @@ export const lanterns: LanternsType = {
       choice: seated ? state.choices[guest]! : null,
       shown: seated ? state.record.filter((s) => guest in s.lanterns).map((s) => s.lanterns[guest]!) : [],
       record: state.record.map((s) => showingView(state, s)),
+      scores: scores(state),
+      unshown: Object.fromEntries(state.guests.map((g) => [g, cluster(state, g)])),
       deadline: state.deadline,
     };
   },
 
-  // The win, the early end, the unmasking and the full views come with a later ticket.
-  unmasking: () => null,
+  unmasking(state): LanternsUnmasking | null {
+    if (!state.outcome) return null;
+    const showingOf = (g: GuestId, at: number) => {
+      const n = state.record.findIndex((s) => s.lanterns[g] === at);
+      return n < 0 ? null : n + 1;
+    };
+    return {
+      type: "lanterns",
+      garlands: Object.fromEntries(state.guests.map((g) => [g, state.garlands[g]!.map((fortune, at) => ({ fortune, showing: showingOf(g, at) }))])),
+      showings: state.record.map((s, i) => ({
+        showing: i + 1,
+        leader: s.leader,
+        fortunes: Object.fromEntries(state.guests.map((g) => [g, state.garlands[g]![s.lanterns[g]!]!])),
+        winner: s.result === "even" ? null : s.result,
+      })),
+      // The match ends as soon as it is decided, so the last Showing played is the one that settled it.
+      settling: state.record.length,
+      winner: "winner" in state.outcome ? state.outcome.winner : null,
+    };
+  },
   presence: (state) => state,
   leave: (state) => state,
   resume: shiftResume,
-  result: (): Ranking | null => null,
+  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };
 
 /** Setting a pending Garland (any Fortunes in range, unfinished or not) or sealing a valid one, final. */
@@ -235,13 +258,34 @@ function due(state: LanternsState, at: number): void {
   if (state.play === "lead" || state.play === "answer") return showLantern(state, toPlay(state)!, leftmostUnshown(state, toPlay(state)!), at);
   // The result has shown: the winner leads the next Showing, and an Even passes the lead.
   const showing = current(state)!;
-  if (state.record.length >= state.def.showings) {
-    state.step = "done";
-    state.play = null;
-    state.deadline = null;
-    return;
-  }
+  if (decide(state)) return;
   openShowing(state, showing.result === "even" ? rivalOf(state, showing.leader) : showing.result!, at);
+}
+
+/** A guest's unshown Lanterns counted by glow, never laid out by position, so a shown Lantern's position never shows. */
+function cluster(state: LanternsState, guest: GuestId): Partial<Record<Glow, number>> {
+  const counts: Partial<Record<Glow, number>> = {};
+  state.def.glows.forEach((glow, at) => (counts[glow] = (counts[glow] ?? 0) + (isShown(state, guest, at) ? 0 : 1)));
+  return counts;
+}
+
+/** Each guest's Showings won so far. */
+function scores(state: LanternsState): Record<GuestId, number> {
+  return Object.fromEntries(state.guests.map((g) => [g, state.record.filter((s) => s.result === g).length]));
+}
+
+/** Ends the match after a Showing's result if it is decided: a lead greater than the Showings left, or the last Showing played. Returns whether it ended. */
+function decide(state: LanternsState): boolean {
+  const [a, b] = state.guests;
+  const won = scores(state);
+  const lead = won[a]! - won[b]!;
+  const left = state.def.showings - state.record.length;
+  if (left > 0 && Math.abs(lead) <= left) return false;
+  state.outcome = lead === 0 ? { tie: true } : { winner: lead > 0 ? a : b };
+  state.step = "done";
+  state.play = null;
+  state.deadline = null;
+  return true;
 }
 
 /** The building step ends at `at`: a complete, valid pending Garland is sealed as it is, and anything else replaced by a random valid one from the seed. */
