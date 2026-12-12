@@ -60,7 +60,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -124,5 +124,17 @@ function playMaskedHand(state: GameState, result: "g0" | "g1" | "tie", now: numb
   h.chips = result === "tie" ? { g0: 60, g1: 60 } : result === "g0" ? { g0: 70, g1: 50 } : { g0: 50, g1: 70 };
   h.outcome = result === "tie" ? { tie: true } : { winner: result };
   h.why = result === "tie" ? "level" : "chips";
+  return must({ ...state, match: m }, { type: "tick" }, now);
+}
+
+/** The Lanterns' Showings are played in lanterns-*.test.ts and lanterns-explainer.test.ts; here the match is set to the state its last Showing leaves, and the clock settles it. */
+function playLanterns(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  const m = structuredClone(state.match!);
+  const l = m.state as { step: string; play: unknown; outcome: unknown; deadline: number | null; garlands: Record<string, number[] | null> };
+  l.step = "done";
+  l.play = null;
+  l.garlands = { g0: [0, 1, 3, 4, 5, 8, 9], g1: [0, 1, 3, 4, 5, 8, 9] };
+  l.outcome = result === "tie" ? { tie: true } : { winner: result };
+  l.deadline = null;
   return must({ ...state, match: m }, { type: "tick" }, now);
 }

@@ -9,6 +9,7 @@
 @import "./styles/shell.css"; /* Design tokens, buttons, the shell, the menu sheet */
 @import "./styles/fit.css"; /* One-screen matches, iPad landscape, onlookers */
 @import "./styles/vigil.css"; /* The Vigil and The Candlelit Vigil */
+@import "./styles/lanterns.css"; /* The Lanterns */
 @import "./styles/masked-cards.css"; /* The Masked Hand and The Masked Table */
 @import "./styles/salon.css"; /* The Salon */
 @import "./styles/arabic.css"; /* Arabic and the language switches */

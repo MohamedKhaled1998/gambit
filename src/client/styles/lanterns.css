@@ -1,0 +1,71 @@
+/* The Lanterns: the Lantern, the building pad, and the Garland layout (the rival on top, the spotlight, the marks, your Garland as a curve). */
+.lantern { position: relative; display: inline-flex; flex-direction: column; align-items: center; border: 0; background: none; padding: 0; margin: 0; min-height: 0; width: auto; color: inherit; line-height: 1; }
+button.lantern { cursor: pointer; }
+.lantern svg { display: block; overflow: visible; }
+.lantern-fortune { position: absolute; inset-inline: 0; text-align: center; font-weight: 700; color: #2a1a05; text-shadow: 0 0 6px #fff6; pointer-events: none; }
+.lantern-dim .lantern-fortune, .lantern-low .lantern-fortune { color: #f3e6c4; text-shadow: 0 0 4px #000; }
+.lantern.faded { opacity: .28; }
+.lantern.pending svg { filter: drop-shadow(0 0 10px #ffd877); }
+.lantern.pending::after { content: "▲"; position: absolute; bottom: -12px; font-size: 10px; color: var(--gold); }
+.lantern.selected svg { filter: drop-shadow(0 0 8px #9cc4ff); }
+.lantern.selected::after { content: ""; position: absolute; bottom: -6px; width: 60%; height: 2px; background: #9cc4ff; }
+.lantern-tag { position: absolute; top: -4px; inset-inline-end: -6px; font-size: 9px; background: var(--leaf); color: var(--ink); border-radius: 8px; padding: 1px 4px; font-weight: 600; }
+
+.lanterns-fit { gap: var(--space-1); }
+.lanterns-row { display: flex; justify-content: space-between; align-items: flex-end; position: relative; flex: none; }
+.lanterns-row::before { content: ""; position: absolute; inset-inline: 4%; top: 1px; border-top: 1px solid #c9a24a88; }
+.lanterns-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lanterns-glow-name { font-size: .65rem; color: #a99c7c; }
+.lanterns-rules { margin: 0; font-size: var(--text-xs); }
+
+/* Building */
+.lanterns-total { text-align: center; margin: var(--space-1) 0 0; font-size: var(--text-md); }
+.lanterns-total b { font-size: 1.6rem; color: var(--gold); }
+.lanterns-total.over b { color: #ff8a7a; }
+.lanterns-why { text-align: center; font-size: var(--text-sm); color: #a99c7c; min-height: 1.3em; margin: 0; }
+.lanterns-why.reason { color: #ffb3a7; }
+.lanterns-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); flex: none; margin-top: auto; }
+.lanterns-pad button { min-height: 48px; margin: 0; font-size: 1.3rem; font-weight: 700; }
+.lanterns-pad button.greyed { opacity: .28; }
+button.lanterns-clear { flex: none; min-height: 40px; margin: 0; }
+.lanterns-ready { text-align: center; margin: 0; }
+.lanterns-wait { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); }
+
+/* Play: the Garland layout */
+.lanterns-score { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); flex: none; }
+.lanterns-score > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.lanterns-score b { color: var(--gold); font-size: var(--text-md); }
+.lanterns-score .kicker { font-size: var(--text-xs); }
+.lanterns-rival { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.lanterns-shown { display: flex; gap: 4px; justify-content: center; align-items: flex-end; min-height: 36px; }
+.lanterns-cluster { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.lanterns-cluster li { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #c9a24a44; border-radius: 20px; padding: 2px 8px 2px 4px; font-size: .75rem; }
+.lanterns-cluster li.zero { opacity: .3; }
+.lanterns-spot { flex: 1 1 auto; min-height: 9rem; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); background: radial-gradient(ellipse at 50% 55%, #f7b95514, transparent 65%); }
+.lanterns-duel { display: flex; justify-content: center; gap: 28px; align-items: flex-end; }
+.lanterns-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px; }
+.lanterns-who { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; color: #a99c7c; text-transform: uppercase; letter-spacing: .08em; }
+.lanterns-lead { font-size: .68rem; border: 1px solid var(--leaf); border-radius: 10px; padding: 1px 6px; color: var(--gold); margin-inline-start: 4px; text-transform: none; letter-spacing: 0; }
+.lanterns-empty { width: 70px; height: 110px; border: 1px dashed #c9a24a44; border-radius: 30px 30px 20px 20px; display: grid; place-items: center; color: #8d8268; font-size: .72rem; text-align: center; padding: 4px; }
+.lanterns-msg { text-align: center; font-size: var(--text-md); min-height: 1.4em; margin: 0; }
+.lanterns-msg.won { color: var(--gold); font-family: var(--serif); }
+.lanterns-msg.lost { color: #ff8a7a; font-family: var(--serif); }
+.lanterns-msg.even { color: #c3c9d6; font-family: var(--serif); }
+.lanterns-msg small { display: block; color: #a99c7c; font-family: var(--sans, inherit); font-size: var(--text-xs); margin-top: 2px; }
+.lanterns-marks { display: flex; gap: 6px; justify-content: center; list-style: none; margin: 0; padding: 2px 0; flex: none; }
+.lanterns-marks li { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #c9a24a55; font-size: 10px; display: grid; place-items: center; color: #efe6d288; }
+.lanterns-marks li.won { background: var(--leaf); border-color: var(--leaf); color: var(--ink); }
+.lanterns-marks li.lost { background: #5a2a26; border-color: #ff8a7a66; color: #fff; }
+.lanterns-marks li.even { background: #3a3d46; color: #fff; }
+.lanterns-garland { position: relative; height: 128px; flex: none; margin: 0 calc(-1 * var(--space-1)); }
+.lanterns-wire { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lanterns-hang { position: absolute; transform: translateX(-50%); }
+
+/* The unmasking */
+.lanterns-unmask { display: flex; flex-direction: column; gap: var(--space-2); }
+.lanterns-unmask .kicker { margin: 0 0 4px; }
+.lanterns-unmask-scroll { overflow-x: auto; }
+.lanterns-unmask table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.lanterns-unmask th, .lanterns-unmask td { padding: var(--space-1); border-bottom: 1px solid #c9a24a33; text-align: center; }
+.lanterns-unmask td.won { color: var(--leaf); font-weight: 700; }
+.lanterns-unmask tr.settled td { background: #c9a24a1f; color: var(--gold); }

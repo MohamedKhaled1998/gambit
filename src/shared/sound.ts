@@ -20,6 +20,10 @@ export type CueKind = "public" | "private" | "visual";
 export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {
   /** The Vigil: one shared cue with each Lot's result, the same whoever won, so it gives nothing away. */
   "vigil-result": { kind: "public", onScreen: false },
+  /** The Lanterns: one shared cue as each Lantern is shown, whoever shows it, so it tells nothing but that a glow is out. */
+  "lanterns-show": { kind: "public", onScreen: false },
+  /** The Lanterns: one shared cue as both Fortunes are revealed, the same whoever won the Showing. */
+  "lanterns-reveal": { kind: "public", onScreen: false },
 };
 
 /** The Host's phone is always the Speaker; another guest with the switch on is In person; the rest are remote. */
@@ -75,5 +79,10 @@ export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
   const after = next.phase === "match" ? next.match.view : null;
   // One shared cue for each result shown, whoever won it. Letting go never has one.
   if (before?.type === "vigil" && after?.type === "vigil" && after.results.length > before.results.length) return ["vigil-result"];
+  if (before?.type === "lanterns" && after?.type === "lanterns") {
+    const shown = (v: typeof before) => v.record.reduce((n, s) => n + Object.keys(s.glows).length, 0);
+    const revealed = (v: typeof before) => v.record.filter((s) => s.fortunes !== null).length;
+    return [...(shown(after) > shown(before) ? ["lanterns-show"] : []), ...(revealed(after) > revealed(before) ? ["lanterns-reveal"] : [])];
+  }
   return [];
 }

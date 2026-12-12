@@ -9,6 +9,9 @@
 //     --to STEP             foyer | intro (explainer playing) | think | play (default play)
 //     --turns N             the Cipher: wrong guesses each scripted guest plays first (default 0)
 //     --tie                 the Cipher: both guests then crack each other on the same turn, so the match ties
+//     --showing N           The Lanterns (--match the-lanterns): every guest, the browser's seat too, seals a Garland and
+//                           plays the Showings before N, so the browser's seat is at Showing N (1–7). Without it,
+//                           --to play leaves The Lanterns at the building step, nothing sealed
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -30,6 +33,7 @@ const { values: opt } = parseArgs({
     to: { type: "string", default: "play" },
     turns: { type: "string", default: "0" },
     tie: { type: "boolean", default: false },
+    showing: { type: "string" },
     browser: { type: "string", default: "last" },
     base: { type: "string", default: "http://localhost:8787" },
   },
@@ -111,6 +115,26 @@ if (reach("play") && step() === "secret" && !salon) {
   if (opt.tie) {
     guests.forEach((g, i) => g.act({ type: "submitGuess", tiles: SECRETS[1 - i] }));
     await sleep(800);
+  }
+}
+
+// The Lanterns: two valid Garlands, then each Showing before the one asked for, every guest showing their leftmost
+// unshown Lantern. These Garlands never let a lead get out of reach before the seventh Showing.
+const GARLANDS = [[0, 1, 3, 4, 5, 8, 9], [1, 1, 2, 4, 5, 7, 9]];
+const lanterns = () => host.view?.match?.view?.type === "lanterns" ? host.view.match.view : null;
+if (reach("play") && opt.showing && lanterns() && !salon) {
+  const target = Number(opt.showing);
+  if (!(target >= 1 && target <= lanterns().showings)) throw new Error(`--showing must be 1 to ${lanterns().showings}`);
+  guests.forEach((g, i) => g.act({ type: "sealGarland", fortunes: GARLANDS[i] }));
+  await sleep(800);
+  while (lanterns()?.step === "showings" && lanterns().showing < target) {
+    const v = lanterns();
+    if (v.play === "result") { await sleep(500); continue; }
+    const toPlay = v.play === "lead" ? v.leader : guests.map((g) => g.view.you).find((y) => y !== v.leader);
+    const g = guests.find((x) => x.view.you === toPlay);
+    const shown = g.view.match.view.shown;
+    g.act({ type: "show", lantern: v.glows.findIndex((_, i) => !shown.includes(i)) });
+    await sleep(400);
   }
 }
 

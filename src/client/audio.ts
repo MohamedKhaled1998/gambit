@@ -107,7 +107,7 @@ export function stopSpeaking(): void {
 }
 
 /** The notes of each cue, by id. */
-const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25] };
+const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880] };
 
 /** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */
 export function playCue(cue: CueId, role: SoundRole): void {
