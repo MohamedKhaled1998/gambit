@@ -600,6 +600,11 @@ export const en = {
     "the game is paused": "The game is paused.",
     "the game isn't paused": "The game isn't paused.",
     "no such language": "That language isn't available.",
+    "that Garland has the wrong number of Lanterns": "That Garland has the wrong number of Lanterns.",
+    "that Garland holds a Fortune out of range": "Every Lantern holds a Fortune from 0 to 9.",
+    "that Garland goes down": "Fortunes never go down from left to right.",
+    "that Garland holds a Fortune too many times": "No Fortune can appear more than twice.",
+    "that Garland adds up to too much": "A Garland adds up to 30 or less.",
   } as const satisfies Record<Rejection, string>,
 
   /** What the server says that isn't a rules rejection. */

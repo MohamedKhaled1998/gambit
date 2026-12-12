@@ -247,6 +247,46 @@ export interface VigilDef extends MatchDef {
   resultSeconds: number;
 }
 
+/** How brightly a Lantern burns, fixed by its position; the only thing the rival learns of a Lantern before its Fortune is revealed. */
+export type Glow = "dim" | "low" | "bright" | "brightest";
+
+/** A Lanterns match's settings: data, so a variant (more Lanterns, another total) changes only these. */
+export interface LanternsSettings {
+  /** One glow per Lantern on a Garland, in position order: its length is the number of Lanterns. */
+  glows: Glow[];
+  /** The whole numbers a Lantern's Fortune may hold. */
+  fortunes: { min: number; max: number };
+  /** How many times one Fortune may appear on a Garland. */
+  copies: number;
+  /** A Garland's Fortunes add up to this or less. */
+  total: number;
+  /** Building the Garland, a sealed step. */
+  buildSeconds: number;
+}
+
+/** The Lanterns' match definition: the common fields plus its own settings. */
+export interface LanternsDef extends MatchDef, LanternsSettings {
+  type: "lanterns";
+}
+
+/** What a guest sees of a Lanterns match while the Garlands are built. */
+export interface LanternsView {
+  type: "lanterns";
+  step: "building" | "showings";
+  glows: Glow[];
+  fortunes: { min: number; max: number };
+  copies: number;
+  total: number;
+  /** Your Garland: sealed, or pending as you last set it (null for a Lantern not yet filled); null for an onlooker. */
+  garland: (number | null)[] | null;
+  /** You have sealed your Garland. */
+  sealed: boolean;
+  /** "1 of 2 ready": guests who have sealed, of the two. */
+  ready: number;
+  of: number;
+  deadline: number | null;
+}
+
 /** A Masked Hand match's settings: data, so a variant (more Deals, other stacks) changes only these. */
 export interface MaskedHandSettings {
   /** Each number in the deck, and how many copies of each: 40 cards is four each of 1 to 10. */
@@ -652,7 +692,12 @@ export type Rejection =
   | "the Host cancels the game in the Foyer"
   | "the game is paused"
   | "the game isn't paused"
-  | "no such language";
+  | "no such language"
+  | "that Garland has the wrong number of Lanterns"
+  | "that Garland holds a Fortune out of range"
+  | "that Garland goes down"
+  | "that Garland holds a Fortune too many times"
+  | "that Garland adds up to too much";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 

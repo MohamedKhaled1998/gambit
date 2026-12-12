@@ -614,6 +614,11 @@ export const ar: Dictionary = {
     "the game is paused": "اللعبة متوقفة مؤقتًا.",
     "the game isn't paused": "اللعبة غير متوقفة.",
     "no such language": "هذه اللغة غير متاحة.",
+    "that Garland has the wrong number of Lanterns": "عدد فوانيس هذا الإكليل غير صحيح.",
+    "that Garland holds a Fortune out of range": "يحمل كل فانوس نصيبًا من 0 إلى 9.",
+    "that Garland goes down": "لا تنزل الأنصبة أبدًا من اليسار إلى اليمين.",
+    "that Garland holds a Fortune too many times": "لا يتكرر نصيب أكثر من مرتين.",
+    "that Garland adds up to too much": "مجموع الإكليل 30 أو أقل.",
   },
 
   serverError: {
