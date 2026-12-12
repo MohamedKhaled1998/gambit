@@ -8,7 +8,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json && tsc -p tsconfig.node.json && npm --prefix video run typecheck",
     "test": "vitest run",
-    "dev": "vite build && wrangler dev",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "build:videos": "npm --prefix video run render",
     "build:narration": "node scripts/build-narration.mjs",
@@ -16,7 +16,7 @@
     "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261115.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

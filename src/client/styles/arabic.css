@@ -1,0 +1,19 @@
+/* Arabic: letters join, so no letter spacing and no fake italics; the clock, scores and counts stay in Western digits. */
+:lang(ar) *:not(.foyer-code):not(.entrance-code-input) { letter-spacing: 0 !important; }
+:lang(ar) .kicker, :lang(ar) .caption, :lang(ar) .explainer-caption, :lang(ar) .watch-band, :lang(ar) .banner, :lang(ar) .coin { font-style: normal; }
+:lang(ar) { text-transform: none; }
+/* Mirror the corner glow with the page. */
+[dir="rtl"] body::before { transform: translateZ(0) scaleX(-1); }
+/* A language switch sits under the Home and Foyer cards and in the menus. */
+.language-switch { margin: var(--space-2) 0; }
+.language-switch button { min-height: 2.4rem; }
+
+/* Arabic glyph metrics are taller than Inter's: pin the line height so buttons and rows keep the English heights. */
+:lang(ar) :where(button, input, select, label, h1, h2, h3, h4, .small, .hint, .kicker, .muted, .ready, .error) { line-height: 1.21; }
+/* The compact language toggle: a small pill in the header, naming the other language. */
+.language-pill { min-height: 0; padding: .15rem .6rem; font-size: var(--text-xs); border: 1px solid var(--leaf); border-radius: 999px; background: transparent; color: var(--leaf); line-height: 1.21; white-space: nowrap; }
+
+/* The Host's room speaker language: one line, a label and two small pills. */
+.room-language { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: .4rem 0 0; }
+.room-language .language-pill.on { background: var(--leaf); color: var(--ink); }
+.sheet .room-language { justify-content: flex-start; margin: 0; }

@@ -1,0 +1,25 @@
+# The same checks Sandcastle's verify step runs, for every commit that reaches main, however it was made.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            video/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix video
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx vitest run

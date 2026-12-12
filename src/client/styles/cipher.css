@@ -1,0 +1,41 @@
+/* The Cipher's tiles: cream paper in bold Bodoni, clues in the house's bright emerald, gold and red. */
+.tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+.t { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--ink); font: 700 clamp(.8rem, 4.6vw, 1.45rem) var(--serif); border-radius: 2px; box-shadow: inset 0 -2px 0 #0003; }
+button.t { min-height: 0; margin: 0; padding: 0; border: 0; width: 100%; border-radius: 2px; background: var(--paper); color: var(--ink); transition: transform .12s var(--ease), opacity .12s var(--ease), box-shadow .12s var(--ease); }
+button.t:hover:not(:disabled) { background: var(--paper); }
+button.t:focus-visible { outline: 2px solid #fff; outline-offset: 2px; z-index: 3; }
+.t.blank, button.t.blank { background: #ffffff0d; color: transparent; box-shadow: inset 0 0 0 1px #c9a24a44; }
+button.t.blank:hover:not(:disabled) { background: #ffffff18; }
+.t.hidden { background: #2a2a38; color: transparent; box-shadow: inset 0 0 0 1px #c9a24a55; }
+.t.cur, button.t.cur, button.t.blank.cur { box-shadow: inset 0 0 0 2px var(--leaf), 0 0 8px #c9a24a66; }
+.t.placed { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.t.cur.placed, button.t.cur.placed { box-shadow: inset 0 0 0 2px var(--leaf), inset 0 0 0 4px var(--ink), 0 0 10px #c9a24a88; z-index: 1; }
+.t.dragging { opacity: .28; cursor: grabbing; }
+.t.drop-target, button.t.drop-target, button.t.blank.drop-target { box-shadow: inset 0 0 0 2px #fff, 0 0 10px #c9a24a99; transform: scale(1.06); z-index: 2; }
+.t-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -65%) scale(1.1); width: 2.3rem; box-shadow: 0 8px 20px #000a; }
+.t.green { background: var(--emerald); color: #fff; } .t.yellow { background: var(--gold); color: var(--ink); } .t.red { background: var(--red); color: #fff; }
+.t i { position: absolute; top: 1px; inset-inline-end: 2px; font: 600 .5em var(--sans); font-style: normal; opacity: .9; }
+.t.flip { animation: flip .5s var(--ease) both; }
+@keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
+.tiles.sm .t { font-size: clamp(.55rem, 2.4vw, .95rem); }
+.emptyrow { font-style: italic; opacity: .6; padding: .3rem 0; font-size: .8rem; }
+
+/* Facing boards: two columns like a stage, every tile under the matching secret tile. */
+.shell-phase-body > .boards { max-width: 46rem; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .4rem; }
+.board { min-width: 0; }
+.board-who { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; margin: .2rem 0 0; }
+.board-sub, .board-note { font-size: .78rem; opacity: .65; } .board-note { margin: .2rem 0 0 1.2rem; }
+.line { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; } .line .tiles { flex: 1; min-width: 0; }
+.line .tn { font-size: .65rem; opacity: .5; width: 1rem; flex: none; text-align: center; }
+.line.secretline { margin: .3rem 0 .6rem; padding-bottom: .5rem; border-bottom: 1px solid #c9a24a55; }
+.line.drafting .tiles { outline: 1px solid var(--leaf); outline-offset: 2px; }
+@media (max-width: 560px) { .boards { grid-template-columns: 1fr; } }
+
+/* The tile keyboard, docked at the bottom so the submit button never scrolls away. */
+.dock { position: sticky; bottom: 0; z-index: 4; background: #12121af2; border-top: 1px solid #c9a24a55; box-shadow: 0 -8px 16px #12121acc; padding: .5rem 0 .6rem; }
+.check { min-height: 1.3rem; font-size: .85rem; margin: 0 0 .3rem; opacity: .8; } .check.ok { color: #7fd4a8; opacity: 1; } .check.bad { color: #f09a90; opacity: 1; }
+.kb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.kb button { margin: 0; padding: .65rem 0; font: 700 1.15rem var(--serif); }
+.kb .wide { grid-column: span 2; font: 600 .85rem var(--sans); } .kb .wide.half { grid-column: span 4; } .kb .wide.submit { grid-column: span 6; background: #c9a24a33; }
+

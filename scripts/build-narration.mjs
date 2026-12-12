@@ -63,7 +63,8 @@ const plan = planBuild(script, voiceId, onDisk, redo);
 // Pacing: the takes come back at different speeds, so each is gently time-stretched toward its locale's median speaking
 // rate (letters per second of actual speech), within ±20% so no line sounds processed. Every served file is also trimmed
 // of dead air at either end and levelled to one loudness. The factors are kept in pace.json; a line is re-encoded only
-// when its factor moves or its master is new.
+// when its factor moves or its master is new. A new take moves its locale's median, so speaking one new explainer
+// usually re-paces and re-encodes every served file in that locale: expect a diff across all of them, and commit it.
 const PACE = { file: "content/narration/pace.json", most: 0.2, silence: "-42dB", loudness: -18 };
 /** English number & operator expansion so spoken length matches written digits/symbols. */
 const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];

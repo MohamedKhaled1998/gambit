@@ -1,0 +1,72 @@
+/* The Vigil: sculpted SVG Candle, 9-Lot diamond track, live bid pill, tactile Hold pedestal. */
+.vigil-fit { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; text-align: center; justify-content: space-between; }
+.vigil-head { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); flex: none; }
+.vigil-lot { font-size: var(--text-md); }
+.vigil-favours { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); }
+.vigil-f-side { display: inline-flex; align-items: center; gap: var(--space-1); }
+.vigil-f-side b { color: var(--leaf); font-size: var(--text-md); }
+.vigil-goal { font-size: var(--text-xs); letter-spacing: .04em; text-transform: uppercase; }
+/* The Candlelit Vigil: every guest's Favours as chips that wrap, yours first. */
+.vigil-favours.table { list-style: none; margin: 0; padding: 0; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3); }
+.vigil-favours.table .vigil-f-side { padding: 2px var(--space-2); border: 1px solid #c9a24a44; border-radius: 999px; }
+.vigil-favours.table .vigil-f-side.mine { border-color: var(--leaf); }
+.vigil-f-name { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vigil-goal.center { margin: 2px 0 0; }
+/* Its unmasking: one column per guest, scrolling sideways on a narrow phone, masks heading the columns. */
+.vigil-unmask-scroll { overflow-x: auto; }
+.vigil-unmask.table table { font-size: var(--text-xs); }
+.vigil-unmask.table th { text-align: center; }
+.vigil-col-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vigil-unmask.table .vigil-bid-cell { min-width: 3rem; }
+.vigil-left ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.vigil-left li { display: inline-flex; align-items: center; gap: 4px; }
+.vigil-track { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; list-style: none; padding: 0; margin: 0; width: 100%; max-width: 22rem; align-self: center; }
+.vigil-pip { aspect-ratio: 1; border: 1px solid #c9a24a44; border-radius: 3px; transform: rotate(45deg) scale(.78); display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; color: #efe6d288; transition: background-color .25s var(--ease), border-color .25s var(--ease); }
+.vigil-pip span { transform: rotate(-45deg); }
+.vigil-pip.mine { background: var(--leaf); border-color: var(--leaf); color: var(--ink); }
+.vigil-pip.theirs { background: #7a2e55; border-color: #d68cb0; color: #fff; }
+.vigil-pip.void { background: #ffffff0c; border-color: #ffffff33; color: #efe6d299; }
+.vigil-pip.now { border: 2px solid var(--leaf); color: var(--leaf); box-shadow: 0 0 10px #c9a24a55; }
+.vigil-pip.future { opacity: .45; }
+
+.vigil-candle {
+  width: 100%; flex: 1 1 auto; min-height: 12.5rem; box-sizing: border-box;
+  border: 1px solid #c9a24a55; border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 50% 38%, #c9a24a12 0%, #12121a 72%);
+  padding: var(--space-3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+  transition: border-color .25s var(--ease), background .35s var(--ease);
+}
+.vigil-candle.primed { border-color: var(--leaf); }
+.vigil-candle.burning { border-color: var(--gold); background: radial-gradient(circle at 50% 35%, #f7b95524 0%, #12121a 70%); }
+.vigil-svg { width: clamp(6rem, 20vh, 8.5rem); height: clamp(7rem, 23vh, 10rem); flex: none; display: block; }
+.vigil-flame-g { animation: vigil-flicker 1.1s ease-in-out infinite alternate; }
+.vigil-halo { animation: vigil-glow 1.4s ease-in-out infinite alternate; }
+@keyframes vigil-flicker { 0% { transform: scale(1, 1) rotate(-1.5deg); } 100% { transform: scale(1.05, .96) rotate(1.5deg); } }
+@keyframes vigil-glow { 0% { opacity: .75; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vigil-flame-g, .vigil-halo { animation: none; } }
+
+.vigil-time { font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.vigil-bar { width: 100%; max-width: 16rem; height: 7px; border: 1px solid #c9a24a88; border-radius: 999px; overflow: hidden; background: #ffffff0a; }
+.vigil-bar i { display: block; height: 100%; background: var(--leaf); transition: width .12s linear; }
+.vigil-bid-pill { display: inline-flex; align-items: center; gap: var(--space-2); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--leaf); background: #c9a24a24; font-size: var(--text-sm); }
+.vigil-bid-pill b { color: var(--gold); font-variant-numeric: tabular-nums; }
+.vigil-countdown-pill { display: inline-flex; align-items: center; gap: var(--space-2); padding: 4px 12px; border-radius: 999px; border: 1px solid #c9a24a66; background: #ffffff08; font-size: var(--text-xs); }
+.vigil-countdown-pill b { font-size: var(--text-lg); color: var(--leaf); min-width: 1ch; }
+.vigil-countdown-pill.on { border-color: var(--leaf); background: #c9a24a1f; }
+.vigil-note { margin: 0; font-size: var(--text-sm); opacity: .82; }
+
+.vigil-result { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); font: 600 var(--text-md) var(--serif); padding: var(--space-2) var(--space-3); border: 1px solid var(--leaf); border-radius: var(--radius-md); background: #c9a24a1c; margin: 0; }
+button.primary.vigil-button { min-height: 64px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button.primary.vigil-button.is-holding { background: transparent; color: var(--leaf); border: 2px solid var(--leaf); box-shadow: 0 0 18px #c9a24a44; }
+button.primary.vigil-button.is-burning { background: var(--gold); color: var(--ink); border-color: #fff4cf; box-shadow: 0 0 24px #f7b95566; }
+
+.vigil-unmask table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.vigil-unmask th, .vigil-unmask td { padding: var(--space-1); border-bottom: 1px solid #c9a24a33; vertical-align: middle; }
+.vigil-bid-cell { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+.vigil-bid-cell.won { color: var(--leaf); font-weight: 700; }
+.vigil-bid-bar { width: 100%; max-width: 4.5rem; height: 4px; border-radius: 999px; background: #ffffff14; overflow: hidden; }
+.vigil-bid-bar i { display: block; height: 100%; background: currentColor; }
+.vigil-won-who { color: var(--leaf); font-weight: 600; }
+.vigil-why, .vigil-left.decided { font-weight: 600; border-inline-start: 3px solid var(--leaf); padding-inline-start: var(--space-2); }
+

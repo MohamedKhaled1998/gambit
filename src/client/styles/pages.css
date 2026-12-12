@@ -1,0 +1,56 @@
+/* House helpers, as the prototypes name them. */
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; } .spread { justify-content: space-between; } .center { text-align: center; justify-content: center; }
+.small { font-size: .8rem; } .serif { font-family: var(--serif); font-weight: 500; }
+button.small { padding: .35rem .6rem; font-size: .8rem; }
+.fade-in { animation: blurin 1.1s var(--ease); }
+
+/* Home, the Foyer and the full-game card: the prototype's 30rem column under a big Bodoni title. */
+.entrance { padding-top: var(--space-3); }
+.entrance h1 { font-size: 2.4rem; margin: .2rem 0 .4rem; }
+.entrance .kicker { margin: 0; }
+.entrance label { display: flex; align-items: center; gap: .5rem; }
+.entrance-lede { margin: 0 0 .6rem; }
+.entrance .entrance-field { flex-direction: column; align-items: stretch; gap: .3rem; }
+.entrance .entrance-field input { width: 100%; box-sizing: border-box; margin: 0; font-size: 1.05rem; }
+.entrance .entrance-field .entrance-code-input { text-align: center; font: 500 2rem var(--serif); letter-spacing: .3em; text-transform: uppercase; padding: .4rem 0 .4rem .3em; }
+.entrance-code-input::placeholder { color: #efe6d244; }
+.entrance-step { margin: 0 0 .5rem; }
+.entrance-wide { width: 100%; margin: 0; }
+.entrance-or { display: flex; align-items: center; gap: .8rem; margin: 1rem 0 .3rem; font: italic 1rem var(--serif); color: var(--leaf); }
+.entrance-or::before, .entrance-or::after { content: ""; flex: 1; border-top: 1px solid #c9a24a55; }
+.foyer-code { font: 500 2.4rem var(--serif); letter-spacing: .3em; padding-inline-start: .3em; margin-top: .2rem; }
+.foyer-guest { min-height: 2.4rem; } .foyer-guest + .foyer-guest { margin-top: .5rem; }
+.foyer-guest button { margin: 0; }
+.foyer-start { margin-top: 1rem; }
+.entrance .hint { text-align: start; }
+
+/* The break: the series so far in a big Bodoni score. */
+.break-body { margin-top: 2rem; }
+.break-body .kicker { margin: 0; }
+h1.break-score { font-size: 4rem; margin: .1rem 0 .4rem; }
+.break-next { font-size: 1.15rem; }
+.break-summary { max-width: 26rem; margin-inline: auto; }
+
+/* The end screen: the winner, the score, a panel per match, Rematch and Leave. */
+.series-end .kicker { margin: 0; }
+.series-end h1 { font-size: 2.4rem; margin: .2rem 0; }
+.series-score { font-size: 1.6rem; margin: .1rem 0 .6rem; }
+.last-match summary { cursor: pointer; list-style-position: inside; }
+.last-match[open] summary { margin-bottom: .5rem; padding-bottom: .4rem; border-bottom: 1px solid #c9a24a33; }
+.end-actions { margin-top: 1rem; } .end-actions button { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+
+/* A take: the square the piece landed on flashes red as the taken piece goes. */
+.quad-sq.took::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: #e46a5e; opacity: 0; animation: took-flash .9s var(--ease) .3s; }
+@keyframes took-flash { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quad-sq.took::after { animation: none; } }
+.unmasking h2 { margin: .1rem 0 .6rem; }
+.unmasking .kicker { margin: 0; }
+/* A draw, shown above its replay's think time: marked by a double gold rule and a line saying it doesn't count, never by colour alone. */
+.unmasking-tied { border: 3px double var(--leaf); }
+.unmasking-tied .kicker { font-size: var(--text-md); letter-spacing: .04em; }
+.tie-note { margin: 0 0 .6rem; font-weight: 600; }
+/* With a draw above it, think time scrolls as one page instead of fitting the screen. */
+.shell-phase-body:has(> .intro-tied) { flex: none; }
+.intro.intro-tied { flex: none; }
+

@@ -1,13 +1,13 @@
 # Gambit
 
-Gambit is the repo codename for **Two-Faced**, a one-on-one party game played on phones from a web link: two guests join a Foyer and play a series, the best of three matches, with a 30 s break between them. Each match is taught by an Explainer, then think time. The design is approved; the work now is building the one-on-one prototype.
+Gambit is the repo codename for **Two-Faced**, a party game played on phones from a web link, in two kinds of game: a **Duel**, where two guests play a series (the best of three matches, or one), and a **Salon**, where three to eight guests play a Soirée scored in points. Each match is taught by an Explainer, then think time. A game's kind is a library entry's kind, so a match played both ways is two entries ([ADR 0002](docs/adr/0002-salon-beside-the-duel.md)).
 
 ## Read first
 
 - `GLOSSARY.md`: the game's vocabulary. Use its words in code, tests, commits and game text (guest, series, match, Foyer, Explainer, think time, secret, guess, clue…), never the terms it lists under _Avoid_.
 - `docs/design/game-design.md`: every rule, number and timing. `docs/design/match-library.md`: every match. When code and these docs disagree, the docs win; if they're silent or contradict each other, stop and ask rather than invent a rule.
 - `docs/adr/`: architecture decisions. Don't contradict one silently.
-- The spec and tickets live in ClickUp: [[spec] Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3). A ticket's acceptance criteria are its definition of done.
+- Specs: local copies in `docs/specs/`, one per feature, each linking its ClickUp spec and tickets. The parent is [[spec] Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3). A ticket's acceptance criteria are its definition of done.
 
 ## Stack
 
@@ -28,7 +28,7 @@ Gambit is the repo codename for **Two-Faced**, a one-on-one party game played on
 
 - Vitest. Test through the public seams only:
   1. **The rules engine** (`apply`, `viewFor`) with scripted or simulated guests and a fixed seed. Nearly every behaviour is tested here, including the leak property tests (`fast-check`) and the library entry checks.
-  2. **The Durable Object** over WebSockets with `@cloudflare/vitest-pool-workers`, only for what the engine can't see (seats and reconnects, alarms, repeated action ids).
+  2. **The Durable Object** over WebSockets with `@cloudflare/vitest-plugin`, only for what the engine can't see (seats and reconnects, alarms, repeated action ids).
 - The React client has no automated tests; playtests check it.
 - Name tests by behaviour, in the glossary's words.
 
@@ -38,6 +38,8 @@ Gambit is the repo codename for **Two-Faced**, a one-on-one party game played on
 - Typecheck: `npm run typecheck`
 - All tests: `npx vitest run`
 - One file or test: `npx vitest run <path>` or `npx vitest run -t "<name>"`
+- Dev server: `npm run dev` on :8787 rebuilds the client on save (restart it after a `wrangler.jsonc` change).
+- Playtest a step without clicking through the Foyer: `node scripts/seat.mjs --help` lists its options. It seats scripted guests, drives the game to a step, and prints a `?rejoin=` link for the browser's seat.
 
 Keep these scripts working. When a ticket adds a workspace or a build step, wire it into the root `typecheck` and `test` so these commands still cover everything.
 

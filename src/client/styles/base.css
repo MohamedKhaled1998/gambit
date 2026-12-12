@@ -1,0 +1,36 @@
+:root { color-scheme: dark; --serif: "Bodoni Moda", "Amiri", serif; --sans: Inter, "Noto Sans Arabic", system-ui, sans-serif; --ink: #12121a; --leaf: #c9a24a; --light: 0; --ease: cubic-bezier(.4,0,.2,1); --paper: #efe6d2; --gold: #d6a823; --silver: #c3c9d6; --red: #c8352c; --sapphire: #2f60cc; --emerald: #1d9a6b; --onyx: #45454f; --amethyst: #8a4fbf; }
+* { scrollbar-width: thin; scrollbar-color: #c9a24a66 transparent; }
+input[type="checkbox"] { accent-color: var(--leaf); }
+body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--sans); font-variant-numeric: tabular-nums; min-height: 100vh; }
+/* The gold glow and paper grain sit on their own fixed layer, painted once: a fixed body background repaints the whole screen on every scroll and every tick. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
+  background-image: radial-gradient(circle at 100% 0, rgba(201,162,74,.22), transparent 38%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .94 0 0 0 0 .9 0 0 0 0 .82 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* The antique-gold hairline frame. */
+body::after { content: ""; position: fixed; inset: 6px; border: 1px solid var(--leaf); pointer-events: none; z-index: 5; opacity: .7; }
+main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; }
+h1 em, h2 em, .kicker { font-style: italic; }
+button { transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease); }
+input, button { font: inherit; padding: .6rem .8rem; margin: .25rem 0; border: 1px solid var(--leaf); background: transparent; color: var(--paper); }
+button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
+ul { list-style: none; padding: 0; }
+.party li, .match-checklist li, .colour-strip li, .salon-ranking li { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #ffffff22; }
+.error { color: var(--paper); font-style: italic; }
+.caption { font: italic 500 1.05rem/1.45 var(--serif); text-align: center; color: var(--leaf); padding: .25rem .75rem; margin: .5rem auto; }
+.notice { font-weight: bold; text-align: center; margin: 0.5rem 0; }
+
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
+.entrance > h1 { animation: rise-in .6s var(--ease); }
+.kicker { font-family: var(--serif); font-style: italic; color: var(--leaf); margin: 0 0 -.5rem; letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) { .entrance > h1 { animation: none; } }
+@media (max-width: 480px) { main { padding: 1.5rem .75rem; } }
+
+/* Shared pieces, as the prototypes draw them. */
+button:hover:not(:disabled) { background: #c9a24a22; }
+.ready { text-align: center; font-size: .85rem; margin: .4rem 0; } .ready b { color: var(--leaf); font-weight: 600; }
+.panel { border: 1px solid #c9a24a66; padding: .7rem .8rem; margin: .7rem 0; background: #ffffff06; }
+.panel-label { display: flex; align-items: center; gap: .4rem; font-size: .8rem; opacity: .75; margin-bottom: .4rem; }
+@keyframes blurin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.cipher-head, .intro, .boards { animation: blurin .28s var(--ease); }
+

@@ -1,0 +1,119 @@
+// Playtest helper: seats scripted guests in a game on the running dev server (npm run dev) and drives it to a step,
+// so a browser can take one seat there without clicking through the Foyer. Prints a ?rejoin= link for the browser's
+// seat, then stays connected so the scripted guests stay present (Ctrl+C to stop).
+//
+//   node scripts/seat.mjs [options]
+//     --kind duel|salon     kind of game (default duel)
+//     --guests N            guests seated, the browser's seat included (default 2 for a Duel, 4 for a Salon)
+//     --match ID            the one match the series may draw, e.g. the-cipher, the-candlelit-vigil (default: any)
+//     --to STEP             foyer | intro (explainer playing) | think | play (default play)
+//     --turns N             the Cipher: wrong guesses each scripted guest plays first (default 0)
+//     --tie                 the Cipher: both guests then crack each other on the same turn, so the match ties
+//     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
+//     --base URL            dev server (default http://localhost:8787)
+//
+// Two seats in one browser need two origins: open one at http://127.0.0.1:8787 and one at http://localhost:8787.
+import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+
+if (process.argv.includes("--help")) {
+  const header = readFileSync(new URL(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//"));
+  console.log(header.map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  process.exit(0);
+}
+
+const { values: opt } = parseArgs({
+  options: {
+    kind: { type: "string", default: "duel" },
+    guests: { type: "string" },
+    match: { type: "string" },
+    to: { type: "string", default: "play" },
+    turns: { type: "string", default: "0" },
+    tie: { type: "boolean", default: false },
+    browser: { type: "string", default: "last" },
+    base: { type: "string", default: "http://localhost:8787" },
+  },
+});
+const STEPS = ["foyer", "intro", "think", "play"];
+if (!STEPS.includes(opt.to)) throw new Error(`--to must be one of ${STEPS.join(", ")}`);
+const salon = opt.kind === "salon";
+const count = Number(opt.guests ?? (salon ? 4 : 2));
+const NAMES = ["Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"].slice(0, count);
+const reach = (step) => STEPS.indexOf(opt.to) >= STEPS.indexOf(step);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let n = 0;
+const id = () => `seat-${Date.now()}-${n++}`;
+
+function connect(code, token, name) {
+  const url = new URL(`/parties/game/${code}`, opt.base.replace(/^http/, "ws"));
+  if (token) url.searchParams.set("token", token);
+  const ws = new WebSocket(url);
+  const g = { name, ws, token, view: null };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(String(e.data));
+    if (m.type === "seat") g.token = m.token;
+    if (m.type === "view") g.view = m.view;
+    if (m.type === "error") console.error(`${name}: ${m.reason}`);
+  };
+  g.open = new Promise((r) => (ws.onopen = r));
+  g.act = (action) => ws.send(JSON.stringify({ type: "action", id: id(), action }));
+  return g;
+}
+
+const res = await fetch(new URL("/api/games", opt.base), { method: "POST", body: JSON.stringify({ name: NAMES[0], kind: opt.kind }) });
+const grant = await res.json();
+if (grant.error) throw new Error(grant.error);
+const guests = [connect(grant.code, grant.token, NAMES[0])];
+await guests[0].open;
+for (const name of NAMES.slice(1)) {
+  const g = connect(grant.code, null, name);
+  await g.open;
+  g.ws.send(JSON.stringify({ type: "join", name }));
+  guests.push(g);
+  await sleep(250);
+}
+await sleep(300);
+const host = guests[0];
+host.act(salon ? { type: "setSoireeLength", length: "single" } : { type: "setSeriesLength", length: "single" });
+if (opt.match) host.act({ type: "setAllowedMatches", matches: [opt.match] });
+await sleep(300);
+
+// The browser's seat leaves the script before play starts; the clock gives it the worst result if it never acts.
+const browser = opt.browser === "host" ? host : guests.at(-1);
+const link = (g) => `${opt.base.replace("localhost", "127.0.0.1")}/?rejoin=${grant.code}.${g.token}`;
+const seat = { code: grant.code, browser: { name: browser.name, link: link(browser) } };
+
+if (reach("intro")) {
+  host.act({ type: "start" });
+  await sleep(500);
+}
+if (reach("think")) {
+  host.act({ type: "skipIntro" });
+  await sleep(300);
+}
+if (reach("play")) {
+  for (const g of guests) g.act({ type: "ready" });
+  await sleep(600);
+}
+const step = () => host.view?.match?.view?.step;
+
+// The Cipher: two valid secrets, then wrong guesses, then an optional tie.
+const SECRETS = [["1", "2", "3", "+", "4", "=", "1", "2", "7"], ["5", "0", "+", "5", "0", "=", "1", "0", "0"]];
+if (reach("play") && step() === "secret" && !salon) {
+  guests.forEach((g, i) => g.act({ type: "submitSecret", tiles: SECRETS[i] }));
+  await sleep(800);
+  const wrong = [["1", "1", "1", "1", "1", "1", "1", "1", "1"], ["2", "2", "+", "4", "=", "1", "1", "1", "3"]];
+  for (let t = 0; t < Number(opt.turns); t++) {
+    guests.forEach((g, i) => g.act({ type: "submitGuess", tiles: wrong[i] }));
+    await sleep(250);
+  }
+  if (opt.tie) {
+    guests.forEach((g, i) => g.act({ type: "submitGuess", tiles: SECRETS[1 - i] }));
+    await sleep(800);
+  }
+}
+
+browser.ws.close();
+console.log(JSON.stringify({ ...seat, phase: host.view?.phase, step: step() ?? host.view?.match?.intro?.step ?? null }, null, 2));
+setInterval(() => {}, 1 << 30);

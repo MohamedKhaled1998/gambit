@@ -136,11 +136,11 @@ describe("the narration content build", () => {
 
 describe("the real library's explainer voiceover", () => {
   const real = script(REAL_LIBRARY, {}, ["en", "ar"]);
-  const videos = REAL_LIBRARY.map((m) => m.explainer.video);
+  const videos = [...new Set(REAL_LIBRARY.map((m) => m.explainer.video))];
 
-  it("has seven explainer videos, each with an English and an Arabic script", () => {
-    expect(videos).toHaveLength(7);
+  it("gives every match an explainer video with an English and an Arabic script", () => {
     for (const m of REAL_LIBRARY) {
+      expect(m.explainer.video, m.name).toBeTruthy();
       expect(m.explainer.script.en.trim(), m.name).not.toBe("");
       expect(m.explainer.script.ar?.trim(), m.name).toBeTruthy();
     }
@@ -149,9 +149,9 @@ describe("the real library's explainer voiceover", () => {
   it("plans one en and one ar track per video, each in the media folder of its locale, with no API needed beyond speaking them", () => {
     const ids = real.map((l) => l.id);
     for (const v of videos) expect(ids).toEqual(expect.arrayContaining([`en/${v}`, `ar/${v}`]));
-    expect(real).toHaveLength(14);
+    expect(real).toHaveLength(videos.length * 2);
     const plan = planBuild(real, "voice-1", lookup(new Map()));
-    expect(plan.generate).toHaveLength(14);
+    expect(plan.generate).toHaveLength(videos.length * 2);
     expect(planBuild(real, "voice-1", lookup(done(real))).generate).toEqual([]);
   });
 
