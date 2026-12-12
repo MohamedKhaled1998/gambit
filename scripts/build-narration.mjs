@@ -1,7 +1,8 @@
 // Content build: speaks every script line with the Narrator's ElevenLabs voice, keeps a lossless WAV master and a
 // manifest per file, and encodes Opus and AAC for the client. Files that are up to date are left alone, so a run with
-// nothing changed needs no API key. The key comes from ELEVENLABS_API_KEY, never from the repo.
-//   ELEVENLABS_API_KEY=... npm run build:narration   (ELEVENLABS_VOICE_ID=... speaks with another voice)
+// nothing changed needs no API key. The key comes from ELEVENLABS_API_KEY, never from the repo: a gitignored .env in
+// the project folder is loaded first, and a variable already set in the shell wins over it.
+//   npm run build:narration   (ELEVENLABS_VOICE_ID=... speaks with another voice)
 //   npm run build:narration -- --pace-only   (no key: re-pace and re-encode the takes already on disk)
 //   npm run build:narration -- --redo en/vigil,line-break-short   (speak these lines again; an id ending in * is a prefix)
 //   npm run build:narration -- --locales en   (build specific locales; defaults to en,ar)
@@ -14,6 +15,8 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
+
+if (existsSync(".env")) process.loadEnvFile(".env");
 
 const masters = "content/narration/masters";
 const served = "src/client/public/narration";

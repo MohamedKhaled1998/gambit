@@ -1,0 +1,18 @@
+{
+  "id": "en/candlelit-vigil",
+  "script": "Every guest holds a hidden three-minute Candle to bid across nine Lots for nine Favours. Each Lot opens with a five-second countdown. Hold the Candle button when it ends to enter, or stay off it to sit out free. Your Candle burns only while you hold, hidden from every other guest. Letting go is final for the Lot, and burned time is gone. Bids round down to half a second. The single highest Bid wins the Favour; a tie at the top voids the Lot, and everyone pays. All nine Lots are played. Most Favours ranks first, then most Candle left, and guests still level share a place.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "52d2fb61"
+}

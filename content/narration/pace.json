@@ -1,14 +1,16 @@
 {
-  "ar/cipher": 1.03,
-  "ar/weave": 1.04,
-  "ar/quadrille": 1,
-  "ar/vigil": 0.98,
-  "ar/masked-hand": 1.02,
-  "ar/masked-table": 1,
-  "en/cipher": 1.06,
-  "en/weave": 0.98,
-  "en/quadrille": 1.04,
-  "en/vigil": 1,
-  "en/masked-hand": 1.06,
-  "en/masked-table": 0.97
+  "ar/cipher": 1.02,
+  "ar/weave": 1.03,
+  "ar/quadrille": 0.99,
+  "ar/vigil": 0.97,
+  "ar/masked-hand": 1.01,
+  "ar/masked-table": 0.99,
+  "en/cipher": 1.02,
+  "en/weave": 0.95,
+  "en/quadrille": 1,
+  "en/vigil": 0.97,
+  "en/masked-hand": 1.03,
+  "en/masked-table": 0.94,
+  "en/candlelit-vigil": 1,
+  "ar/candlelit-vigil": 1
 }
