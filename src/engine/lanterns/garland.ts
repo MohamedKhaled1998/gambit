@@ -4,14 +4,14 @@ import { drawInt } from "../random";
 /** The Lanterns' Garland rules: pure, for the engine and for the client's pad. */
 
 /** Which rule a Garland breaks; the client words each in its own language. */
-export const GARLAND_CODES = ["wrong length", "out of range", "goes down", "too many copies", "over the total"] as const;
-export type GarlandReason = (typeof GARLAND_CODES)[number];
+export type GarlandReason = "wrong length" | "out of range" | "goes down" | "too many copies" | "over the total";
 
 export type GarlandCheck = { ok: true } | { ok: false; code: GarlandReason };
 
 type Rules = Pick<LanternsSettings, "glows" | "fortunes" | "copies" | "total">;
 
-const inRange = (rules: Rules, f: unknown): f is number =>
+/** Whether `f` is a whole number in the rules' range of Fortunes. */
+export const inRange = (rules: Pick<Rules, "fortunes">, f: unknown): f is number =>
   typeof f === "number" && Number.isInteger(f) && f >= rules.fortunes.min && f <= rules.fortunes.max;
 
 /** Whether `garland` is a valid Garland: one Fortune per Lantern, each in range, never going down, none more than `copies` times, and `total` or less in all. */
@@ -26,8 +26,7 @@ export function checkGarland(rules: Rules, garland: unknown): GarlandCheck {
 }
 
 /** Why the pad greys a Fortune in the chosen Lantern; the client words each in its own language. */
-export const PAD_CODES = ["below the Lantern to its left", "above the Lantern to its right", "no copies left", "no way to stay within the total"] as const;
-export type PadReason = (typeof PAD_CODES)[number];
+export type PadReason = "below the Lantern to its left" | "above the Lantern to its right" | "no copies left" | "no way to stay within the total";
 
 export type PadCheck = { ok: true } | { ok: false; code: PadReason };
 

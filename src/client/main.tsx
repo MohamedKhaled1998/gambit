@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CLOSE_FULL, CLOSE_NO_SEAT, CLOSE_REMOVED, CLOSE_TAKEN_OVER, CLOSE_WATCH_ONLY, type GameKind, type GuestView, type SeatGrant } from "../shared/types";
 import { claimRejoinLink, connect, forgetSeat, loadSeat, saveSeat } from "./connection";
 import { Game } from "./screens";
+import { garlandRuleParams } from "./lanterns";
 import { Foyer, Full, Home, WatchOnly } from "./entrance";
 import { unlockOnFirstTap } from "./audio";
 import { Loading } from "./shell";
@@ -104,7 +105,7 @@ function App() {
   }
   if (!view) return <><Loading />{error && <p className="error loading-error">{errorText(error)}</p>}</>;
 
-  if (view.phase !== "foyer") return <Game view={view} offset={offset} code={seat?.code ?? ""} links={links} act={(a) => link.current?.act(a)} error={error && errorText(error)} />;
+  if (view.phase !== "foyer") return <Game view={view} offset={offset} code={seat?.code ?? ""} links={links} act={(a) => link.current?.act(a)} error={error && errorText(error, garlandRuleParams(view))} />;
   return <Foyer view={view} code={seat?.code ?? ""} act={(a) => link.current?.act(a)} error={error && errorText(error)} onLeave={() => returnHome({ clearError: true, clearCode: true })} />;
 }
 

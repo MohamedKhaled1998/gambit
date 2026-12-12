@@ -69,26 +69,26 @@ describe("Winning The Lanterns", () => {
     expect(view(shown, "g0")).toMatchObject({ step: "showings", showing: 5, play: "result" });
     expect(lanterns.result(shown)).toBeNull();
     const ended = clockTo(st, after(5));
-    expect(view(ended, "g0")).toMatchObject({ step: "done", showing: 5, play: null, deadline: null, scores: { g0: 0, g1: 3 } });
+    expect(view(ended, "g0")).toMatchObject({ step: "done", showing: 5, play: null, deadline: null, showingsWon: { g0: 0, g1: 3 } });
     expect(lanterns.nextDeadline(ended)).toBeNull();
     expect(lanterns.result(ended)).toEqual([["g1"], ["g0"]]);
   });
 
   it("plays on when a lead only equals the Showings left", () => {
     const st = clockTo(showings(), after(4));
-    expect(view(st, "g0")).toMatchObject({ step: "showings", showing: 5, play: "lead", scores: { g0: 0, g1: 3 } });
+    expect(view(st, "g0")).toMatchObject({ step: "showings", showing: 5, play: "lead", showingsWon: { g0: 0, g1: 3 } });
     expect(lanterns.result(st)).toBeNull();
   });
 
   it("wins on more Showings won after the seventh", () => {
     const st = clockTo(showings(A, A2), after(7));
-    expect(view(st, "g1")).toMatchObject({ step: "done", showing: 7, scores: { g0: 1, g1: 0 } });
+    expect(view(st, "g1")).toMatchObject({ step: "done", showing: 7, showingsWon: { g0: 1, g1: 0 } });
     expect(lanterns.result(st)).toEqual([["g0"], ["g1"]]);
   });
 
   it("is a tie when the Showings won are level after the seventh", () => {
     const st = clockTo(showings(A, A), after(7));
-    expect(view(st, "g0")).toMatchObject({ step: "done", showing: 7, scores: { g0: 0, g1: 0 } });
+    expect(view(st, "g0")).toMatchObject({ step: "done", showing: 7, showingsWon: { g0: 0, g1: 0 } });
     expect(lanterns.result(st)).toEqual([["g0", "g1"]]);
   });
 
@@ -98,11 +98,11 @@ describe("Winning The Lanterns", () => {
 });
 
 describe("What a guest sees", () => {
-  it("sees both scores, who leads, the rival's shown Lanterns in order and their unshown Lanterns as counts per glow", () => {
+  it("sees both guests' Showings won, who leads, the rival's shown Lanterns in order and their unshown Lanterns as counts per glow", () => {
     // Two Showings on the clock: each guest has shown their dim then their low Lantern, and g1 won both.
     const st = clockTo(showings(), after(2));
     const v = view(st, "g0");
-    expect(v).toMatchObject({ showing: 3, play: "lead", leader: "g1", scores: { g0: 0, g1: 2 }, garland: A, shown: [0, 1] });
+    expect(v).toMatchObject({ showing: 3, play: "lead", leader: "g1", showingsWon: { g0: 0, g1: 2 }, garland: A, shown: [0, 1] });
     expect(v.record.slice(0, 2)).toEqual([
       { leader: v.record[0]!.leader, glows: { g0: "dim", g1: "dim" }, fortunes: { g0: 0, g1: 2 }, result: "g1" },
       { leader: "g1", glows: { g0: "low", g1: "low" }, fortunes: { g0: 1, g1: 2 }, result: "g1" },
@@ -119,12 +119,12 @@ describe("What a guest sees", () => {
     expect(v.unshown.g0).toEqual({ dim: 1, low: 1, bright: 2, brightest: 1 });
   });
 
-  it("gives onlookers who leads, the scores, every glow and revealed Fortune and both glow clusters, but no Garland or choice", () => {
+  it("gives onlookers who leads, the Showings won, every glow and revealed Fortune and both glow clusters, but no Garland or choice", () => {
     let st = clockTo(showings(), after(2));
     st = act(st, { type: "choose", lantern: 6 }, "g0", after(2) + 500);
     st = act(st, { type: "show", lantern: 3 }, "g1", after(2) + 1_000);
     const v = view(st, "onlooker");
-    expect(v).toMatchObject({ leader: "g1", play: "answer", scores: { g0: 0, g1: 2 }, garland: null, choice: null, shown: [] });
+    expect(v).toMatchObject({ leader: "g1", play: "answer", showingsWon: { g0: 0, g1: 2 }, garland: null, choice: null, shown: [] });
     expect(v.record).toEqual(view(st, "g0").record);
     expect(v.unshown).toEqual({ g0: { dim: 1, low: 1, bright: 2, brightest: 1 }, g1: { dim: 1, low: 1, bright: 2, brightest: 0 } });
   });

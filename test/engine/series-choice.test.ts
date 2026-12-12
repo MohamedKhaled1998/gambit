@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIBRARY } from "../../src/content/library";
 import { apply, normalizeState, viewFor } from "../../src/engine/game";
 import type { GameState } from "../../src/shared/types";
 import { foyerWith, intoPlay, must, playMatch } from "./sim";
@@ -72,7 +73,7 @@ describe("a game saved before the Host's choice existed", () => {
   it("is normalised to the best of three with every match allowed, and starts a series", () => {
     const { seriesLength: _a, allowed: _b, ...legacy } = foyerWith(2);
     const s = normalizeState(legacy as unknown as GameState);
-    expect(s).toMatchObject({ seriesLength: "best-of-three", allowed: ["the-cipher", "the-weave", "the-quadrille", "the-vigil", "the-masked-hand", "the-lanterns"] });
+    expect(s).toMatchObject({ seriesLength: "best-of-three", allowed: LIBRARY.filter((m) => m.kind === "duel").map((m) => m.id) });
     expect(viewFor(s, "g0")).toMatchObject({ phase: "foyer", seriesLength: "best-of-three" });
     expect(started(s).phase).toBe("match");
   });

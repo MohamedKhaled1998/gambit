@@ -154,12 +154,12 @@ describe("Plays the engine refuses", () => {
     expect(refused(st, choose(3), "g0", 10_000)).toBe("that Lantern has been shown");
   });
 
-  it("refuses showing out of turn", () => {
+  it("refuses a show or a choice from a guest whose play it isn't", () => {
     const st = showings(seedLedBy("g0"));
-    expect(refused(st, show(1), "g1", 4_000)).toBe("it isn't your turn");
+    expect(refused(st, show(1), "g1", 4_000)).toBe("it isn't your play in this Showing");
     const shown = act(st, show(1), "g0", 4_000);
-    expect(refused(shown, show(2), "g0", 5_000)).toBe("it isn't your turn");
-    expect(refused(shown, choose(2), "g0", 5_000)).toBe("it isn't your turn");
+    expect(refused(shown, show(2), "g0", 5_000)).toBe("it isn't your play in this Showing");
+    expect(refused(shown, choose(2), "g0", 5_000)).toBe("it isn't your play in this Showing");
     expect(refused(shown, show(1), "onlooker", 5_000)).toBe("no such step is running");
   });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIBRARY } from "../../src/content/library";
 import { apply, viewFor } from "../../src/engine/game";
 import type { GameState, GuestView } from "../../src/shared/types";
 import { foyerWith, must, playMatch } from "./sim";
@@ -39,7 +40,7 @@ describe("One more", () => {
     const firstPlayed = choices.findIndex((c) => c.played);
     expect(played.length).toBe(2);
     expect(choices.slice(0, firstPlayed === -1 ? choices.length : firstPlayed).every((c) => !c.played)).toBe(true);
-    expect(choices.length).toBe(6);
+    expect(choices.map((c) => c.id).sort()).toEqual(LIBRARY.filter((m) => m.kind === "duel").map((m) => m.id).sort());
     expect(ended(s, "g1").oneMore!.canPick).toBe(false);
   });
 

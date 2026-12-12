@@ -275,6 +275,12 @@ export interface LanternsDef extends MatchDef, LanternsSettings {
   type: "lanterns";
 }
 
+/** The Lanterns' steps: building the Garlands, then the Showings, then done. */
+export type LanternsStep = "building" | "showings" | "done";
+
+/** Within a Showing: the leader shows, the follower answers, then the result shows. */
+export type LanternsPlay = "lead" | "answer" | "result";
+
 /** A Showing as everyone may see it: each shown Lantern's glow, never its position, and both Fortunes once revealed together. */
 export interface LanternsShowingView {
   leader: GuestId;
@@ -289,7 +295,7 @@ export interface LanternsShowingView {
 /** What a guest sees of a Lanterns match. */
 export interface LanternsView {
   type: "lanterns";
-  step: "building" | "showings" | "done";
+  step: LanternsStep;
   glows: Glow[];
   fortunes: { min: number; max: number };
   copies: number;
@@ -306,8 +312,8 @@ export interface LanternsView {
   showings: number;
   /** Who leads the Showing now up; null while the Garlands are built. */
   leader: GuestId | null;
-  /** Within a Showing: the leader shows, the follower answers, then the result shows. */
-  play: "lead" | "answer" | "result" | null;
+  /** Within a Showing: the leader shows, the follower answers, then the result shows; null outside the Showings. */
+  play: LanternsPlay | null;
   /** Your pending choice, private until you show it; null for an onlooker. */
   choice: number | null;
   /** The positions of your Lanterns shown so far, in the order shown; empty for an onlooker. */
@@ -315,7 +321,7 @@ export interface LanternsView {
   /** Every Showing so far, the one now up included. */
   record: LanternsShowingView[];
   /** Each guest's Showings won. */
-  scores: Record<GuestId, number>;
+  showingsWon: Record<GuestId, number>;
   /** Each guest's unshown Lanterns as a cluster: how many of each glow on their Garland are still unshown, never where they hang. */
   unshown: Record<GuestId, Partial<Record<Glow, number>>>;
   deadline: number | null;
@@ -741,7 +747,8 @@ export type Rejection =
   | "that Garland holds a Fortune too many times"
   | "that Garland adds up to too much"
   | "no such Lantern"
-  | "that Lantern has been shown";
+  | "that Lantern has been shown"
+  | "it isn't your play in this Showing";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 

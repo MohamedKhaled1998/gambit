@@ -71,7 +71,7 @@ describe("Building a Garland", () => {
         choice: null,
         shown: [],
         record: [],
-        scores: { g0: 0, g1: 0 },
+        showingsWon: { g0: 0, g1: 0 },
         unshown: { g0: { dim: 2, low: 2, bright: 2, brightest: 1 }, g1: { dim: 2, low: 2, bright: 2, brightest: 1 } },
         deadline: BUILT,
       });

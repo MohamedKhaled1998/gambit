@@ -25,8 +25,8 @@ export interface I18n {
   ord: (key: PluralKey, n: number) => string;
   /** A UI string with `**bold**` marks, as nodes. */
   rich: (key: UiKey, params?: Params) => ReactNode;
-  /** A rejection or server error by its typed reason. */
-  error: (reason: string) => string;
+  /** A rejection or server error by its typed reason, with the match's own numbers for one that names them. */
+  error: (reason: string, params?: Params) => string;
   secret: (check: Parameters<typeof secretText>[1]) => string;
   path: (reason: Parameters<typeof pathText>[1]) => string;
   named: (prefix: "board" | "figure", id: string, fallback: string) => string;
@@ -47,7 +47,7 @@ function build(locale: Locale, setLocale: (l: Locale) => void): I18n {
     n: (key, n, params) => count(locale, key, n, params),
     ord: (key, n) => count(locale, key, n, undefined, "ordinal"),
     rich: (key, params) => bold(text(locale, key, params)),
-    error: (reason) => errorText(locale, reason),
+    error: (reason, params) => errorText(locale, reason, params),
     secret: (check) => secretText(locale, check),
     path: (reason) => pathText(locale, reason),
     named: (prefix, id, fallback) => named(locale, prefix, id, fallback),

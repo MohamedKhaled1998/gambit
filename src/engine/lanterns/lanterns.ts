@@ -1,8 +1,8 @@
-import type { Glow, GuestId, LanternsDef, LanternsUnmasking, LanternsShowingView, LanternsView, MatchResult, Ranking, Rejection } from "../../shared/types";
+import type { Glow, GuestId, LanternsDef, LanternsPlay, LanternsStep, LanternsUnmasking, LanternsShowingView, LanternsView, MatchResult, Ranking, Rejection } from "../../shared/types";
 import { duelGuests, duelRanking } from "../ranking";
 import { shiftResume, type MatchType } from "../match-type";
 import { drawInt } from "../random";
-import { checkGarland, drawGarland, type GarlandReason } from "./garland";
+import { checkGarland, drawGarland, inRange, type GarlandReason } from "./garland";
 
 /** A Showing: who led, the position of each guest's shown Lantern once shown, and who won once both are revealed. */
 export interface LanternsShowing {
@@ -19,7 +19,7 @@ export interface LanternsState {
   guests: [GuestId, GuestId];
   seed: number;
   /** Building the Garlands, then the Showings, then done. */
-  step: "building" | "showings" | "done";
+  step: LanternsStep;
   /** Private: each guest's Garland as they last set it, null for a Lantern not filled yet. */
   pending: Record<GuestId, (number | null)[]>;
   /** Private until the unmasking: each guest's sealed Garland, null until sealed or drawn. */
@@ -27,7 +27,7 @@ export interface LanternsState {
   /** Who sealed a Garland of their own, in order. */
   sealed: GuestId[];
   /** Within the Showing now up: the leader shows, the follower answers, then the result shows; null outside the Showings. */
-  play: "lead" | "answer" | "result" | null;
+  play: LanternsPlay | null;
   /** Private: each guest's pending choice of Lantern, until they show. */
   choices: Record<GuestId, number | null>;
   /** Every Showing so far, the one now up last. */
@@ -91,7 +91,7 @@ export const lanterns: LanternsType = {
     if (state.deadline === null || now < state.deadline) return state;
     const next = structuredClone(state);
     // Every event whose time has come runs at its own deadline, however late the tick.
-    while (next.deadline !== null && now >= next.deadline) due(next, next.deadline);
+    while (next.deadline !== null && now >= next.deadline) onDeadline(next, next.deadline);
     return next;
   },
 
@@ -119,8 +119,8 @@ export const lanterns: LanternsType = {
       choice: seated ? state.choices[guest]! : null,
       shown: seated ? state.record.filter((s) => guest in s.lanterns).map((s) => s.lanterns[guest]!) : [],
       record: state.record.map((s) => showingView(state, s)),
-      scores: scores(state),
-      unshown: Object.fromEntries(state.guests.map((g) => [g, cluster(state, g)])),
+      showingsWon: showingsWon(state),
+      unshown: Object.fromEntries(state.guests.map((g) => [g, unshownByGlow(state, g)])),
       deadline: state.deadline,
     };
   },
@@ -137,7 +137,7 @@ export const lanterns: LanternsType = {
       showings: state.record.map((s, i) => ({
         showing: i + 1,
         leader: s.leader,
-        fortunes: Object.fromEntries(state.guests.map((g) => [g, state.garlands[g]![s.lanterns[g]!]!])),
+        fortunes: Object.fromEntries(state.guests.map((g) => [g, shownFortune(state, s, g)])),
         winner: s.result === "even" ? null : s.result,
       })),
       // The match ends as soon as it is decided, so the last Showing played is the one that settled it.
@@ -161,8 +161,7 @@ function build(state: LanternsState, action: Extract<LanternsAction, { type: "se
     const fortunes = action.fortunes;
     if (!Array.isArray(fortunes) || fortunes.length !== state.def.glows.length) return { ok: false, reason: GARLAND_REJECTION["wrong length"] };
     // A pending Garland may break the order, copy and total rules while it is built; only its shape is checked.
-    const { min, max } = state.def.fortunes;
-    if (!fortunes.every((f) => f === null || (Number.isInteger(f) && f >= min && f <= max))) return { ok: false, reason: GARLAND_REJECTION["out of range"] };
+    if (!fortunes.every((f) => f === null || inRange(state.def, f))) return { ok: false, reason: GARLAND_REJECTION["out of range"] };
     next.pending[guest] = [...fortunes];
     return { ok: true, state: next };
   }
@@ -183,6 +182,8 @@ const toPlay = (state: LanternsState): GuestId | null => {
   return state.play === "lead" ? showing.leader : rivalOf(state, showing.leader);
 };
 const isShown = (state: LanternsState, guest: GuestId, lantern: number) => state.record.some((s) => s.lanterns[guest] === lantern);
+/** The Fortune in the Lantern `guest` showed in `showing`. */
+const shownFortune = (state: LanternsState, showing: LanternsShowing, guest: GuestId): number => state.garlands[guest]![showing.lanterns[guest]!]!;
 
 /** A Showing as everyone sees it: glows once shown, both Fortunes and the result only once both have shown. */
 function showingView(state: LanternsState, showing: LanternsShowing): LanternsShowingView {
@@ -190,7 +191,7 @@ function showingView(state: LanternsState, showing: LanternsShowing): LanternsSh
   return {
     leader: showing.leader,
     glows: Object.fromEntries(Object.entries(showing.lanterns).map(([g, at]) => [g, state.def.glows[at]!])),
-    fortunes: revealed ? Object.fromEntries(state.guests.map((g) => [g, state.garlands[g]![showing.lanterns[g]!]!])) : null,
+    fortunes: revealed ? Object.fromEntries(state.guests.map((g) => [g, shownFortune(state, showing, g)])) : null,
     result: showing.result,
   };
 }
@@ -203,14 +204,14 @@ function play(state: LanternsState, action: Extract<LanternsAction, { type: "cho
   const lantern = action.lantern;
   if (action.type === "choose") {
     // A guest may choose until they show: the follower may choose while the leader is still choosing.
-    if (guest in showing.lanterns) return { ok: false, reason: "it isn't your turn" };
+    if (guest in showing.lanterns) return { ok: false, reason: "it isn't your play in this Showing" };
     if (lantern !== null && !isLantern(state, lantern)) return { ok: false, reason: "no such Lantern" };
     if (lantern !== null && isShown(state, guest, lantern)) return { ok: false, reason: "that Lantern has been shown" };
     const next = structuredClone(state);
     next.choices[guest] = lantern;
     return { ok: true, state: next };
   }
-  if (toPlay(state) !== guest) return { ok: false, reason: "it isn't your turn" };
+  if (toPlay(state) !== guest) return { ok: false, reason: "it isn't your play in this Showing" };
   if (!isLantern(state, lantern)) return { ok: false, reason: "no such Lantern" };
   if (isShown(state, guest, lantern)) return { ok: false, reason: "that Lantern has been shown" };
   const next = structuredClone(state);
@@ -232,9 +233,9 @@ function showLantern(state: LanternsState, guest: GuestId, lantern: number, at: 
     return;
   }
   const [a, b] = state.guests;
-  const fa = state.garlands[a]![showing.lanterns[a]!]!;
-  const fb = state.garlands[b]![showing.lanterns[b]!]!;
-  showing.result = fa === fb ? "even" : fa > fb ? a : b;
+  const fortuneA = shownFortune(state, showing, a);
+  const fortuneB = shownFortune(state, showing, b);
+  showing.result = fortuneA === fortuneB ? "even" : fortuneA > fortuneB ? a : b;
   state.play = "result";
   state.deadline = at + state.def.resultSeconds * 1000;
 }
@@ -251,8 +252,8 @@ function openShowing(state: LanternsState, leader: GuestId, at: number): void {
 const leftmostUnshown = (state: LanternsState, guest: GuestId): number =>
   state.def.glows.findIndex((_, at) => !isShown(state, guest, at));
 
-/** The event due at `at`. */
-function due(state: LanternsState, at: number): void {
+/** What happens when the deadline at `at` passes: a missed play takes its worst result, or the next step begins. */
+function onDeadline(state: LanternsState, at: number): void {
   if (state.step === "building") return endBuilding(state, at);
   if (state.step !== "showings") return;
   if (state.play === "lead" || state.play === "answer") return showLantern(state, toPlay(state)!, leftmostUnshown(state, toPlay(state)!), at);
@@ -263,21 +264,21 @@ function due(state: LanternsState, at: number): void {
 }
 
 /** A guest's unshown Lanterns counted by glow, never laid out by position, so a shown Lantern's position never shows. */
-function cluster(state: LanternsState, guest: GuestId): Partial<Record<Glow, number>> {
+function unshownByGlow(state: LanternsState, guest: GuestId): Partial<Record<Glow, number>> {
   const counts: Partial<Record<Glow, number>> = {};
   state.def.glows.forEach((glow, at) => (counts[glow] = (counts[glow] ?? 0) + (isShown(state, guest, at) ? 0 : 1)));
   return counts;
 }
 
 /** Each guest's Showings won so far. */
-function scores(state: LanternsState): Record<GuestId, number> {
+function showingsWon(state: LanternsState): Record<GuestId, number> {
   return Object.fromEntries(state.guests.map((g) => [g, state.record.filter((s) => s.result === g).length]));
 }
 
 /** Ends the match after a Showing's result if it is decided: a lead greater than the Showings left, or the last Showing played. Returns whether it ended. */
 function decide(state: LanternsState): boolean {
   const [a, b] = state.guests;
-  const won = scores(state);
+  const won = showingsWon(state);
   const lead = won[a]! - won[b]!;
   const left = state.def.showings - state.record.length;
   if (left > 0 && Math.abs(lead) <= left) return false;

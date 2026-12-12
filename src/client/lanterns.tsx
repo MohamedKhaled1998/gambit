@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import type { ClientAction, Glow, LanternsUnmasking, LanternsView, PublicGuest } from "../shared/types";
+import type { ClientAction, Glow, GuestView, LanternsUnmasking, LanternsView, PublicGuest } from "../shared/types";
 import { checkGarland, padFor, type PadReason } from "../engine/lanterns/garland";
 import { raysOf } from "../engine/lanterns/glow";
-import type { UiKey } from "../i18n";
+import type { Params, UiKey } from "../i18n";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
 import { useI18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
+
+/** The match's own numbers that a refused Garland's rejection names; none outside a Lanterns match. */
+export function garlandRuleParams(view: GuestView): Params | undefined {
+  const match = view.phase === "match" ? view.match.view : null;
+  if (match?.type !== "lanterns") return undefined;
+  return { min: match.fortunes.min, max: match.fortunes.max, copies: match.copies, total: match.total };
+}
 
 /** A short tap on this phone only: on your own show and on each reveal, which both guests see at once. */
 const tap = () => { try { navigator.vibrate?.(15); } catch { /* no haptics here */ } };
@@ -122,7 +129,7 @@ export function LanternsScreen({ view, guests, you, now: _now, act, demo = false
   );
 }
 
-/** Building: the seven Lanterns in a row, the 0–9 pad greyed with reasons, the running total, and Seal docked. */
+/** Building: the seven Lanterns side by side, the 0–9 pad greyed with reasons, the running total, and Seal docked. */
 function Building({ view, act, demo }: { view: LanternsView; act: Act; demo: boolean }) {
   const { t, glow: glowText } = useI18n();
   const [pending, setPending] = useState<(number | null)[]>(() => view.garland ?? view.glows.map(() => null));
@@ -131,8 +138,8 @@ function Building({ view, act, demo }: { view: LanternsView; act: Act; demo: boo
   const garland = view.sealed ? view.garland ?? pending : pending;
   const sum = garland.reduce<number>((a, f) => a + (f ?? 0), 0);
   const ready = <p className="lanterns-ready muted small" role="status">{t("lanterns.ready", { ready: view.ready, of: view.of })}</p>;
-  const row = (onPick?: (i: number) => void) => (
-    <div className="lanterns-row" dir="ltr">
+  const hung = (onPick?: (i: number) => void) => (
+    <div className="lanterns-line" dir="ltr">
       {garland.map((f, i) => {
         const glow = glowText(view.glows[i]!);
         return (
@@ -149,7 +156,7 @@ function Building({ view, act, demo }: { view: LanternsView; act: Act; demo: boo
   if (view.sealed) {
     return (
       <div className="lanterns-wait">
-        {row()}
+        {hung()}
         <p className="lanterns-msg">{t("lanterns.sealedWait")}</p>
         {ready}
         <DockSlot><button className="primary" disabled>{t("lanterns.sealed")}</button></DockSlot>
@@ -177,7 +184,7 @@ function Building({ view, act, demo }: { view: LanternsView; act: Act; demo: boo
   return (
     <>
       <p className="kicker center lanterns-rules">{t("lanterns.rules", { total: view.total })}</p>
-      {row((i) => { setSelected(i); setWhy(null); })}
+      {hung((i) => { setSelected(i); setWhy(null); })}
       <p className={`lanterns-total${sum > view.total ? " over" : ""}`} aria-label={t("lanterns.totalAria", { sum, total: view.total })} dir="ltr"><b>{sum}</b> / {view.total}</p>
       <p className={`lanterns-why${why ? " reason" : ""}`} role="status">{why ?? t("lanterns.pickFortune")}</p>
       <div className="lanterns-pad" role="group" aria-label={t("lanterns.padAria")} dir="ltr">
@@ -214,7 +221,7 @@ function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests
   const leader = view.leader;
   const follower = leader === me.id ? them.id : me.id;
   const toPlay = view.play === "lead" ? leader : view.play === "answer" ? follower : null;
-  const myTurn = !demo && toPlay === me.id;
+  const myPlay = !demo && toPlay === me.id;
   const shownNow = !!now && me.id in now.glows;
   const canChoose = !demo && view.step === "showings" && view.play !== "result" && !shownNow;
 
@@ -229,22 +236,22 @@ function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests
   // My Lantern in the Showing now up: the one I showed, else my pending choice.
   const myShownAt = shownNow ? view.shown[view.record.length - 1] ?? null : null;
   const garland = view.garland;
-  const slot = (id: string) => {
+  const spotlit = (id: string) => {
     if (!now) return null;
     const glow = now.glows[id];
     const fortune = now.fortunes?.[id] ?? null;
     if (id === me.id && !demo && garland) {
       const at = myShownAt ?? view.choice;
-      if (at === null) return <div className="lanterns-empty">{myTurn ? t("lanterns.tapLantern") : ""}</div>;
+      if (at === null) return <div className="lanterns-empty">{myPlay ? t("lanterns.tapLantern") : ""}</div>;
       return <Lantern glow={view.glows[at]!} fortune={garland[at] ?? null} size={76} pending={myShownAt === null} label={t("lanterns.lanternFortuneAria", { n: at + 1, glow: glowName(view.glows[at]!), fortune: garland[at] ?? 0 })} />;
     }
     if (!glow) return <div className="lanterns-empty">{toPlay === id ? t("lanterns.choosing") : leader === id ? "" : t("lanterns.toAnswer")}</div>;
     return <Lantern glow={glow} fortune={fortune} size={76} label={fortune === null ? t("lanterns.shownAria", { glow: glowName(glow) }) : t("lanterns.shownFortuneAria", { glow: glowName(glow), fortune })} />;
   };
   const side = (g: PublicGuest) => (
-    <div className="lanterns-slot">
+    <div className="lanterns-side">
       <span className="lanterns-who"><MaskIcon mask={g.mask} size={18} /> {mine(g.id) ? t("common.you") : g.name}{leader === g.id && <span className="lanterns-lead">{t("lanterns.leads")}</span>}</span>
-      {slot(g.id)}
+      {spotlit(g.id)}
     </div>
   );
 
@@ -261,8 +268,8 @@ function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests
       if (view.play === "answer" && leaderGlow) return { line: t("lanterns.watchAnswer", { name: nameOf(follower), glow: glowName(leaderGlow) }), sub: null };
       return null;
     }
-    if (view.play === "lead") return myTurn ? { line: t("lanterns.lead"), sub: drawn ?? t("lanterns.leadHint") } : { line: t("lanterns.rivalChoosing"), sub: drawn };
-    if (view.play === "answer") return myTurn && leaderGlow ? { line: t("lanterns.answer"), sub: t("lanterns.answerGlow", { glow: glowName(leaderGlow) }) } : { line: t("lanterns.waitAnswer"), sub: null };
+    if (view.play === "lead") return myPlay ? { line: t("lanterns.lead"), sub: drawn ?? t("lanterns.leadHint") } : { line: t("lanterns.rivalChoosing"), sub: drawn };
+    if (view.play === "answer") return myPlay && leaderGlow ? { line: t("lanterns.answer"), sub: t("lanterns.answerGlow", { glow: glowName(leaderGlow) }) } : { line: t("lanterns.waitAnswer"), sub: null };
     return null;
   })();
 
@@ -283,16 +290,16 @@ function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests
 
   const points = curve(view.glows.length);
   const show = () => {
-    if (!myTurn || view.choice === null) return;
+    if (!myPlay || view.choice === null) return;
     tap();
     act({ type: "show", lantern: view.choice });
   };
   return (
     <>
       <div className="lanterns-score" aria-label={t("lanterns.scoreAria")}>
-        <span className="mine"><MaskIcon mask={me.mask} size={20} /> {demo ? me.name : t("common.you")} <b>{view.scores[me.id] ?? 0}</b></span>
+        <span className="mine"><MaskIcon mask={me.mask} size={20} /> {demo ? me.name : t("common.you")} <b>{view.showingsWon[me.id] ?? 0}</b></span>
         <span className="kicker">{t("lanterns.scoreAria")}</span>
-        <span><b>{view.scores[them.id] ?? 0}</b> {them.name} <MaskIcon mask={them.mask} size={20} /></span>
+        <span><b>{view.showingsWon[them.id] ?? 0}</b> {them.name} <MaskIcon mask={them.mask} size={20} /></span>
       </div>
       {rival(them)}
       <div className="lanterns-spot">
@@ -327,8 +334,8 @@ function Showings({ view, guests, you, act, demo }: { view: LanternsView; guests
       )}
       {!demo && (
         <DockSlot>
-          <button className="primary" disabled={!myTurn || view.choice === null} onClick={show}>
-            {myTurn ? (view.choice === null ? t("lanterns.tapLantern") : t("lanterns.show")) : t(view.play === "result" ? "lanterns.revealed" : "lanterns.waiting")}
+          <button className="primary" disabled={!myPlay || view.choice === null} onClick={show}>
+            {myPlay ? (view.choice === null ? t("lanterns.tapLantern") : t("lanterns.show")) : t(view.play === "result" ? "lanterns.revealed" : "lanterns.waiting")}
           </button>
         </DockSlot>
       )}
@@ -345,7 +352,7 @@ export function LanternsUnmasked({ unmasking, view, guests, you, demo }: { unmas
   const garland = (g: PublicGuest) => (
     <div className="lanterns-unmask-garland">
       <p className="kicker">{!demo && g.id === you ? t("lanterns.yourGarland") : t("lanterns.garlandOf", { name: g.name })}</p>
-      <div className="lanterns-row" dir="ltr">
+      <div className="lanterns-line" dir="ltr">
         {(unmasking.garlands[g.id] ?? []).map((l, i) => {
           const glow = view.glows[i]!;
           const label = `${t("lanterns.lanternFortuneAria", { n: i + 1, glow: glowText(glow), fortune: l.fortune })}, ${l.showing === null ? t("lanterns.notShown") : t("lanterns.tagAria", { n: l.showing })}`;

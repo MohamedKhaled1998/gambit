@@ -65,11 +65,14 @@ export function weaveEndText(locale: Locale, why: keyof Dictionary["weaveEnd"]):
   return DICTIONARIES[locale].weaveEnd[why];
 }
 
-/** The words for a rejection or a server error, by its typed reason; an unknown reason is shown as it came. */
-export function errorText(locale: Locale, reason: string): string {
+/**
+ * The words for a rejection or a server error, by its typed reason; an unknown reason is shown as it came.
+ * `params` fill a rejection that names the match's own numbers (a refused Garland's range, copies and total).
+ */
+export function errorText(locale: Locale, reason: string, params?: Params): string {
   const d = DICTIONARIES[locale];
   const found = (d.rejection as Record<string, string>)[reason] ?? (d.serverError as Record<string, string>)[reason];
-  return found ?? reason;
+  return found === undefined ? reason : fill(locale, found, params);
 }
 
 /** Why a Cipher secret isn't valid yet, in this language. */

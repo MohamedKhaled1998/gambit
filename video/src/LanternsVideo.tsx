@@ -59,7 +59,7 @@ export function LanternArt({ glow, fortune = null, width = 64, faded = false, ri
 }
 
 /** Seven Lanterns on a wire, in position order. */
-function GarlandRow({ fortunes, width = 64, gap = 22, faded = [], appear = 1, ring = null }: { fortunes: (number | null)[]; width?: number; gap?: number; faded?: number[]; appear?: number; ring?: number | null }) {
+function GarlandArt({ fortunes, width = 64, gap = 22, faded = [], appear = 1, ring = null }: { fortunes: (number | null)[]; width?: number; gap?: number; faded?: number[]; appear?: number; ring?: number | null }) {
   return (
     <div style={{ position: "relative", display: "flex", gap, alignItems: "flex-end", justifyContent: "center" }}>
       <div style={{ position: "absolute", left: -10, right: -10, top: 1, borderTop: `1.5px solid rgba(201,162,74,0.6)` }} />
@@ -118,7 +118,7 @@ function BeatGarland({ d }: { d: number }) {
     <BeatFade durationInFrames={d}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", alignItems: "center", justifyContent: "center", gap: 46 }}>
         <MaskMark variant="gold" size={64} active />
-        <GarlandRow fortunes={GLOWS.map(() => null)} width={96} gap={34} appear={appear} />
+        <GarlandArt fortunes={GLOWS.map(() => null)} width={96} gap={34} appear={appear} />
       </div>
     </BeatFade>
   );
@@ -144,11 +144,11 @@ function BeatBuilding({ d }: { d: number }) {
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 30 }}>
-          <GarlandRow fortunes={good.map((f, i) => (i < filled ? f : null))} width={70} gap={20} />
+          <GarlandArt fortunes={good.map((f, i) => (i < filled ? f : null))} width={70} gap={20} />
           <Verdict ok show={verdict} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 30, opacity: second }}>
-          <GarlandRow fortunes={bad} width={70} gap={20} ring={badVerdict > 0.5 ? 3 : null} />
+          <GarlandArt fortunes={bad} width={70} gap={20} ring={badVerdict > 0.5 ? 3 : null} />
           <Verdict ok={false} show={badVerdict} />
         </div>
       </div>

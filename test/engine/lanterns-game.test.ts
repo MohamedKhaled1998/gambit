@@ -29,8 +29,8 @@ const START = 10_000;
 const lanterns = MATCH_TYPES.lanterns as unknown as MatchType<LanternsDef, LanternsState, LanternsAction>;
 
 /**
- * A single-match game with an onlooker, at play, with its match swapped for a Lanterns match started at START.
- * The Lanterns has no library entry yet, so the series can't draw it.
+ * A single-match game with an onlooker, at play, with its match swapped for a Lanterns match started at START,
+ * so the test needn't hunt for a seed whose series draws The Lanterns first.
  */
 function lanternsGame(): GameState {
   let s = must(foyerWith(2), { type: "join", guest: "o0", name: "o0", role: "watch" }, 0);

@@ -12,8 +12,8 @@ button.lantern { cursor: pointer; }
 .lantern-tag { position: absolute; top: -4px; inset-inline-end: -6px; font-size: 9px; background: var(--leaf); color: var(--ink); border-radius: 8px; padding: 1px 4px; font-weight: 600; }
 
 .lanterns-fit { gap: var(--space-1); }
-.lanterns-row { display: flex; justify-content: space-between; align-items: flex-end; position: relative; flex: none; }
-.lanterns-row::before { content: ""; position: absolute; inset-inline: 4%; top: 1px; border-top: 1px solid #c9a24a88; }
+.lanterns-line { display: flex; justify-content: space-between; align-items: flex-end; position: relative; flex: none; }
+.lanterns-line::before { content: ""; position: absolute; inset-inline: 4%; top: 1px; border-top: 1px solid #c9a24a88; }
 .lanterns-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .lanterns-glow-name { font-size: .65rem; color: #a99c7c; }
 .lanterns-rules { margin: 0; font-size: var(--text-xs); }
@@ -43,7 +43,7 @@ button.lanterns-clear { flex: none; min-height: 40px; margin: 0; }
 .lanterns-cluster li.zero { opacity: .3; }
 .lanterns-spot { flex: 1 1 auto; min-height: 9rem; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); background: radial-gradient(ellipse at 50% 55%, #f7b95514, transparent 65%); }
 .lanterns-duel { display: flex; justify-content: center; gap: 28px; align-items: flex-end; }
-.lanterns-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px; }
+.lanterns-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px; }
 .lanterns-who { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; color: #a99c7c; text-transform: uppercase; letter-spacing: .08em; }
 .lanterns-lead { font-size: .68rem; border: 1px solid var(--leaf); border-radius: 10px; padding: 1px 6px; color: var(--gold); margin-inline-start: 4px; text-transform: none; letter-spacing: 0; }
 .lanterns-empty { width: 70px; height: 110px; border: 1px dashed #c9a24a44; border-radius: 30px 30px 20px 20px; display: grid; place-items: center; color: #8d8268; font-size: .72rem; text-align: center; padding: 4px; }
