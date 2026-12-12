@@ -19,3 +19,7 @@ We chose this because ADR 0002 lets one game be two library entries that share m
 - The Cipher, Weave and Quadrille move to the new signature mechanically: each still plays exactly two guests, returns a two-place Ranking, and treats `presence` and `leave` as no-ops (a Duel has no Grace, and Leaving ends the series before the match sees it). Their rules don't change, and their internals move onto the shared pieces only when a later change touches them.
 - The game's one path from a match's end (`settle`) reads a Ranking for both kinds.
 - The leak property becomes: for any two different guests X and Y, changing only X's private data never changes Y's view, and changing anyone's private data never changes an onlooker's view. The library entry check runs one simulated run at every guest count an entry allows.
+
+## Note (2026-12-12): betting's second user is The Brim
+
+The Brim ([spec 14](../specs/14-the-brim.md)) is the second match type to bet with chips, ahead of the Equation Hi-Low this ADR expected. As planned here, betting is lifted out of MaskedHand into a shared engine piece that both match types use, beside the sealed step and turn order. The rule for sharing is unchanged: a mechanic becomes shared once two match types use it, and this decision stands as written.

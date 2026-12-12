@@ -52,6 +52,15 @@ The words the Arabic UI, Rules cards, captions and voiceover use, so every scree
 | Lot | مزاد |
 | Bid | مزايدة |
 | Favour | حظوة |
+| The Lanterns | الفوانيس |
+| Lantern | فانوس (فوانيس) |
+| Glow | وهج |
+| Garland | إكليل |
+| Fortune | نصيب |
+| Showing | عرض |
+| show (a Lantern) | اعرض |
+| Even (a Showing) | تعادل |
+| ray (of a glow) | شعاع |
 | The Masked Hand | اليد المقنّعة |
 | The Masked Table | الطاولة المقنّعة |
 | Deal | توزيعة |
@@ -68,3 +77,52 @@ The words the Arabic UI, Rules cards, captions and voiceover use, so every scree
 | Out | خارج الطاولة |
 | Gift | هدية |
 | Hand ranks | four of a kind: أربع متشابهة · full house: ثلاثية وزوج · straight: تسلسل · three of a kind: ثلاث متشابهة · two pair: زوجان · pair: زوج · high card: أعلى ورقة |
+| The Brim | الحافّة |
+| The Brimming Table | الطاولة الطافحة |
+| Brim | الحافّة |
+| Goblet | كأس |
+| Pick | الاختيار |
+| face-up card | الورقة المكشوفة |
+| Pour (the action) / a pour | اسكب / صبّة |
+| Settle | اكتفِ (الاكتفاء) |
+| Spill / spilled | فيض / فاض |
+| Refill | تعبئة |
+| The Folly | النزوة |
+| The Follies | النزوات |
+| Commission | التكليف |
+| Pledge / pledge | تعهّد / تعهّدْ |
+| Undercut | المناقصة |
+| Mason | البنّاء |
+| Capstone | حجر الذروة |
+| Brick | طوبة (طوب) |
+| Plinth | القاعدة |
+| Laurels | أوراق الغار (ورقة غار) |
+| House's way | طريقة الدار |
+| lift / flip (a move) | ارفع / اقلب |
+| tower | برج |
+| The Pageant | الاستعراض |
+| The Cavalcade | استعراض الفرسان |
+| Procession | موكب (مواكب) |
+| Parade | مرور |
+| Search | البحث |
+| True flag | علم حقيقي (أعلام حقيقية) |
+| Decoy | علم خادع (أعلام خادعة) |
+| Lookalike | شبيه (أشباه) |
+| Sightings | لمحات (لمحة) |
+| Seal time | زمن الختم |
+| Seal (the button) | اختم |
+| flag | علم (أعلام) |
+| The Murmur | الهمس |
+| Keeper | الحارس |
+| Keeping | حراسة |
+| Listener | مُنصِت (منصتون) |
+| Password | كلمة السرّ |
+| Password bank | خزانة كلمات السرّ |
+| Murmur | همسة (همسات) |
+| Nearness | القُرب |
+| The bar | العتبة |
+| Veil | ستار (ستائر) |
+| Echo | صدى |
+| Hunch | حَدْس |
+| Roses | ورود (وردة) |
+| Seal Hunch (the button) | اختم حدسك |

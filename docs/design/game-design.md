@@ -1,6 +1,6 @@
 # Two-Faced: game design document
 
-Two-Faced is a one-on-one game, set at a masquerade. Two guests join a Foyer and play a **series**: the best of three **matches**, or a single match, as the Host chooses, with a 30-second **break** between matches that opens on the **unmasking** of the one just played. **Onlookers** can join to watch, before the start or during the series. Each match is taught by a narrated Prelude the first time it is played in a series, then given think time.
+Two-Faced is a one-on-one game, set at a masquerade. Two guests join a Foyer and play a **series**: the best of three **matches**, or a single match, as the Host chooses, with a 30-second **break** between matches that opens on the **unmasking** of the one just played. **Onlookers** can join to watch, before the start or during the series. Each match is taught by a short narrated Explainer video the first time it is played in a series or Soirée, then given think time.
 
 The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241uyj69h3). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md); match specs are in [`match-library.md`](match-library.md); the server choice is [ADR 0001](../adr/0001-durable-objects-over-colyseus.md). "Gambit" is the repo codename only.
 
@@ -10,8 +10,8 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 - **Devices:** phones (portrait) and iPads (portrait and landscape). Larger screens work but aren't designed for.
 - **Joining:** a web link, a five-letter Invitation code and a display name. No install, no account.
 - **Winning:** win the series: two matches before your opponent in a best of three, or the one match in a single match. In a Salon, score the most points over the Soirée.
-- **Mood:** a masquerade, playful and wry. Nothing is taken from any TV show; every match's name, Prelude script and look are our own.
-- **Library:** more matches can be added later, each with its own Prelude, Rules card and think time. This document holds the rules of the series; each match's rules are in [`match-library.md`](match-library.md).
+- **Mood:** a masquerade, playful and wry. A match's mechanics may be inspired by other games, but its name, Explainer script, layout, art and look are always our own.
+- **Library:** more matches can be added later, each with its own Explainer, Rules card and think time. This document holds the rules of the series; each match's rules are in [`match-library.md`](match-library.md).
 
 ## Joining, the Host and in-person play
 
@@ -28,7 +28,7 @@ The spec is [Two-Faced: one-on-one equation duel](https://app.clickup.com/t/1241
 ### Onlookers
 
 - **What they see:** only what both guests can see: the public view of the match, never a secret, a pending guess, pending Threads or a Routine before its reveal. They see everything at the unmasking.
-- **What they do:** nothing that touches play. They see the Prelude and think time but can't skip them and don't count in any ready counter. They can't tap Rematch or One more.
+- **What they do:** nothing that touches play. They see the Explainer and think time but can't skip them and don't count in any ready counter. They can't tap Rematch or One more.
 - **Seats:** in the Foyer only, an onlooker can take a free seat (switching to Play) and a guest can switch to Watch. Once the doors close, seats are fixed.
 - **The Gallery:** the onlookers' masks show in the Foyer and, as a small strip, in the guests' menu; never in the play area.
 - **Reconnecting:** an onlooker gets a token like a guest's seat token; reopening the link returns them to the Gallery.
@@ -49,7 +49,7 @@ A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by thre
 - **Matches that narrow the range:** a Salon match may allow fewer guest counts than three to eight (four to six, say). The Foyer marks an allowed match that doesn't fit the guests present ("needs 4–6 guests"), and the Soirée never draws a match that doesn't fit its guests. The Host's ticks stay as they chose.
 - **Seat order:** when the doors close, the guests' order around the table is drawn from the seed, and it stays fixed for the whole Soirée. Matches that go in turn follow it (each match decides who goes first); every screen lists guests in it.
 - **Dropouts keep their seat,** as in a Duel: nobody, no timer and no vote declares an absent guest gone, and the Host has no power to remove one once the doors have closed. Every guest and the Gallery see a "disconnected" marker on an absent guest. An absent guest never lowers the guest count.
-- **Steps everyone acts in at once** (the Prelude skip, think time, sealed actions such as bids or Accusations, and any Soirée-wide ready step) end once every guest who is here has acted, or at the deadline, whichever comes first: an absent guest never holds them up, as with the break. An absent guest who hasn't acted when the step closes gets its worst result. The ready counter counts present guests only ("2 of 5 ready"). If nobody is here, the step runs to its deadline.
+- **Steps everyone acts in at once** (the Explainer skip, think time, sealed actions such as bids or Accusations, and any Soirée-wide ready step) end once every guest who is here has acted, or at the deadline, whichever comes first: an absent guest never holds them up, as with the break. An absent guest who hasn't acted when the step closes gets its worst result. The ready counter counts present guests only ("2 of 5 ready"). If nobody is here, the step runs to its deadline.
 - **Steps one guest takes in turn** (a bet, a move): if the guest whose turn it is is absent, they get a grace of 5 seconds, the same in every Salon match; if they're still absent when it ends, the turn takes its worst result at once and play moves on. A guest who is here has the turn's full time.
 - **Worst results are named per match:** every Salon library entry names the worst result of each of its steps (fold, sit out, an empty row…).
 - **The minimum to continue:** if fewer guests remain in the Soirée than three, or than every allowed match allows, the match in play is finished first, with the guest who is no longer in it taking the worst result of each of their steps; then the Soirée ends.
@@ -60,8 +60,8 @@ A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by thre
 
 - **Best of three.** The first guest to win two matches wins the series.
 - **Single match.** A series of one match; its winner wins the series.
-- **Drawing matches.** Each match is drawn at random from the allowed matches, without repeating a match until every allowed match has been played in the series. With one allowed match, every match is that one: its Prelude plays only the first time, and later plays get the later-play think time.
-- **Ties.** A match that ends in a tie is replayed with fresh setup, and doesn't count toward the best of three. A replay skips the Prelude and uses the later-play think time. This holds for a single match too.
+- **Drawing matches.** Each match is drawn at random from the allowed matches, without repeating a match until every allowed match has been played in the series. With one allowed match, every match is that one: its Explainer plays only the first time, and later plays get the later-play think time.
+- **Ties.** A match that ends in a tie is replayed with fresh setup, and doesn't count toward the best of three. A replay skips the Explainer and uses the later-play think time. This holds for a single match too.
 - **Unmasking.** When a match ends, its final state is revealed to both guests and the Gallery: both Cipher secrets with the winning turn, the final Weave board, the winning Quadrille move and final position.
 - **Break.** After a match won mid-series, a 30-second break opens on the unmasking, then shows the series score and the next match. It ends early once both guests have tapped Ready.
 - **End screen.** It opens on the last match's unmasking, names the series winner and shows each match's result. Three buttons: **Rematch**, **One more** and **Leave**.
@@ -73,14 +73,14 @@ A **Salon** ([ADR 0002](../adr/0002-salon-beside-the-duel.md)) is played by thre
 
 ### Ready counters
 
-Any phase that waits on both guests ends when both have acted, or at its deadline, whichever comes first. The phases are the Prelude skip, think time, a Cipher secret, a Cipher turn, the break, the rematch and One more. Onlookers never count. While waiting, a guest sees "1 of 2 ready". An action that waits on both is final once made.
+Any phase that waits on both guests ends when both have acted, or at its deadline, whichever comes first. The phases are the Explainer skip, think time, a Cipher secret, a Cipher turn, the break, the rematch and One more. Onlookers never count. While waiting, a guest sees "1 of 2 ready". An action that waits on both is final once made.
 
 ## The Soirée
 
 A Salon's guests play a **Soirée**: a fixed number of matches, scored in points ([ADR 0003](../adr/0003-soiree-scored-in-points.md)). [The series](#the-series) holds for a Duel only; [Salon seats and the clock](#salon-seats-and-the-clock) covers seats, absent guests and ready counters.
 
 - **Soirée length:** in the Foyer the Host chooses **3 matches** (the default), **5 matches** or **Single match**, and ticks the allowed matches as in a Duel. Every guest and the Gallery see the choice as it changes.
-- **Drawing matches:** as in a series: at random from the allowed matches that fit the guests, without repeating a match until every one of them has been played in the Soirée. A Prelude plays only on a match's first play in the Soirée.
+- **Drawing matches:** as in a series: at random from the allowed matches that fit the guests, without repeating a match until every one of them has been played in the Soirée. A Explainer plays only on a match's first play in the Soirée.
 - **Every match is played.** A Soirée never ends early because the leader can no longer be caught.
 - **Ranking:** every Salon match ends in a Ranking of all its guests. The match breaks ties by its own rules (in its library entry); guests it still can't separate share a place. A Salon match is never replayed.
 - **Points:** with N guests (the Soirée's seats, absent guests included), first place scores N−1, second N−2, down to 0 for last. Guests sharing a place each score the best of the places they cover: with five guests, two tied for second both score 3, and the next guest is fourth and scores 1.
@@ -97,11 +97,11 @@ A Salon's guests play a **Soirée**: a fixed number of matches, scored in points
 
 Teach less, just before it applies, in full only once.
 
-- **Prelude.** Before a match is first played in a series, a narrated, captioned Prelude teaches it on the match's real screens: the rules, valid and invalid examples, and a worked example with made-up guests (Ana and Ben). Any guest can skip it; the match moves on early once both have.
-- **Think time.** After the Prelude, think time lets guests plan a strategy before play starts. Its length is set by the match, one length for the first play and a shorter one for later plays. During think time a guest can replay the Prelude or open the **Rules card**. A "1 of 2 ready" counter shows, and play starts as soon as both guests are ready or think time ends.
-- **Later plays.** A later play of the same match in the same series (a tie replay) skips the Prelude and gives the shorter think time.
+- **Explainer.** Before a match is first played in a series or Soirée, a short (~45–60 s), language-neutral, captioned Explainer video with localized voiceover teaches its rules, with no worked example. The Host can skip it at once for everyone; otherwise it ends early once every present guest has skipped.
+- **Think time.** After the Explainer, think time lets guests plan a strategy before play starts. Its length is set by the match, one length for the first play and a shorter one for later plays. During think time a guest can watch the Explainer on demand or open the **Rules card**. A "1 of 2 ready" counter shows, and play starts as soon as both guests are ready or think time ends.
+- **Later plays.** A later play of the same match in the same series (a tie replay) skips the Explainer and gives the shorter think time.
 - **Rules button.** A rules button, available all through a match, opens the Rules card.
-- **The Narrator:** an unseen, unnamed voice of the house, playful and wry, speaking to the guest as "you". It teaches each match in its Prelude and announces phases after that. It never speaks a guest's name and never gives away hidden information; names appear only on screen and in captions.
+- **The Narrator:** an unseen, unnamed voice of the house, playful and wry, speaking to the guest as "you". It teaches each match in its Explainer and announces phases after that. It never speaks a guest's name and never gives away hidden information; names appear only on screen and in captions.
 - **Captions** are always on.
 
 ## The clock and hidden information
@@ -131,7 +131,7 @@ Teach less, just before it applies, in full only once.
 ### Sound
 
 - **Music and cues:** edited free sound effects and temporary music. Web Audio loop points, Opus with an AAC fallback, audio unlocked on a guest's first tap, the iOS silent switch respected.
-- **Narrator's voice:** ElevenLabs voice `yxZuzyJawMRIjA3cs4TF` on Multilingual v2, spoken with fixed settings and a fixed seed, each Prelude beat with the beats either side as context. Lossless WAV masters and a manifest (script, model, voice, settings) per file; the voice is credited as AI-generated.
+- **Narrator's voice:** ElevenLabs voice `yxZuzyJawMRIjA3cs4TF` on Multilingual v2, spoken with fixed settings and a fixed seed, each Explainer beat with the beats either side as context. Lossless WAV masters and a manifest (script, model, voice, settings) per file; the voice is credited as AI-generated.
 - **In person:** see [Joining, the Host and in-person play](#joining-the-host-and-in-person-play).
 
 ## Stack and architecture
@@ -143,14 +143,14 @@ See [ADR 0001](../adr/0001-durable-objects-over-colyseus.md) and [ADR 0004](../a
 - **Rules engine:** pure functions: `apply(state, action, now) → state | rejection`, `viewFor(state, guest) → view` and `nextDeadline(state)`. Randomness comes from a seed in the state, and timeouts are `tick` actions. The Durable Object is a thin shell: load, apply, save, send views, set the alarm. The same engine runs simulated guests for library checks, replays series and runs leak tests.
 - **Match types:** one interface for Duel and Salon match types alike: `start(def, guests, seed, at)` with the guests in seat order, `apply`, `tick`, `nextDeadline`, `viewFor`, `unmasking`, `presence(state, guest, here, now)` when a guest drops or returns, `leave(state, guest, now)` for the match's own Leaving rule, and `result(state)`, a **Ranking** or null while the match runs. A Ranking is places from the top, each a non-empty group of guests: a Duel win is `[[winner], [other]]` and a Duel tie `[[a, b]]`. The kind of game decides what it means: the series replays a shared first place, the Soirée turns places into points. A match type that serves both kinds (MaskedHand, Vigil) is one match type behind two library entries. Duel match types play exactly two guests. The Cipher's, the Weave's and the Quadrille's `presence` and `leave` do nothing; the Vigil's `presence` lets a guest who drops while holding their Candle let go when the server sees it.
 - **Shared engine pieces:** only what two or more match types use. The **Ranking** (its type, and building one from scores and tie-breaks). The **sealed step** (every guest still in acts at once, it waits only for present guests, an absent guest gets the step's worst result, and all are revealed together, with a ready count such as "2 of 5"). **Turn order** (seat-order rotation, skipping guests no longer in, the turn's deadline and the Grace). Everything else is the match type's own: decks beyond the seeded `shuffle`, hand evaluation, chips and betting (inside MaskedHand until a second match type, such as Equation Hi-Low, needs them), and the Vigil's Candle and server-timed holds.
-- **Actions:** join (to play or to watch), switch between play and watch (Foyer only), set name, set in-person switch, set series length or Soirée length, set allowed matches, remove guest, start, skip Prelude, ready (think time and break), submit secret, submit guess, rematch, pick One more, accept One more, leave, end early and `tick`. Each names the acting guest, and the engine rejects anything that guest can't do right now, with a reason.
-- **Phase machine:** Foyer → for each match: [Prelude, on first play only] → think time (first-play or later-play length) → the match's own phases → break (opening on the unmasking) → … → end screen (opening on the unmasking) → Rematch or One more → think time or Prelude….
+- **Actions:** join (to play or to watch), switch between play and watch (Foyer only), set name, set in-person switch, set series length or Soirée length, set allowed matches, remove guest, start, skip Explainer, ready (think time and break), submit secret, submit guess, rematch, pick One more, accept One more, leave, end early and `tick`. Each names the acting guest, and the engine rejects anything that guest can't do right now, with a reason.
+- **Phase machine:** Foyer → for each match: [Explainer, on first play only] → think time (first-play or later-play length) → the match's own phases → break (opening on the unmasking) → … → end screen (opening on the unmasking) → Rematch or One more → think time or Explainer….
 - **Hidden information:** each guest receives only `viewFor(state, guest)`, and each onlooker only the public view, which holds no guest's private data before its reveal. Leak tests are property tests: for any two different guests, changing only one's private data never changes the other's view, and changing any guest's private data never changes an onlooker's.
 - **Storage:** per-object SQLite. `game` holds the whole state as one JSON row with a `stateVersion`; `actions` is append-only, so every series can be replayed.
 - **Messages:** typed JSON envelopes. Client → server: `action`, with a client id so a resend isn't applied twice.
 - **Clock:** absolute deadlines in the state, one alarm on the earliest. An action counts only if it arrives before the deadline by server time.
-- **Content:** match definitions, Prelude scripts and generated narration are files in the repo, bundled into the Worker at deploy. A series copies a match's definition into its state when it is drawn, so a deploy never changes a running series.
-- **Library entry checks** run in CI for every match: Prelude script, rules summary, and structured Rules card (with no worked example) present, think time set, and one simulated run at every guest count the match allows (two for a Duel match).
+- **Content:** match definitions, Explainer scripts and generated narration are files in the repo, bundled into the Worker at deploy. A series copies a match's definition into its state when it is drawn, so a deploy never changes a running series.
+- **Library entry checks** run in CI for every match: Explainer script, rules summary, and structured Rules card (with no worked example) present, think time set, and one simulated run at every guest count the match allows (two for a Duel match).
 
 ## Before a public release
 

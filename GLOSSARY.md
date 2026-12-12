@@ -223,7 +223,7 @@ _Avoid_: Turn (a Turn is The Cipher's), lap, wave
 ## The Masked Hand
 
 **Deal**:
-One hand of play in The Masked Hand or The Masked Table: the ante, two hidden cards each, four table cards, two betting rounds, the Accusations and the showdown. A Masked Hand has up to 7; a Masked Table up to 10.
+One hand of play in a chip match. In The Masked Hand and The Masked Table: the ante, two hidden cards each, four table cards, two betting rounds, the Accusations and the showdown. In The Brim and The Brimming Table: the ante, the brim, three cards each, the Pick, a betting round, the Refills, a second betting round and the showdown. A Masked Hand has up to 7 Deals, a Masked Table up to 10, a Brim up to 7 and a Brimming Table up to 8.
 _Avoid_: Hand (a hand is the cards), round (a round is The Weave's or The Quadrille's), game
 
 **Hand**:
@@ -239,11 +239,11 @@ The four cards every guest in a Deal shares, turned up two then two.
 _Avoid_: Community cards, board, flop
 
 **Chips**:
-What guests bet in The Masked Hand and The Masked Table; 60 each to start. In a Masked Hand, more chips after the last Deal wins; at a Masked Table, reaching the target makes a guest safe.
+What guests bet in The Masked Hand, The Masked Table, The Brim and The Brimming Table; 60 each to start. In a Masked Hand or a Brim, more chips after the last Deal wins; at a Masked Table, reaching the target makes a guest safe; at a Brimming Table, chips rank the guests still at the table.
 _Avoid_: Points, money, tokens, stack (as the chips themselves; a stack is one guest's chips)
 
 **Pot**:
-The chips bet in a Deal by the guests in it, taken by the best hand or split.
+The chips bet in a Deal by the guests in it, taken by the best hand (or, in The Brim, the goblet closest to the brim) or split.
 _Avoid_: Kitty, prize
 
 **Accusation**:
@@ -259,7 +259,7 @@ Having reached the target at a Masked Table: the guest keeps exactly the target,
 _Avoid_: Won, finished, out (out is the opposite)
 
 **Out**:
-Having no chips left to pay the ante at a Masked Table: the guest leaves the table with no comeback and ranks below everyone still playing, the last to go out highest.
+Having no chips left to pay the ante at a Masked Table or a Brimming Table: the guest leaves the table with no comeback and ranks below everyone still playing, the last to go out highest.
 _Avoid_: Bust, eliminated, dead, broke
 
 **Gift**:
@@ -283,3 +283,177 @@ _Avoid_: Offer, stake, spend (as a noun)
 **Favour**:
 What each Lot is for; the guest with more Favours wins The Vigil, and in The Candlelit Vigil Favours rank the table.
 _Avoid_: Token, badge, point, chip
+
+## The Lanterns
+
+**Lantern**:
+One of the seven a guest hangs on their Garland, each hiding a Fortune; its glow is fixed by its position. A Lantern is unshown until its guest shows it in a Showing.
+_Avoid_: Cup, slot, box, candle
+
+**Glow**:
+How brightly a Lantern burns, set by its position and carried by 1 to 4 rays: dim at both ends, then low, bright, and brightest in the middle. The only thing the rival learns of a Lantern before its Fortune is revealed.
+_Avoid_: Colour, shade, flame
+
+**Garland**:
+A guest's seven Lanterns in order with their Fortunes, built and sealed before the first Showing and kept from the rival until the unmasking.
+_Avoid_: String (a Thread is never a string), row, arrangement, secret (a secret is The Cipher's)
+
+**Fortune**:
+The whole number 0 to 9 a guest hides in a Lantern; along a Garland, Fortunes never go down, none appears more than twice, and they add up to 30 or less.
+_Avoid_: Flame, number (in game text), value, cube
+
+**Showing**:
+One play of The Lanterns: the leader shows a Lantern, the follower answers with one, both Fortunes are revealed and the higher wins it, or it is Even. The winner leads the next Showing; an Even passes the lead.
+_Avoid_: Round (a round is The Weave's or The Quadrille's), turn (The Cipher's), Lot, lighting
+
+## The Brim
+
+**Brim**:
+The limit of a Deal in The Brim and The Brimming Table: a whole number 5 to 12 drawn from the seed and shown before any card. A goblet whose total goes over it spills.
+_Avoid_: Limit, target (a target is the Masked Table's), cap (a cap limits bets)
+
+**Goblet**:
+One guest's cards in a Deal of The Brim: three dealt face down, one of them turned up in the Pick, then their pours, all face up. Its total is the sum of every card, the face-down ones included; it can go below 0.
+_Avoid_: Hand (a hand is the Masked Hand's), cup, glass
+
+**Pick**:
+The sealed step after the deal in which every guest turns one of their three cards face up; all picks are revealed together. A missed Pick turns up the first card dealt.
+_Avoid_: Showing (The Lanterns'), reveal, choice
+
+**Pour**:
+Taking one more card, face up, in a Refill.
+_Avoid_: Hit, draw, take
+
+**Settle**:
+Stopping pouring for the rest of the Deal; it is final, and it is the worst result of a missed Refill.
+_Avoid_: Hold (a Candle is held in The Vigil), stay, stand, pass
+
+**Spill**:
+A goblet whose total ends over the brim spills, and loses to every goblet that didn't; if every goblet in the showdown spilled, they split the pot.
+_Avoid_: Bust, over, burn
+
+**Refill**:
+One sealed step of The Brim in which every guest still in who hasn't settled chooses Pour or Settle; the choices are revealed together, then each pourer gets a card. Refills repeat until everyone has settled.
+_Avoid_: Round (a round is The Weave's or The Quadrille's), turn (The Cipher's), pass, draw
+
+## The Folly
+
+**Commission**:
+One go of The Folly or The Follies: the house names a number and a height, guests may Pledge, then the Mason builds. Each Commission is made from the seed on the board as it stands, and can always be built in the house's way.
+_Avoid_: Round (a round is The Weave's or The Quadrille's), turn (The Cipher's), target (the Masked Table's), target number, puzzle
+
+**Pledge**:
+The number of moves, 1 to 9, a guest declares they need to build a Commission's tower; public the moment it's made, and final. Each guest pledges at most once per Commission, and the lowest Pledge makes its guest the Mason.
+_Avoid_: Bid (a bid is The Vigil's), claim, declaration, call
+
+**Undercut**:
+The 30 seconds after a Commission's first Pledge, when any guest who hasn't pledged may pledge a strictly lower number. A Pledge made in the Undercut wins or loses 2 Laurels instead of 1.
+_Avoid_: Extra time, overtime, counter-bid
+
+**Mason**:
+The guest with a Commission's lowest Pledge, who builds its tower live on the real board, in at most their Pledge, with Undo and Reset; the only guest who ever moves a block.
+_Avoid_: Builder, winner, player
+
+**Capstone**:
+A number block (2 to 7, no sign); the only block that may top a valid tower.
+_Avoid_: Number tile, tile (a tile is The Cipher's), cap (a cap limits bets)
+
+**Brick**:
+An operator block: `+n`, `−n` or `×n`, n from 2 to 7, printing its sign and number. Every block of a valid tower below its Capstone is a Brick.
+_Avoid_: Stone (a stone is never a Thread), tile, operator tile, piece
+
+**Plinth**:
+One of the four places on The Folly's board where a stack stands, drawn as a floor line marked "=". A Plinth may be empty.
+_Avoid_: Base, column, slot
+
+**Laurels**:
+A match's score in The Folly and The Follies: the Mason wins 1 for a tower that stands and loses 1 for one that doesn't, or 2 for a Pledge made in the Undercut. They may go below 0.
+_Avoid_: Points (points are the Soirée's), score (alone), Favours (The Vigil's), chips
+
+**House's way**:
+The seeded walk of moves that made a Commission, proof that it can be built in that many; the match's only secret, shown at the unmasking, never claimed to be the fewest moves.
+_Avoid_: Solution, answer, minimum, par
+
+## The Pageant
+
+**Procession**:
+One part of The Pageant or The Cavalcade: a sequence of real flags shown in Parades, then the Search, then the reveal. A match has three, each harder than the last.
+_Avoid_: Round (a round is The Weave's or The Quadrille's), turn (The Cipher's), Showing (The Lanterns'), level, pass, stage
+
+**Parade**:
+One run of a Procession's sequence, every flag gliding past once in the same order; each Parade is quicker than the one before (three in Processions 1 and 2, two in Procession 3).
+_Avoid_: Showing (The Lanterns'), loop, repeat, pass, lap
+
+**Search**:
+The sealed step of a Procession in which every guest marks, in a grid, the flags they saw, at most as many as there are true flags, and may Seal early; marks standing at its end count.
+_Avoid_: Find phase, answer step, guess (a guess is The Cipher's), quiz
+
+**True flag**:
+A flag in the Search's grid that was in the Procession's sequence; the only flags worth a Sighting.
+_Avoid_: Answer, target (the Masked Table's), correct flag, right answer
+
+**Decoy**:
+Any flag in the Search's grid that wasn't in the sequence; a lookalike or an unrelated flag.
+_Avoid_: Wrong answer, distractor, fake
+
+**Lookalike**:
+A decoy from the same lookalike group as a flag in the sequence. A group differs either in shape or emblem, and its flags may share a Procession, or only in hue, shade or proportions, and two of its flags never share one.
+_Avoid_: Twin, copy, double
+
+**Sightings**:
+A match's score in The Pageant and The Cavalcade: one for each true flag a guest marked, 0 to 12 over a match; a decoy marked costs nothing.
+_Avoid_: Points (points are the Soirée's), score (alone), Showings (The Lanterns'), Laurels (The Folly's), hits
+
+**Seal time**:
+The time, measured by the server, from a Search opening to a guest's Seal, or the whole Search if they never sealed; summed over a match, the lower total breaks a tie on Sightings.
+_Avoid_: Speed, reaction time, time bank, Candle (The Vigil's)
+
+## The Murmur
+
+**Keeper**:
+The guest who keeps a Password in a Keeping and murmurs words near it; every guest is the Keeper once, in seat order.
+_Avoid_: Setter, giver, host (the Host is something else), clue-giver
+
+**Keeping**:
+One guest's stretch as Keeper in The Murmur: choosing a Password, then up to three Veils, ending at a right Hunch or after the third Veil.
+_Avoid_: Turn (a Turn is The Cipher's), round (The Weave's or The Quadrille's), go
+
+**Listener**:
+Any guest in a Keeping who isn't its Keeper; Listeners seal Hunches.
+_Avoid_: Guesser, player, audience (onlookers are the Gallery)
+
+**Password**:
+The word a Keeper picks from three dealt from the Password bank and keeps hidden until it is named in a Hunch or the Keeping ends.
+_Avoid_: Secret (The Cipher's), hidden word, answer, target (the Masked Table's)
+
+**Password bank**:
+The Passwords a Murmur match deals from: about 300 vocabulary entries, each with its banned list of forms, compounds and translations a Keeper may not murmur.
+_Avoid_: Secret bank, word pool, answer list
+
+**Murmur**:
+One word a Keeper tries in a Veil, from the vocabulary; public the moment it's made, with its Nearness. At most 6 a Veil.
+_Avoid_: Clue (The Cipher's), hint, try, guess (The Cipher's)
+
+**Nearness**:
+How close a word is to the Password, a stored percentage to one decimal, from 99.9% for the nearest word down; derived from the word's rank among the whole vocabulary for that Password. Never shown for the Password itself or for a Hunch.
+_Avoid_: Score, similarity, rank (in game text), temperature
+
+**The bar**:
+95.0% Nearness; the first Murmur at or over it is the Echo, and only a Keeper who reached it can take Roses for the Veil.
+_Avoid_: Threshold, target (the Masked Table's), brim (The Brim's), limit
+
+**Veil**:
+One part of a Keeping: a search for an Echo, then a sealed step of Hunches and a two-beat reveal. A Keeping has up to three.
+_Avoid_: Stage (a screen area), round (The Weave's or The Quadrille's), turn (The Cipher's), Procession (The Pageant's)
+
+**Echo**:
+The Murmur that ends a Veil's search: the first to reach the bar, or the nearest one if none did by the sixth Murmur or the deadline.
+_Avoid_: Final clue, best word, answer
+
+**Hunch**:
+The one word a Listener seals in a Veil, from the vocabulary, trying to name the Password; matched by vocabulary entry, so an English Hunch and its Arabic pair are the same. Revealed as words first, then marked right.
+_Avoid_: Guess (The Cipher's), answer, attempt, Accusation (the Masked Hand's)
+
+**Roses**:
+A match's score in The Murmur: a right Hunch takes 3, 2 or 1 in the first, second or third Veil; a Keeper who reached the bar while nobody named the Password takes 1, 2 or 3.
+_Avoid_: Points (the Soirée's), score (alone), Favours (The Vigil's), Laurels (The Folly's), Sightings (The Pageant's)
