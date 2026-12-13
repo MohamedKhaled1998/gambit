@@ -428,6 +428,64 @@ export interface MaskedHandPastDeal {
   accusations: Record<GuestId, MaskedHandAccusation | null>;
 }
 
+/** A Brim match's settings: data, so a variant (other deck, brim range, Deals, timings) changes only these. */
+export interface BrimSettings {
+  /** The deck: each card value and how many copies of it. */
+  deck: { value: number; copies: number }[];
+  /** The brim of a Deal is drawn uniformly from this range, both ends included. */
+  brim: { min: number; max: number };
+  /** Cards dealt face down to each guest. */
+  cardsDealt: number;
+  startingChips: number;
+  ante: number;
+  /** The minimum bet of each betting round. */
+  minimumBet: number[];
+  raises: number;
+  deals: number;
+  dealShownSeconds: number;
+  pickSeconds: number;
+  turnSeconds: number;
+  refillSeconds: number;
+  showdownSeconds: number;
+}
+
+/** The Brim's match definition: the common fields plus its own settings. */
+export interface BrimDef extends MatchDef, BrimSettings {
+  type: "brim";
+}
+
+/**
+ * The Brim as a guest sees it. Their own face-down cards, every guest's face-up cards once the Pick has revealed them, the brim, stacks and bets.
+ * Never a rival's face-down cards or a Pick before its reveal.
+ */
+export interface BrimView {
+  type: "brim";
+  /** The Deal now up, or for an ended match the Deals played. */
+  deal: number;
+  deals: number;
+  step: "dealt" | "picking" | "betting" | "refilling" | "ended";
+  brim: number;
+  /** The guest's own goblet: cards still face down (all three until the Pick is revealed) and cards face up. */
+  mine: { down: number[]; up: number[] };
+  /** Every guest's face-up cards: none until the Pick is revealed. */
+  up: Record<GuestId, number[]>;
+  stacks: Record<GuestId, number>;
+  pot: number;
+  cap: number;
+  /** What each guest may still bet on top of what they have in. */
+  room: number;
+  bets: Record<GuestId, number>;
+  folded: GuestId[];
+  raisesLeft: number;
+  turn: { guest: GuestId; deadline: number } | null;
+  first: GuestId;
+  /** The Pick's ready count while it is open. */
+  ready: { ready: number; of: number } | null;
+  /** Whether this guest has made their Pick (the choice itself stays hidden). */
+  sealed: boolean;
+  deadline: number | null;
+}
+
 /** The Masked Hand as a guest sees it: their own hidden cards, the table as it turns, bets and the pot. Never the other's hidden cards or Accusation before their reveal. */
 export interface MaskedHandView {
   type: "maskedHand";
@@ -921,6 +979,7 @@ export type Rejection =
   | "a raise must beat the current bet"
   | "no raises left"
   | "no such hand"
+  | "no such card"
   | "you have left"
   | "not enough guests remain"
   | "the Host cancels the game in the Foyer"

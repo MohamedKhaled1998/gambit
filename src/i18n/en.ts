@@ -758,6 +758,7 @@ export const en = {
     "a raise must beat the current bet": "A raise must beat the current bet.",
     "no raises left": "No raises are left.",
     "no such hand": "There is no such hand.",
+    "no such card": "You have no such card.",
     "you have left": "You have left the game.",
     "not enough guests remain": "Not enough guests remain.",
     "the Host cancels the game in the Foyer": "The Host cancels the game in the Foyer.",

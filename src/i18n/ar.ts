@@ -782,6 +782,7 @@ export const ar: Dictionary = {
     "a raise must beat the current bet": "يجب أن يتجاوز الرفع الرهان الحالي.",
     "no raises left": "لا رفع متبقٍّ.",
     "no such hand": "لا يد بهذا الوصف.",
+    "no such card": "ليست لديك هذه الورقة.",
     "you have left": "تمت مغادرة اللعبة.",
     "not enough guests remain": "لم يبقَ ضيوف يكفون.",
     "the Host cancels the game in the Foyer": "يلغي المضيف اللعبة من البهو.",
