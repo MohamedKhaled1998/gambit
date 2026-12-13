@@ -61,7 +61,11 @@
 .brim-row.pours { margin-top: calc(var(--w) * -0.55); }
 .brim-card { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--w); height: calc(var(--w) * 1.4); box-sizing: border-box; border-radius: calc(var(--w) * .12); border: 1px solid var(--leaf);
   background: linear-gradient(160deg, #fbf4e3, #e9dcc0); color: var(--ink); font: 700 calc(var(--w) * .55) var(--serif); box-shadow: 0 3px 8px #000a, inset 0 0 0 2px #c9a24a33; }
-.brim-card.neg { color: #6b1b2c; }
+/* the −1's own face: light ink on a dark card, a large minus sign, a downward chevron in the other two corners (never told apart by colour alone) */
+.brim-card.neg { background: linear-gradient(160deg, #2a2c3c, #12121a); color: #f4ead2; border-color: #efe6d2; box-shadow: 0 3px 8px #000a, inset 0 0 0 2px #efe6d255; }
+.brim-minus { font-size: 1.5em; line-height: .7; margin-inline-end: .04em; }
+.brim-chev { position: absolute; top: 9%; right: 9%; width: calc(var(--w) * .16); height: calc(var(--w) * .16); box-sizing: border-box; border: solid currentColor; border-width: 0 calc(var(--w) * .05) calc(var(--w) * .05) 0; transform: rotate(45deg); opacity: .85; }
+.brim-chev.b { top: auto; right: auto; bottom: 9%; left: 9%; }
 .brim-card.back { background: radial-gradient(circle at 50% 50%, #c9a24a55 0 12%, transparent 13%), repeating-linear-gradient(45deg, #3a2240, #3a2240 4px, #26162c 4px, #26162c 8px); box-shadow: 0 3px 8px #000a, inset 0 0 0 3px #26162c, inset 0 0 0 4px #c9a24a88; }
 .brim-num { line-height: 1; }
 .brim-ix { position: absolute; top: 3%; inset-inline-start: 8%; font-size: calc(var(--w) * .2); opacity: .7; line-height: 1; }

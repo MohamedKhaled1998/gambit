@@ -63,7 +63,7 @@ function Goblet({ down = [], up = [], total, spilled = false, winner = false, fl
       </div>
       {total !== undefined && (
         <div style={{ fontFamily: FONTS.serif, fontWeight: 700, fontSize: 34, color: spilled ? PALETTE.crimsonSoft : winner ? PALETTE.gold : PALETTE.paper, textDecoration: spilled ? "line-through" : "none" }}>
-          {total}
+          {typeof total === "number" && total < 0 ? "\u2212" + -total : total}
         </div>
       )}
     </div>
