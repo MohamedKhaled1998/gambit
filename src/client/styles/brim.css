@@ -1,0 +1,128 @@
+/* The Brim (and, later, The Brimming Table): a portrait oval felt table with a gold rail, goblets as real cards, your hand docked below. */
+.brim-fit { display: flex; flex-direction: column; gap: var(--space-1); min-height: 0; }
+.brim-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; container-type: size; }
+.brim-table { position: relative; width: 100%; height: 100%; }
+.brim-felt { position: absolute; inset: 7% 9%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 42%, #1f5a46 0%, #143d31 45%, #0c271f 100%);
+  box-shadow: 0 0 0 9px #3b2414, 0 0 0 10px var(--leaf), 0 0 0 13px #24150c, 0 18px 40px #000c, inset 0 0 60px #000a; }
+.brim-felt::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; border: 1px solid #c9a24a44; }
+.brim-felt::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: .25; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+.brim-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; width: 56%; text-align: center; }
+.brim-medal { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 0 4px #0c271f, 0 0 0 5px #c9a24a66, 0 0 18px #d6a82355; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, #2a2410, #12100a); }
+.brim-medal small { font-size: .5rem; letter-spacing: .2em; text-transform: uppercase; color: var(--leaf); }
+.brim-medal b { font: 700 1.7rem/1 var(--serif); color: var(--gold); }
+.brim-medal.rise { animation: brim-rise 1.2s var(--ease); }
+@keyframes brim-rise { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } }
+.brim-potrow { display: flex; align-items: flex-end; gap: 10px; }
+.brim-pot { display: flex; align-items: flex-end; gap: 3px; }
+.brim-potnum { font: 700 1rem var(--serif); color: #fff; text-shadow: 0 1px 3px #000; }
+.brim-lbl { font-size: .55rem; letter-spacing: .16em; text-transform: uppercase; color: var(--leaf); }
+.brim-deck { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.brim-deckpile { position: relative; width: 22px; height: 30px; display: block; }
+.brim-deckpile i { position: absolute; inset: 0; border-radius: 3px; border: 1px solid #c9a24a99; background: repeating-linear-gradient(45deg, #3a2240, #3a2240 3px, #26162c 3px, #26162c 6px); }
+.brim-deckpile i:nth-child(1) { transform: translate(2px, -2px); } .brim-deckpile i:nth-child(2) { transform: translate(1px, -1px); }
+.brim-curbet { font: 600 .72rem var(--sans, inherit); padding: 2px 10px; border-radius: 999px; background: #12121acc; border: 1px solid var(--leaf); }
+
+/* chips: side-view stacks of discs */
+.brim-stack { position: relative; display: inline-block; width: 20px; flex: none; }
+.brim-stack i { position: absolute; left: 0; width: 20px; height: 8px; border-radius: 50%; box-shadow: 0 1px 0 #0009, inset 0 0 0 1.5px #ffffffaa; }
+.brim-stack i::after { content: ""; position: absolute; inset: 2px 5px; border-radius: 50%; border: 1px dashed #ffffffcc; }
+.brim-stack.sm { width: 14px; } .brim-stack.sm i { width: 14px; height: 6px; }
+.brim-chipnum { font: 700 .72rem var(--serif); color: #fff; text-shadow: 0 1px 2px #000; }
+
+/* seats */
+.brim-seat { position: absolute; transform: translate(-50%, -50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 64px; }
+.brim-plate { display: flex; align-items: center; gap: 5px; background: #12121ae6; border: 1px solid #c9a24a66; border-radius: 999px; padding: 2px 8px 2px 2px; box-shadow: 0 3px 8px #000a; transition: box-shadow .2s, border-color .2s; text-align: start; }
+.brim-nm { font: 600 .72rem/1.05 var(--sans, inherit); max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brim-money { display: flex; align-items: flex-end; gap: 3px; font-size: .66rem; opacity: .9; }
+.brim-seat.turn .brim-plate { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px #d6a82388; }
+.brim-seat.dim { opacity: .5; }
+.brim-seat.win .brim-plate { border-color: var(--gold); background: #3a2d0ee6; box-shadow: 0 0 22px #d6a823aa; }
+.brim-tags { display: flex; gap: 3px; min-height: 12px; }
+.brim-tag { font: 600 .55rem var(--sans, inherit); letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: #12121acc; border: 1px solid #ffffff33; }
+.brim-first { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); color: var(--ink); font: 700 .5rem var(--sans, inherit); display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px #000; z-index: 5; transform: translate(-50%, -50%); }
+
+/* action bubbles */
+.brim-act { position: absolute; z-index: 7; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 10px; font: 700 .74rem var(--sans, inherit); white-space: nowrap; background: var(--paper); color: var(--ink); box-shadow: 0 3px 10px #000c; }
+.brim-act::after { content: ""; position: absolute; left: 50%; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.brim-act.down { transform: translate(-50%, calc(-100% - 22px)); } .brim-act.up { transform: translate(-50%, 30px); }
+.brim-act.down::after { bottom: -4px; } .brim-act.up::after { top: -4px; }
+.brim-act small { font-weight: 600; opacity: .7; margin-inline-start: 4px; }
+.brim-act.raise { background: var(--gold); } .brim-act.bet { background: #f3dc9a; } .brim-act.call { background: #9ae8c8; }
+.brim-act.fold { background: #6b6b78; color: #fff; } .brim-act.pour { background: #e7a0b2; } .brim-act.settle { background: #c3c9d6; }
+.brim-act.pop { animation: brim-pop .35s var(--ease); }
+@keyframes brim-pop { from { scale: .4; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* cards */
+.brim-cluster { position: absolute; transform: translate(-50%, -50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.brim-row { display: flex; }
+.brim-row .brim-card + .brim-card { margin-inline-start: calc(var(--w) * -0.38); }
+.brim-row.pours { margin-top: calc(var(--w) * -0.55); }
+.brim-card { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--w); height: calc(var(--w) * 1.4); box-sizing: border-box; border-radius: calc(var(--w) * .12); border: 1px solid var(--leaf);
+  background: linear-gradient(160deg, #fbf4e3, #e9dcc0); color: var(--ink); font: 700 calc(var(--w) * .55) var(--serif); box-shadow: 0 3px 8px #000a, inset 0 0 0 2px #c9a24a33; }
+.brim-card.neg { color: #6b1b2c; }
+.brim-card.back { background: radial-gradient(circle at 50% 50%, #c9a24a55 0 12%, transparent 13%), repeating-linear-gradient(45deg, #3a2240, #3a2240 4px, #26162c 4px, #26162c 8px); box-shadow: 0 3px 8px #000a, inset 0 0 0 3px #26162c, inset 0 0 0 4px #c9a24a88; }
+.brim-num { line-height: 1; }
+.brim-ix { position: absolute; top: 3%; inset-inline-start: 8%; font-size: calc(var(--w) * .2); opacity: .7; line-height: 1; }
+.brim-ix.b { top: auto; inset-inline-start: auto; bottom: 3%; inset-inline-end: 8%; transform: rotate(180deg); }
+.brim-card.deal { animation: brim-deal .55s var(--ease) both; }
+@keyframes brim-deal { from { transform: translate(var(--dx), var(--dy)) scale(.5) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.brim-card.flip { animation: brim-flip .5s var(--ease) both; }
+@keyframes brim-flip { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+.brim-badge { font: 700 .7rem var(--serif); padding: 1px 7px; border-radius: 999px; background: #12121ae6; border: 1px solid var(--leaf); color: #fff; }
+.brim-badge.spill { border-color: #e46a5e; color: #ffb1a8; background: #3a1010e6; }
+/* a fold throws the goblet into the centre */
+.brim-cluster.muck .brim-row { animation: brim-muck .65s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes brim-muck { 0% { transform: none; opacity: 1; } 30% { transform: translate(calc(var(--tx) * -0.06), calc(var(--ty) * -0.06 - 8px)) rotate(-6deg); } 100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(.55); opacity: 0; } }
+
+/* bets and chips in flight */
+.brim-bet { position: absolute; transform: translate(-50%, -50%); z-index: 3; display: flex; align-items: flex-end; gap: 3px; }
+.brim-bet.fly { animation: brim-flyin .45s var(--ease) both; }
+@keyframes brim-flyin { from { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2); opacity: .4; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.brim-mover { position: absolute; z-index: 8; transform: translate(-50%, -50%); display: flex; align-items: flex-end; gap: 3px; animation: brim-mover var(--dur) var(--ease) both; pointer-events: none; }
+@keyframes brim-mover { 0% { transform: translate(-50%, -50%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))); opacity: 0; } }
+
+/* your hand, docked below the table */
+.brim-dock { flex: none; border-top: 1px solid #c9a24a44; padding: var(--space-2) var(--space-1) var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); align-items: center; }
+.brim-dock.folded { opacity: .4; filter: grayscale(.6); }
+.brim-hand { display: flex; justify-content: center; align-items: flex-end; gap: 8px; padding-bottom: 14px; }
+.brim-slot { position: relative; display: inline-block; padding: 0; margin: 0; min-height: 0; border: 0; background: none; color: inherit; transition: transform .25s var(--ease); }
+.brim-slot:disabled { opacity: 1; }
+.brim-slot .brim-card { --w: 54px; }
+.brim-slot.pickable { cursor: pointer; }
+.brim-slot.pickable:hover { transform: translateY(-6px); }
+.brim-slot.sel, .brim-slot.sel:hover { transform: translateY(-14px); }
+.brim-slot.sel .brim-card { box-shadow: 0 0 0 3px var(--gold), 0 10px 18px #000c; }
+.brim-note { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font: 600 .52rem var(--sans, inherit); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--leaf); }
+.brim-note.hid { color: #ffffff88; }
+.brim-meter { font-size: var(--text-sm); }
+.brim-meter b { font: 700 1rem var(--serif); }
+.brim-meter .spill { color: #ffb1a8; }
+.brim-wait, .brim-ready { text-align: center; font-size: var(--text-sm); margin: 0; opacity: .9; }
+
+/* your controls, in the shell's dock */
+.brim-line { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); margin-bottom: var(--space-1); }
+.brim-stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.brim-stepper output { font: 700 1.4rem var(--serif); min-width: 2.5rem; text-align: center; }
+.brim-actions { display: flex; gap: var(--space-2); }
+.brim-actions > * { flex: 1; width: auto; }
+.brim-refill { display: flex; gap: var(--space-2); }
+.brim-refill button { flex: 1; min-height: 58px; font: 700 1.15rem var(--serif); }
+.brim-pour { background: linear-gradient(#8a2a45, #5e1529); border-color: #d36b85; }
+.brim-settle { background: #c9a24a1f; }
+
+/* the unmasking */
+.brim-unmask-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.brim-unmask-head { display: flex; justify-content: space-between; align-items: baseline; }
+.brim-unmask-goblet { display: flex; align-items: center; gap: var(--space-2); padding: 2px 0; }
+.brim-unmask-goblet.dim { opacity: .65; }
+.brim-unmask-who { min-width: 4.5rem; text-align: start; font-size: var(--text-sm); }
+.brim-unmask-cards { display: inline-flex; flex: 1; }
+.brim-unmask-cards .brim-card + .brim-card { margin-inline-start: 3px; }
+.brim-unmask-total { font: 700 var(--text-sm) var(--serif); }
+.brim-unmask-total.spill { color: #ffb1a8; }
+.brim-unmask-took { margin: 2px 0 0; font-size: var(--text-sm); }
+.brim-unmask-chips { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: flex; justify-content: space-around; }
+
+@media (prefers-reduced-motion: reduce) { .brim-card.deal, .brim-card.flip, .brim-medal.rise, .brim-bet.fly, .brim-act.pop { animation: none; } }

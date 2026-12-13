@@ -184,6 +184,7 @@ describe("the showdown", () => {
       ben: { down: [2, -1], up: [5], total: 6, spilled: false },
     });
     expect(view(s, "ben").showdown).toEqual(v.showdown);
+    expect(v.winners).toEqual(["ana"]);
     expect(brim.nextDeadline(s)).toBe(NOW + 5_000);
     expect(brim.tick(s, NOW + 4_999)).toBe(s);
   });

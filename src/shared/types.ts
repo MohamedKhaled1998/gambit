@@ -469,6 +469,11 @@ export interface BrimView {
   mine: { down: number[]; up: number[] };
   /** Every guest's face-up cards: none until the Pick is revealed. */
   up: Record<GuestId, number[]>;
+  /** How many cards each guest still holds face down (a count only), and how many are left in the deck. */
+  downs: Record<GuestId, number>;
+  deck: number;
+  /** The betting round now open or last played: 1 (minimum bet 1) or 2 (minimum 2). */
+  betRound: 1 | 2;
   stacks: Record<GuestId, number>;
   pot: number;
   cap: number;
@@ -487,6 +492,8 @@ export interface BrimView {
   settled: GuestId[];
   /** At the showdown, every goblet still in, shown whole; otherwise null. A folded goblet is never shown. */
   showdown: Record<GuestId, { down: number[]; up: number[]; total: number; spilled: boolean }> | null;
+  /** At the showdown, who takes the pot (two guests when it splits); empty otherwise. */
+  winners: GuestId[];
   deadline: number | null;
 }
 

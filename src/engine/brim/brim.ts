@@ -163,6 +163,9 @@ export const brim: BrimType = {
       brim: state.brim,
       mine: open ? { down: [...(state.down[guest] ?? [])], up: [...(state.up[guest] ?? [])] } : { down: [], up: [] },
       up: Object.fromEntries(state.guests.map((g) => [g, [...(state.up[g] ?? [])]])),
+      downs: Object.fromEntries(state.guests.map((g) => [g, open ? (state.down[g] ?? []).length : 0])),
+      deck: open ? state.deck.length : 0,
+      betRound: b && b.round > 0 ? 2 : 1,
       stacks: Object.fromEntries(state.guests.map((g) => [g, open ? state.chips[g]! - state.def.ante - (b ? putIn(b, g) : 0) : state.chips[g]!])),
       pot: open ? pot(state) : 0,
       cap: open && b ? b.cap : 0,
@@ -176,6 +179,7 @@ export const brim: BrimType = {
       sealed,
       settled: open ? [...state.settled] : [],
       showdown: state.step === "showdown" ? showdownOf(state) : null,
+      winners: state.step === "showdown" ? showdownWinners(state, state.betting!.inDeal) : [],
       deadline: deadlineOf(state),
     };
   },
