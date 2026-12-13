@@ -878,6 +878,12 @@ export const ar: Dictionary = {
     "that's the Password itself": "تلك هي كلمة السرّ نفسها.",
     "that word is on the banned list": "هذه الكلمة في القائمة الممنوعة.",
     "that word has already been murmured": "هذه الكلمة هُمِس بها من قبل.",
+    "no such Plinth": "لا توجد قاعدة كهذه.",
+    "that Plinth is empty": "هذه القاعدة فارغة.",
+    "can't lift onto the same Plinth": "لا يمكنك الرفع إلى القاعدة نفسها.",
+    "a lift takes at least 1 block": "يتطلّب الرفع كتلة واحدة على الأقل.",
+    "a flip takes at least 2 blocks": "يتطلّب القلب كتلتين على الأقل.",
+    "not enough blocks on that Plinth": "لا توجد كتل بهذا العدد على هذه القاعدة.",
   },
 
   serverError: {
