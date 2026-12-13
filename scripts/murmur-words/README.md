@@ -37,11 +37,11 @@ Embed each language separately using `Represent the semantic concept: {word}`. F
 
 ## Model decision
 
-**BGE-M3 is provisional.** It runs locally and supports both languages. The OpenAI comparison is pending because no API key was available. No head-to-head winner has been established.
+**BGE-M3 is the model (decided 2026-12-13).** It is MIT-licensed, runs locally on CPU at no cost and embeds English and Arabic in one space. The planned side-by-side with OpenAI text-embedding-3-large was dropped rather than run: it would need a paid API key and an upload of the whole vocabulary, and no single-word Arabic benchmark would settle it anyway. Its job, checking that the neighbour lists read as fair, is done by the top-20 review below, the native-speaker Arabic review and playtests.
 
 The first pass through the local top twenties found useful links such as camera to lens and rain to umbrella, but also apparent sound matches such as gorilla to tortilla. The second pass dropped the flagged neighbours, retired 32 affected Passwords and reviewed their replacements. For example, otter ranked oyster and shutter first, so it stayed out of the bank. Storm ranked sandstorm, cyclone and rain. The first is banned as a compound. Some weak associations remain, especially among animal names. The review removes mercury because the Arabic noun names only the metal while the neighbours suggest the planet. It consolidates regional duplicates such as railway and railroad. The expanded list includes further food and profession names. The review discarded sound associations including cheetah to cheddar. The build uses the pinned Node runtime packages. Replaying the earlier vectors reproduced all 300 original ranking rows. Fresh inference may shift close ranks across runtime versions. This pass still needs a native Arabic playtest.
 
-For a paid comparison, set `OPENAI_API_KEY` in the repository's ignored `.env`. The following command uploads prompts for **the entire vocabulary** to OpenAI so each sample Password can rank all candidates.
+The comparison code is kept in case the choice is ever revisited. For a paid comparison, set `OPENAI_API_KEY` in the repository's ignored `.env`. The following command uploads prompts for **the entire vocabulary** to OpenAI so each sample Password can rank all candidates.
 
 ```powershell
 node scripts/murmur-words/cli.mts compare --allow-upload

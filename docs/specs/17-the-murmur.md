@@ -35,7 +35,7 @@ Every match in the library is about numbers, cards, tiles, time or memory; none 
   - A pair's closeness to a Password is the mean of its English and its Arabic cosine similarity.
   - The whole vocabulary is ranked per Password, and the percentage is derived from rank: 99.9% for rank 1, 95.0% for rank 15, about 40% for rank 300, and under 40% beyond. The exact curve is in the prototype's `pctOf`.
   - Each value is stored to one decimal and is never computed at play time.
-- **The model hand-check:** compare **BGE-M3** (MIT, run locally) with **OpenAI text-embedding-3-large** on about 30 sample Passwords. The script writes both models' top 20 for each, side by side, in a review sheet. Keep the model whose neighbour lists read better, and record the choice and why in the README. This needs the OpenAI key in `.env`; no single-word Arabic benchmark exists, hence the hand check.
+- **The model:** **BGE-M3** (MIT, run locally). A side-by-side with OpenAI text-embedding-3-large on about 30 sample Passwords was planned and then dropped (2026-12-13): it needed a paid key and an upload of the whole vocabulary. The top-20 review, the native-speaker Arabic review and playtests check the neighbour lists instead. The README records the choice and why.
 - **The top-20 review:** the script writes every Password's top 20 to a review file. The review flags odd neighbours (words with several senses, quirks of the source text), merges near-duplicates and fills the banned lists. The file is committed with its review marks; the script reads them back and drops or merges what was flagged.
 - **Arabic normalisation** for matching typed text: أ/إ/آ → ا, ة → ه, ى → ي, vowel marks stripped. CI checks that no two entries normalise to the same form in a language.
 - **CI data checks:**
@@ -206,7 +206,7 @@ Every match in the library is about numbers, cards, tiles, time or memory; none 
   - the Arabic Rules card and captions, in the register of `arabic-glossary.md`.
   
   The Murmur doesn't ship until it's done.
-- **Sign off the model hand-check and the top-20 review** (ticket 1): that the neighbour lists read as fair to a person in both languages.
+- **Sign off the top-20 review** (ticket 1): that the neighbour lists read as fair to a person in both languages.
 - **Playtest tuning:** the bar (95.0%), Murmurs a Veil (6), the search (45 s), Hunches (25 s), Roses 3/2/1 and +1/+2/+3. Also whether the Ladder and the keyboard fit at 6 guests on a 375×667 phone.
 
 ## After it lands (a person, not Sandcastle)
