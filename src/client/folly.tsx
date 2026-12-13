@@ -101,19 +101,20 @@ function GuestStrip({
   const name = !demo && id === you ? t("common.you") : guest.name;
   const pledge = view.pledges[id];
   const isLowest = view.lowest?.guest === id;
-  const isMason = view.mason === id && view.step === "build";
-  const away = view.absent.includes(id) || !!guest.disconnected;
+    const isMason = view.mason === id && view.step === "build";
+  const hasLeft = view.left.includes(id);
+  const away = !hasLeft && (view.absent.includes(id) || !!guest.disconnected);
   const laurels = view.laurels[id] ?? 0;
-  const showPlaceholder = !pledge && (view.step === "opening" || view.step === "undercut");
+  const showPlaceholder = !pledge && !hasLeft && (view.step === "opening" || view.step === "undercut");
 
   return (
-    <div className={`folly-guest${isMason ? " mason" : ""}${away ? " away" : ""}${compact ? " compact" : ""}`}>
-      <MaskIcon mask={guest.mask} size={compact ? 22 : 26} />
+    <div className={`folly-guest${isMason ? " mason" : ""}${away ? " away" : ""}${hasLeft ? " left" : ""}${compact ? " compact" : ""}`}>
+      <MaskIcon mask={guest.mask} size={compact ? 20 : 26} />
       <span className="folly-who">
         <span className="folly-name">
-          {name}
-          {isMason && ` · ${t("folly.mason")}`}
-          {away && ` · ${t("folly.away")}`}
+          <span className="folly-name-label">{name}</span>
+          {isMason && <span className="folly-tag"> · {t("folly.mason")}</span>}
+          {hasLeft ? <span className="folly-tag"> · {t("folly.left")}</span> : away && <span className="folly-tag"> · {t("folly.away")}</span>}
         </span>
         <span className="folly-pts">
           {plural("folly.laurels", Math.abs(laurels), { signed: signedIsolated(laurels) })}
@@ -136,19 +137,23 @@ export function FollyScreen({
   view,
   guests,
   you,
+  now,
   act,
   demo = false,
 }: {
   view: FollyView;
   guests: PublicGuest[];
   you: string;
+  now?: number;
   act: Act;
   demo?: boolean;
 }) {
   const { t, n: plural } = useI18n();
   const me = guests.find((g) => g.id === you) ?? guests[0]!;
   const rivals = guests.filter((g) => g.id !== me.id);
-  const isMason = !demo && view.step === "build" && view.mason === me.id;
+  const topSeats = demo ? guests : rivals;
+  const hasLeftMe = !demo && view.left.includes(me.id);
+  const isMason = !demo && !hasLeftMe && view.step === "build" && view.mason === me.id;
   const movesAllowed = view.movesAllowed ?? 0;
   const canMove = isMason && view.movesUsed < movesAllowed;
 
@@ -347,6 +352,16 @@ export function FollyScreen({
     sendMove({ type: "lift", from: sel.plinth, to: plinth, count: sel.count });
   };
 
+  const inGrace =
+    view.step === "build" &&
+    !!view.mason &&
+    view.absent.includes(view.mason) &&
+    !view.left.includes(view.mason);
+  const graceSeconds =
+    inGrace && view.deadline !== null && now !== undefined
+      ? Math.max(0, Math.ceil((view.deadline - now) / 1000))
+      : 5;
+
   // Narrator one-line caption below the Commission tiles.
   const caption = (() => {
     if (view.step === "opening") return t("folly.caption.opening");
@@ -354,6 +369,9 @@ export function FollyScreen({
       return t("folly.caption.undercut", { name: nm(view.lowest.guest), n: view.lowest.moves });
     }
     if (view.step === "build" && view.mason && view.movesAllowed !== null) {
+      if (inGrace) {
+        return t("folly.caption.buildGrace", { name: nm(view.mason), seconds: graceSeconds });
+      }
       if (isMason) {
         return allUsedHint
           ? t("folly.caption.allUsed")
@@ -362,6 +380,9 @@ export function FollyScreen({
       return t("folly.caption.buildOther", { name: nm(view.mason), moves: plural("folly.movesCount", view.movesAllowed) });
     }
     if (view.step === "result" && view.lastResult) {
+      if (view.lastResult.delta === 0 && !view.lastResult.stood) {
+        return t("folly.caption.masonLeft", { name: nm(view.lastResult.mason) });
+      }
       return t(view.lastResult.stood ? "folly.caption.resultStood" : "folly.caption.resultFell");
     }
     return "";
@@ -392,13 +413,13 @@ export function FollyScreen({
             </div>
           </div>
         )}
-        <div className="folly-caption" role="status">{caption}</div>
+        <div className={`folly-caption${inGrace ? " grace" : ""}`} role="status">{caption}</div>
       </div>
 
-      {/* Rival strip(s) above board */}
-      <div className={`folly-guests${rivals.length > 2 ? " crowded" : ""}`}>
-        {rivals.map((r) => (
-          <GuestStrip key={r.id} guest={r} view={view} you={you} demo={demo} compact={rivals.length > 2} />
+      {/* Rival strip(s) above board, or all seats in a neutral table layout for onlookers */}
+      <div className={`folly-guests${topSeats.length > 2 ? " crowded" : ""}${topSeats.length === 4 ? " four" : ""}`}>
+        {topSeats.map((r) => (
+          <GuestStrip key={r.id} guest={r} view={view} you={you} demo={demo} compact={topSeats.length > 2} />
         ))}
       </div>
 
@@ -459,10 +480,12 @@ export function FollyScreen({
       {/* Hint line for Mason when nothing is selected */}
       {canMove && !sel && <div className="folly-hint">{t("folly.hint")}</div>}
 
-      {/* Your strip below board */}
-      <div className="folly-guests">
-        <GuestStrip guest={me} view={view} you={you} demo={demo} />
-      </div>
+      {/* Your strip below board (guests only; onlookers see all seats above in neutral table order) */}
+      {!demo && (
+        <div className="folly-guests">
+          <GuestStrip guest={me} view={view} you={you} demo={demo} />
+        </div>
+      )}
 
       {/* Floating drag ghost */}
       {drag?.active && (
@@ -492,7 +515,7 @@ export function FollyScreen({
               ? t("folly.builtTitle", { name: nm(view.lastResult.mason), number: view.commission?.number ?? "", height: view.commission?.height ?? "" })
               : t("folly.fellTitle", { name: nm(view.lastResult.mason) })}
           </h3>
-          <div className={`folly-delta ${view.lastResult.delta > 0 ? "up" : "down"}`} dir="ltr">
+          <div className={`folly-delta ${view.lastResult.delta > 0 ? "up" : view.lastResult.delta < 0 ? "down" : ""}`} dir="ltr">
             {view.lastResult.delta > 0 ? `+${view.lastResult.delta}` : signedIsolated(view.lastResult.delta)}
           </div>
           <div className="folly-banner-sub">
@@ -503,7 +526,7 @@ export function FollyScreen({
       )}
 
       {/* Dock controls */}
-      {!demo && (view.step === "opening" || view.step === "undercut") && (
+      {!demo && !hasLeftMe && (view.step === "opening" || view.step === "undercut") && (
         <DockSlot>
           {myPledge ? (
             <>
@@ -689,7 +712,7 @@ export function FollyUnmasked({
                   : (
                     <>
                       {t(entry.stood ? "folly.unmask.builtIt" : "folly.unmask.fellShort", { name: nm(entry.mason) })}{" "}
-                      <b className={entry.laurelDelta > 0 ? "up" : "down"} dir="ltr">
+                      <b className={entry.laurelDelta > 0 ? "up" : entry.laurelDelta < 0 ? "down" : ""} dir="ltr">
                         {entry.laurelDelta > 0 ? `+${entry.laurelDelta}` : signedIsolated(entry.laurelDelta)}
                       </b>
                     </>
