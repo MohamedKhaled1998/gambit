@@ -854,6 +854,12 @@ export const en = {
     "that's the Password itself": "That's the Password itself.",
     "that word is on the banned list": "That word is on the banned list.",
     "that word has already been murmured": "That word has already been murmured.",
+    "no such Plinth": "There is no such Plinth.",
+    "that Plinth is empty": "That Plinth is empty.",
+    "can't lift onto the same Plinth": "You can't lift onto the same Plinth.",
+    "a lift takes at least 1 block": "A lift takes at least 1 block.",
+    "a flip takes at least 2 blocks": "A flip takes at least 2 blocks.",
+    "not enough blocks on that Plinth": "There aren't that many blocks on that Plinth.",
   } as const satisfies Record<Rejection, string>,
 
   /** What the server says that isn't a rules rejection. */

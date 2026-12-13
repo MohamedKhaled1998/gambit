@@ -616,6 +616,31 @@ export interface MaskedHandUnmasking {
   why: "ante" | "chips" | "level";
 }
 
+/** An operator on a Folly Brick: `+`, `−`, or `×`. */
+export type FollyOp = "+" | "−" | "×";
+
+/** One of the 16 blocks on a Folly board, keeping a stable `id` across moves. */
+export type FollyBlock =
+  | { id: string; kind: "capstone"; n: number }
+  | { id: string; kind: "brick"; op: FollyOp; n: number };
+
+/** A stack of blocks on one Plinth, ordered top-down (index 0 is the top block). */
+export type FollyStack = FollyBlock[];
+
+/** The four Plinths of a Folly board, each holding a top-down stack (empty for an empty Plinth). */
+export type FollyBoard = FollyStack[];
+
+/** A move on the Folly board: lift the top `count` blocks onto another Plinth, or flip the top `count` in place. */
+export type FollyMove =
+  | { type: "lift"; from: number; to: number; count: number }
+  | { type: "flip"; plinth: number; count: number };
+
+/** A Commission's goal: a valid tower of this exact `number` and `height`. */
+export interface FollyCommission {
+  number: number;
+  height: number;
+}
+
 /** One entry of The Murmur's bilingual vocabulary, shared by English and Arabic devices. */
 export interface MurmurWord {
   id: string;
@@ -1062,7 +1087,13 @@ export type Rejection =
   | "that word isn't in the vocabulary"
   | "that's the Password itself"
   | "that word is on the banned list"
-  | "that word has already been murmured";
+  | "that word has already been murmured"
+  | "no such Plinth"
+  | "that Plinth is empty"
+  | "can't lift onto the same Plinth"
+  | "a lift takes at least 1 block"
+  | "a flip takes at least 2 blocks"
+  | "not enough blocks on that Plinth";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
