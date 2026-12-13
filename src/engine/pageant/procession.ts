@@ -8,6 +8,10 @@ export type Procession = {
   readonly trueFlags: readonly FlagCode[];
 };
 
+// Cap shared flags even when a seed happens to favour the broadcast's sequence.
+const broadcastSequenceFlags = new Set<FlagCode>(["NI", "IS", "VU", "BI", "TL", "GT", "CI", "MU", "GM", "MW"]);
+const maxBroadcastFlags = 4;
+
 const flagCodes = Object.keys(FLAG_BANK) as FlagCode[];
 const hueOnlyGroups = LOOKALIKE_GROUPS.filter((group) => group.kind === "hue-only");
 const shapeGroups = LOOKALIKE_GROUPS.filter((group) => group.kind === "shape");
@@ -22,12 +26,17 @@ function excludeHueLookalikes(flag: FlagCode, unavailable: Set<FlagCode>): void 
 }
 
 function takeFlags(
-  candidates: readonly FlagCode[], count: number, unavailable: Set<FlagCode>,
+  candidates: readonly FlagCode[], count: number, unavailable: Set<FlagCode>, broadcastLimit = Infinity,
 ): FlagCode[] {
   const flags: FlagCode[] = [];
+  let broadcastCount = 0;
   for (const flag of candidates) {
     if (flags.length === count) break;
     if (unavailable.has(flag)) continue;
+    if (broadcastSequenceFlags.has(flag)) {
+      if (broadcastCount === broadcastLimit) continue;
+      broadcastCount++;
+    }
     flags.push(flag);
     excludeHueLookalikes(flag, unavailable);
   }
@@ -41,7 +50,7 @@ export function drawProcessions(
   const processions = settings.map((rules) => {
     const unavailable = new Set(used);
     const [candidates, sequenceSeed] = shuffle(seed, flagCodes);
-    const sequence = takeFlags(candidates, rules.sequenceSize, unavailable);
+    const sequence = takeFlags(candidates, rules.sequenceSize, unavailable, maxBroadcastFlags);
     const [shuffledSequence, trueFlagSeed] = shuffle(sequenceSeed, sequence);
     const trueFlags = shuffledSequence.slice(0, rules.trueFlagCount);
 
