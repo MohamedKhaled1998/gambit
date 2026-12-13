@@ -12,9 +12,11 @@ import type { GuestId, MatchDef, Ranking, Rejection, Unmasking } from "../shared
  * places from the top, which a Duel series reads as a win or, for a shared first place, a tie it replays. A new match on an existing match type is data, and
  * needs no code change.
  */
+export type MatchPresence = { absent: readonly GuestId[]; left: readonly GuestId[] };
+
 export interface MatchType<Def extends MatchDef = MatchDef, State = unknown, Act = unknown> {
   /** The state of a match that starts at `at` between these guests, in seat order; every random draw comes from `seed`. */
-  start(def: Def, guests: readonly GuestId[], seed: number, at: number): { state: State; seed: number };
+  start(def: Def, guests: readonly GuestId[], seed: number, at: number, presence?: MatchPresence): { state: State; seed: number };
   /** A guest's action, final once accepted. */
   apply(state: State, action: Act, guest: GuestId, now: number): { ok: true; state: State } | { ok: false; reason: Rejection };
   /** The clock: runs every step whose deadline has passed, giving a guest who didn't act the step's worst result. */
@@ -24,8 +26,8 @@ export interface MatchType<Def extends MatchDef = MatchDef, State = unknown, Act
   viewFor(state: State, guest: GuestId): unknown;
   /** The match's final state as both guests and the Gallery see it when it ends; built from the finished state alone, and null while the match is running. */
   unmasking(state: State): Unmasking | null;
-  /** A guest dropped (`here` false) or returned; a match with no Grace returns the state unchanged. */
-  presence(state: State, guest: GuestId, here: boolean, now: number): State;
+  /** A guest dropped or returned. The optional table snapshot includes other changes from the same update. */
+  presence(state: State, guest: GuestId, here: boolean, now: number, table?: MatchPresence): State;
   /** A guest left for good; a match with no Leaving rule of its own returns the state unchanged. */
   leave(state: State, guest: GuestId, now: number): State;
   /** Optional hook for match types that must settle continuous state when paused at `now`. */

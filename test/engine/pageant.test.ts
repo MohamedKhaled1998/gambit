@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { pageant, type PageantState } from "../../src/engine/pageant/pageant";
+import { THE_CAVALCADE } from "../../src/content/pageant";
 import { PAGEANT_PROCESSIONS } from "../../src/engine/pageant/data";
 import type { PageantAction, PageantDef } from "../../src/shared/types";
 
@@ -184,26 +185,29 @@ describe("The Pageant's Ranking", () => {
   });
 });
 
-describe("The Pageant's hidden information", () => {
+describe.each([2, 3, 4, 5, 6, 7, 8])("Pageant hidden information with %i guests", (count) => {
+  const guests = Array.from({ length: count }, (_, i) => `g${i}`);
+  const entry = count === 2 ? def : THE_CAVALCADE;
   it("keeps a guest's marks and seal time hidden and publishes only the anonymous sealed count", () => {
     fc.assert(fc.property(
       fc.integer(),
       fc.uniqueArray(fc.integer({ min: 0, max: 11 }), { minLength: 1, maxLength: 3 }),
       fc.integer({ min: 100, max: 39_800 }),
-      fc.boolean(),
-      (seed, marks, time, swapGuests) => {
-        const [guest, rival] = swapGuests ? ["ben", "ana"] : ["ana", "ben"];
-        const search = pageant.tick(pageant.start(def, ["ana", "ben"], seed, 0).state, searchAt);
+      fc.integer({ min: 0, max: count - 1 }),
+      (seed, marks, time, seat) => {
+        const guest = guests[seat]!;
+        const rival = guests[(seat + 1) % count]!;
+        const search = pageant.tick(pageant.start(entry, guests, seed, 0).state, searchAt);
         const marked = marks.reduce((state, cell) => act(state, { type: "mark", cell }, guest), search);
         const sealed = act(marked, { type: "seal" }, guest, searchAt + time);
         const laterSeal = act(search, { type: "seal" }, guest, searchAt + time + 100);
         const otherSeal = act(search, { type: "seal" }, rival, searchAt + time);
-        for (const observer of [rival, "onlooker"]) {
+        for (const observer of [...guests.filter((g) => g !== guest), "onlooker"]) {
           const before = view(search, observer);
           expect(view(marked, observer)).toEqual(before);
           expect(view(sealed, observer)).toEqual({
             ...before,
-            search: { ...before.search, ready: { ready: 1, of: 2 } },
+            search: { ...before.search, ready: { ready: 1, of: count } },
           });
           expect(view(laterSeal, observer)).toEqual(view(sealed, observer));
         }
@@ -214,7 +218,7 @@ describe("The Pageant's hidden information", () => {
 
   it("keeps the true flags and unshown sequence out of every view before the reveal", () => {
     fc.assert(fc.property(fc.integer(), fc.integer({ min: 0, max: 5 }), (seed, shown) => {
-      const first = pageant.start(def, ["ana", "ben"], seed, 0).state;
+      const first = pageant.start(entry, guests, seed, 0).state;
       const parade = pageant.tick(first, shown * 1_200);
       const original = first.processions[0]!;
       const sequence = [...original.sequence];
@@ -226,7 +230,7 @@ describe("The Pageant's hidden information", () => {
       ];
       for (const changed of hiddenChanges) {
         const variant = { ...parade, processions: [changed, ...first.processions.slice(1)] };
-        for (const observer of ["ana", "ben", "onlooker"]) {
+        for (const observer of [...guests, "onlooker"]) {
           expect(view(variant, observer)).toEqual(view(parade, observer));
           expect(view(pageant.tick(variant, searchAt), observer)).toEqual(view(pageant.tick(parade, searchAt), observer));
         }

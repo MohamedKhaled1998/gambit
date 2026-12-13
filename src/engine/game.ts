@@ -372,7 +372,10 @@ function matchPresence(before: GameState, after: GameState, now: number): GameSt
   for (const g of after.guests) {
     const was = !before.absent.includes(g.id);
     const here = !after.absent.includes(g.id);
-    if (was !== here) matchState = run.type.presence(matchState, g.id, here, now);
+    if (was !== here) matchState = run.type.presence(matchState, g.id, here, now, {
+      absent: after.absent,
+      left: after.left ?? [],
+    });
   }
   return matchState === run.state ? after : settle(after, matchState, now);
 }
@@ -530,11 +533,11 @@ function leaveSoiree(state: GameState, guest: GuestId, now: number): ApplyResult
   const left = [...before.left, guest];
   const absent = state.absent.includes(guest) ? state.absent : [...state.absent, guest];
   let next: GameState = { ...state, left, absent };
-  next = matchPresence(before, next, at);
   if (next.phase === "match" && next.match && !next.match.intro) {
     const run = matchOf(next.match);
     next = settle(next, run.type.leave(run.state, guest, at), at);
   }
+  next = matchPresence(before, next, at);
   next = endBelowMinimum(next, now);
   if (next.paused && guest === next.host && next.phase !== "ended") {
     return { ok: true, state: resumeState(next, now) };
@@ -550,7 +553,10 @@ function advanceIntro(state: GameState, now: number): GameState {
   }
   const type = MATCH_TYPES[def.type] as unknown as MatchType;
   const [matchSeed, seed] = drawInt(state.seed, 0, 0x7fffffff);
-  const { state: matchState } = type.start(def, state.guests.map((g) => g.id), matchSeed, now);
+  const { state: matchState } = type.start(def, state.guests.map((g) => g.id), matchSeed, now, {
+    absent: state.absent,
+    left: state.left ?? [],
+  });
   return settle({ ...state, seed }, matchState, now, def);
 }
 

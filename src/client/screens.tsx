@@ -12,7 +12,7 @@ import { WeaveScreen } from "./weave";
 import { FigurePatterns, QuadrilleScreen } from "./quadrille";
 import { VigilScreen, VigilUnmasked } from "./vigil";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
-import { PageantScreen, PageantUnmasked, usePageantFlags } from "./pageant";
+import { PageantScoreStrip, PageantScreen, PageantUnmasked, usePageantFlags } from "./pageant";
 import { LanternsScreen, LanternsUnmasked } from "./lanterns";
 import { FIGURES } from "../content/quadrille";
 import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
@@ -1012,6 +1012,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
   const now = useServerNow(offset);
   const displayNow = view.paused ? view.paused.at : now;
   const notice = useSound(view, displayNow);
+  const matchView = view.phase === "match" ? view.match.view : null;
   usePageantFlags(view.phase === "match" && (view.match.matchId === "the-pageant" || view.match.matchId === "the-cavalcade" || view.match.view?.type === "pageant"));
   const [menu, setMenu] = useState(false);
   const head = headerFor(view, i18n);
@@ -1028,7 +1029,7 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
         phaseKey={phaseKeyOf(view)}
         watching={isOnlooker(view)}
         overlay={view.paused ? <PauseOverlay view={view} act={act} error={error} /> : undefined}
-        header={
+        header={<>
           <ShellHeader
             phase={head.phase}
             deadline={head.deadline}
@@ -1039,7 +1040,8 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
             onMenu={() => setMenu(true)}
             action={pauseBtn}
           />
-        }
+          {matchView?.type === "pageant" && <PageantScoreStrip totals={matchView.totals} guests={view.guests} />}
+        </>}
       >
         {isOnlooker(view) && <WatchBand />}
         <Caption narrator={view.narrator} now={displayNow} />

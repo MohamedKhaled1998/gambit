@@ -1,7 +1,7 @@
 import type { GuestId, PageantAction, PageantDef, PageantReveal, PageantUnmasking, PageantView } from "../../shared/types";
-import type { MatchType } from "../match-type";
+import type { MatchPresence, MatchType } from "../match-type";
 import { rankingOf } from "../ranking";
-import { openSealed, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
+import { openSealed, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
 import { FLAG_BANK } from "./data";
 import { drawProcessions, type Procession } from "./procession";
 
@@ -16,6 +16,8 @@ type Phase =
 export interface PageantState {
   def: PageantDef;
   guests: GuestId[];
+  absent?: GuestId[];
+  left?: GuestId[];
   processions: readonly Procession[];
   procession: number;
   phase: Phase;
@@ -53,7 +55,7 @@ function onDeadline(state: PageantState, at: number): PageantState {
     case "pause":
       return { ...state, phase: parade(procession, phase.nextParade, 0, at) };
     case "gap": {
-      const seals = openSealed(state.guests, () => true, settings.searchMs, at, settings.searchMs);
+      const seals = openSealed(state.guests, (guest) => !state.absent?.includes(guest), settings.searchMs, at, settings.searchMs);
       return { ...state, phase: { step: "search", startsAt: at, seals, marks: {} } };
     }
     case "search":
@@ -111,26 +113,38 @@ function hasUncatchableLead(state: PageantState, next: number): boolean {
 }
 
 function rankTotals(state: PageantState, totals: PageantView["totals"]) {
-  return rankingOf(state.guests,
+  const left = state.left ?? [];
+  const ranking = rankingOf(state.guests.filter((guest) => !left.includes(guest)),
     Object.fromEntries(totals.map(({ guest, sightings }) => [guest, sightings])),
     [Object.fromEntries(totals.map(({ guest, sealTimeMs }) => [guest, -sealTimeMs]))]);
+  return [...ranking, ...[...left].reverse().map((guest) => [guest])];
+}
+
+function tick(state: PageantState, now: number): PageantState {
+  let at = nextDeadline(state);
+  while (at !== null && now >= at) {
+    state = onDeadline(state, at);
+    at = nextDeadline(state);
+  }
+  return state;
 }
 
 const NO_STEP = { ok: false, reason: "no such step is running" } as const;
 
 export const pageant = {
-  start(def, guests, seed, at) {
+  start(def, guests, seed, at, presence = { absent: [], left: [] }) {
     const drawn = drawProcessions(seed, def.processions);
     const state: PageantState = {
       def, guests: [...guests], processions: drawn.processions, procession: 0,
       phase: parade(drawn.processions[0]!, 0, 0, at), record: [],
+      ...(def.kind === "salon" && { absent: [...presence.absent], left: [...presence.left] }),
     };
     return { state, seed: drawn.seed };
   },
 
   apply(state, action, guest, now) {
     const { phase } = state;
-    if (phase.step !== "search" || !state.guests.includes(guest)) return NO_STEP;
+    if (phase.step !== "search" || !state.guests.includes(guest) || !phase.seals.here[guest]) return NO_STEP;
     if (now >= phase.seals.endsAt) return { ok: false, reason: "time is up" };
     if (Object.hasOwn(phase.seals.acts, guest)) return { ok: false, reason: "you have already submitted" };
 
@@ -157,14 +171,7 @@ export const pageant = {
     return { ok: true, state: { ...state, phase: { ...phase, marks: { ...phase.marks, [guest]: picked } } } };
   },
 
-  tick(state, now) {
-    let at = nextDeadline(state);
-    while (at !== null && now >= at) {
-      state = onDeadline(state, at);
-      at = nextDeadline(state);
-    }
-    return state;
-  },
+  tick,
 
   nextDeadline,
 
@@ -201,7 +208,8 @@ export const pageant = {
     const totals = totalsOf(state);
     const [first] = rankTotals(state, totals);
     const winner = totals.find(({ guest }) => guest === first![0])!;
-    const tiedOnSightings = totals.some(({ guest, sightings }) => guest !== winner.guest && sightings === winner.sightings);
+    const tiedOnSightings = !state.left?.includes(winner.guest) && totals.some(({ guest, sightings }) =>
+      guest !== winner.guest && !state.left?.includes(guest) && sightings === winner.sightings);
     return {
       type: "pageant",
       processions: state.record.map((reveal, index) => ({ ...reveal, sequence: [...state.processions[index]!.sequence] })),
@@ -209,8 +217,37 @@ export const pageant = {
       decidedBy: first!.length > 1 ? "tie" : tiedOnSightings ? "sealTime" : "sightings",
     };
   },
-  presence: (state, _guest, _here, _now) => state,
-  leave: (state, _guest, _now) => state,
+  presence(state, guest, here, now, table?: MatchPresence) {
+    if (state.def.kind === "duel" || !state.guests.includes(guest) || state.left?.includes(guest)) return state;
+    const before = state.absent ?? [];
+    if (here === !before.includes(guest)) return state;
+    const absent = table ? [...table.absent] : here ? before.filter((g) => g !== guest) : [...before, guest];
+    const next = { ...tick(state, now), absent };
+    const { phase } = next;
+    if (phase.step !== "search") return next;
+    const present = Object.fromEntries(state.guests.map((id) => [id, !absent.includes(id)]));
+    const seals = sealedPresence({ ...phase.seals, here: present }, guest, here);
+    return seals.status === "revealed"
+      ? reveal(next, phase.marks, seals, now)
+      : { ...next, phase: { ...phase, seals } };
+  },
+  leave(state, guest, now) {
+    if (state.def.kind === "duel" || !state.guests.includes(guest) || state.left?.includes(guest)) return state;
+    const live = tick(state, now);
+    if (live.phase.step === "done") return live;
+    const next = { ...live, left: [...(live.left ?? []), guest] };
+    const { phase } = next;
+    const absent = [...new Set([...(next.absent ?? []), guest])];
+    if (phase.step !== "search") return { ...next, absent };
+    const marks = { ...phase.marks };
+    const acts = { ...phase.seals.acts };
+    delete marks[guest];
+    delete acts[guest];
+    const seals = sealedPresence({ ...phase.seals, acts }, guest, false);
+    return seals.status === "revealed"
+      ? reveal({ ...next, absent }, marks, seals, now)
+      : { ...next, absent, phase: { ...phase, marks, seals } };
+  },
 
   resume(state, _now, elapsed) {
     const { phase } = state;

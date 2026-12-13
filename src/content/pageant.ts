@@ -22,9 +22,9 @@ const CUES = [
     ar: "يفوز صاحب أكثر اللمحات. وعند التساوي يفوز صاحب أقل زمن ختم إجمالي. وإن استمر التعادل تُعاد المباراة. وتنتهي مبكرًا حين يتعذّر اللحاق بالمتقدّم." },
 ];
 
-const captions = (locale: "en" | "ar"): CaptionCue[] =>
-  CUES.map(({ startSeconds, endSeconds, [locale]: text }) => ({ startSeconds, endSeconds, text }));
-const script = (locale: "en" | "ar") => CUES.map((cue) => cue[locale]).join(" ");
+const captions = (locale: "en" | "ar", cues = CUES): CaptionCue[] =>
+  cues.map(({ startSeconds, endSeconds, [locale]: text }) => ({ startSeconds, endSeconds, text }));
+const script = (locale: "en" | "ar", cues = CUES) => cues.map((cue) => cue[locale]).join(" ");
 
 export const THE_PAGEANT: PageantDef = {
   id: "the-pageant",
@@ -80,5 +80,76 @@ export const THE_PAGEANT: PageantDef = {
     captions: { en: captions("en"), ar: captions("ar") },
   },
   thinkSeconds: { first: 90, later: 30 },
+  processions: PAGEANT_PROCESSIONS,
+};
+
+const CAVALCADE_CUES = [
+  ...CUES.slice(0, 1),
+  { startSeconds: 9, endSeconds: 21,
+    en: "When the Search opens, tap flags to mark them. There is one slot per true flag. Seal to lock your marks, or keep the marks you have when time runs out.",
+    ar: "عند بدء البحث، اضغط على الأعلام لتضع عليها علامات. لكل علم حقيقي خانة. اختم لتثبّت اختياراتك، أو تُحتسب العلامات الباقية عند انتهاء الوقت." },
+  { startSeconds: 21, endSeconds: 29,
+    en: "The Search ends at its deadline or when everyone who is here has sealed. Watch out for lookalikes: Peru looks like Canada, but it's a decoy.",
+    ar: "ينتهي البحث عند انتهاء المهلة أو حين يختم كل الحاضرين. احذر الأشباه: علم بيرو يشبه علم كندا، لكنه علم خادع." },
+  { startSeconds: 29, endSeconds: 40,
+    en: "The first guest marks Canada and Peru and seals at twelve seconds. The second marks Canada and Switzerland and seals at twenty seconds.",
+    ar: "يختار الضيف الأول كندا وبيرو ويختم بعد اثنتي عشرة ثانية. ويختار الثاني كندا وسويسرا ويختم بعد عشرين ثانية." },
+  { startSeconds: 40, endSeconds: 51,
+    en: "The third guest marks Switzerland and Denmark and seals at nine seconds. The fourth leaves the tray empty and never seals.",
+    ar: "يختار الضيف الثالث سويسرا والدنمارك ويختم بعد تسع ثوانٍ. ويترك الرابع خاناته فارغة من دون أن يختم." },
+  { startSeconds: 51, endSeconds: 63,
+    en: "The second guest ranks first with two Sightings. The third and first guests have one each. The third sealed quicker and takes second. The fourth comes last with zero.",
+    ar: "يتصدّر الضيف الثاني بلمحتين. وللثالث والأول لمحة لكل منهما. ختم الثالث أسرع فحلّ ثانيًا، وحلّ الأول ثالثًا. أما الرابع ففي المركز الأخير بلا لمحات." },
+  { startSeconds: 63, endSeconds: 76,
+    en: "Play all three Processions, each harder than the last. Most Sightings ranks highest, then the lower total seal time. Still level? Share the place.",
+    ar: "العب المواكب الثلاثة، وكل موكب أصعب من سابقه. يتقدّم الأكثر لمحات، ثم صاحب أقل زمن ختم إجمالي. ومن تساووا في الاثنين يتشاركون المركز." },
+];
+
+export const THE_CAVALCADE: PageantDef = {
+  id: "the-cavalcade",
+  name: "The Cavalcade",
+  type: "pageant",
+  kind: "salon",
+  guestCounts: [3, 4, 5, 6, 7, 8],
+  rulesSummary: "Watch flags glide past with the whole table, then find them among lookalikes. Rank by Sightings across three Processions, then by quicker seal time.",
+  rulesCard: {
+    goal: "Find as many true flags as you can across all three Processions.",
+    play: [
+      ...THE_PAGEANT.rulesCard.play,
+      "The Search ends at the deadline or once everyone who is here has sealed.",
+    ],
+    win: [
+      THE_PAGEANT.rulesCard.win[0]!,
+      "Rank by most Sightings, then by the lowest total seal time. Guests still level share a place.",
+      "Guests who leave go below everyone who stays. Later leavers rank above earlier leavers.",
+    ],
+    limits: THE_PAGEANT.rulesCard.limits,
+  },
+  translations: {
+    ar: {
+      name: "استعراض الفرسان",
+      rulesSummary: "راقبوا الأعلام وهي تمرّ أمامكم، ثم اعثروا عليها بين الأشباه. الترتيب حسب اللمحات في ثلاثة مواكب، ثم حسب سرعة الختم.",
+      rulesCard: {
+        goal: "اعثر على أكبر عدد من الأعلام الحقيقية عبر المواكب الثلاثة.",
+        play: [
+          ...THE_PAGEANT.translations!.ar!.rulesCard.play,
+          "ينتهي البحث عند انقضاء المهلة أو حين يختم كل الحاضرين.",
+        ],
+        win: [
+          THE_PAGEANT.translations!.ar!.rulesCard.win[0]!,
+          "الترتيب للأكثر لمحات، ثم للأقل زمن ختم إجمالي. ومن تساووا في الاثنين يتشاركون المركز.",
+          "يأتي المغادرون بعد كل من بقي، ويتقدّم من غادر لاحقًا على من غادر قبله.",
+        ],
+        limits: THE_PAGEANT.translations!.ar!.rulesCard.limits,
+      },
+    },
+  },
+  explainer: {
+    video: "cavalcade",
+    durationSeconds: 76,
+    script: { en: script("en", CAVALCADE_CUES), ar: script("ar", CAVALCADE_CUES) },
+    captions: { en: captions("en", CAVALCADE_CUES), ar: captions("ar", CAVALCADE_CUES) },
+  },
+  thinkSeconds: THE_PAGEANT.thinkSeconds,
   processions: PAGEANT_PROCESSIONS,
 };

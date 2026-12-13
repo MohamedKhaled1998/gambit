@@ -36,7 +36,8 @@ describe("The Masked Table in the library", () => {
   it("is drawn by a Soirée of 3 to 6 guests and never by one of 7 or 8", () => {
     for (const n of [3, 4, 5, 6]) expect(drawn(n)).toContain("The Masked Table");
     for (const n of [7, 8]) {
-      expect(apply(salon(n), { type: "start", guest: "g0" }, T0)).toMatchObject({ ok: false, reason: "no allowed match fits these guests" });
+      const foyer = must(salon(n), { type: "setAllowedMatches", guest: "g0", matches: ["the-masked-table"] }, 0);
+      expect(apply(foyer, { type: "start", guest: "g0" }, T0)).toMatchObject({ ok: false, reason: "no allowed match fits these guests" });
     }
   });
 

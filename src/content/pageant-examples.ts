@@ -6,3 +6,10 @@ export const PAGEANT_EXAMPLE = {
   marks: [[1, 2], [1, 4]],
   seconds: [12, 20],
 } as const;
+
+/** The same flags demonstrate a four-guest Search and Ranking in The Cavalcade. */
+export const CAVALCADE_EXAMPLE = {
+  ...PAGEANT_EXAMPLE,
+  marks: [...PAGEANT_EXAMPLE.marks, [4, 5], []],
+  seconds: [...PAGEANT_EXAMPLE.seconds, 9, null],
+} as const;

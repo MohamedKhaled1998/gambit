@@ -3,7 +3,7 @@
 // seat, then stays connected so the scripted guests stay present (Ctrl+C to stop).
 //
 //   node scripts/seat.mjs [options]
-//     --kind duel|salon     kind of game (default duel)
+//     --kind duel|salon     kind of game (default duel, or salon with --match the-cavalcade)
 //     --guests N            guests seated, the browser's seat included (default 2 for a Duel, 4 for a Salon)
 //     --match ID            the one match the series may draw, e.g. the-cipher, the-candlelit-vigil (default: any)
 //     --to STEP             foyer | intro (explainer playing) | think | play (default play)
@@ -12,7 +12,8 @@
 //     --showing N           The Lanterns (--match the-lanterns): every guest, the browser's seat too, seals a Garland and
 //                           plays the Showings before N, so the browser's seat is at Showing N (1–7). Without it,
 //                           --to play leaves The Lanterns at the building step, nothing sealed
-//     --pageant parade|search|reveal   The Pageant or The Cavalcade (--match): seat at the first Procession step
+//     --pageant parade|search|reveal   The Pageant or The Cavalcade (--match): seat at a Procession step
+//     --pageant-procession N         seat at Procession N (1–3; default 1, requires --pageant)
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -28,7 +29,7 @@ if (process.argv.includes("--help")) {
 
 const { values: opt } = parseArgs({
   options: {
-    kind: { type: "string", default: "duel" },
+    kind: { type: "string" },
     guests: { type: "string" },
     match: { type: "string" },
     to: { type: "string", default: "play" },
@@ -36,6 +37,7 @@ const { values: opt } = parseArgs({
     tie: { type: "boolean", default: false },
     showing: { type: "string" },
     pageant: { type: "string" },
+    "pageant-procession": { type: "string", default: "1" },
     browser: { type: "string", default: "last" },
     base: { type: "string", default: "http://localhost:8787" },
   },
@@ -45,7 +47,12 @@ if (!STEPS.includes(opt.to)) throw new Error(`--to must be one of ${STEPS.join("
 if (opt.pageant && (!["parade", "search", "reveal"].includes(opt.pageant) || opt.to !== "play" || !["the-pageant", "the-cavalcade"].includes(opt.match))) {
   throw new Error("--pageant requires --to play and --match the-pageant or the-cavalcade, and must be parade, search or reveal");
 }
-const salon = opt.kind === "salon";
+const procession = Number(opt["pageant-procession"]);
+if (![1, 2, 3].includes(procession) || (procession !== 1 && !opt.pageant)) {
+  throw new Error("--pageant-procession requires --pageant and must be 1 to 3");
+}
+const kind = opt.kind ?? (opt.match === "the-cavalcade" ? "salon" : "duel");
+const salon = kind === "salon";
 const count = Number(opt.guests ?? (salon ? 4 : 2));
 const NAMES = ["Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"].slice(0, count);
 const reach = (step) => STEPS.indexOf(opt.to) >= STEPS.indexOf(step);
@@ -70,7 +77,7 @@ function connect(code, token, name) {
   return g;
 }
 
-const res = await fetch(new URL("/api/games", opt.base), { method: "POST", body: JSON.stringify({ name: NAMES[0], kind: opt.kind }) });
+const res = await fetch(new URL("/api/games", opt.base), { method: "POST", body: JSON.stringify({ name: NAMES[0], kind }) });
 const grant = await res.json();
 if (grant.error) throw new Error(grant.error);
 const guests = [connect(grant.code, grant.token, NAMES[0])];
@@ -147,19 +154,27 @@ if (reach("play") && opt.showing && lanterns() && !salon) {
 if (opt.pageant) {
   const pageant = () => host.view?.match?.view?.type === "pageant" ? host.view.match.view : null;
   const waitFor = async (predicate, message) => {
-    const timeout = Date.now() + 45_000;
+    const timeout = Date.now() + 75_000;
     while (!predicate()) {
-      if (Date.now() >= timeout) throw new Error(message);
+      if (Date.now() >= timeout) {
+        const latest = pageant();
+        throw new Error(`${message} (last step: ${latest?.step ?? "none"}, Procession ${(latest?.procession ?? -1) + 1})`);
+      }
       await sleep(50);
     }
   };
-  await waitFor(() => pageant()?.step === (opt.pageant === "reveal" ? "search" : opt.pageant), `The Pageant did not reach ${opt.pageant}`);
-  if (opt.pageant === "reveal") {
-    for (const [i, guest] of guests.entries()) {
-      guest.act({ type: "mark", cell: i });
-      guest.act({ type: "seal" });
+  for (let index = 0; index < procession; index++) {
+    const final = index === procession - 1;
+    const step = final && opt.pageant !== "reveal" ? opt.pageant : "search";
+    await waitFor(() => pageant()?.procession === index && pageant()?.step === step,
+      `The match did not reach ${step} in Procession ${index + 1}`);
+    if (!final || opt.pageant === "reveal") {
+      for (const [i, guest] of guests.entries()) {
+        guest.act({ type: "mark", cell: i });
+        guest.act({ type: "seal" });
+      }
+      await waitFor(() => pageant()?.step === "reveal", "The match did not reveal the marks");
     }
-    await waitFor(() => pageant()?.step === "reveal", "The Pageant did not reveal the marks");
   }
 }
 

@@ -1,13 +1,13 @@
 import { Composition } from "remotion";
 import { THE_CIPHER } from "../../src/content/library";
-import { THE_PAGEANT } from "../../src/content/pageant";
+import { THE_CAVALCADE, THE_PAGEANT } from "../../src/content/pageant";
 import { THE_LANTERNS } from "../../src/content/lanterns";
 import { THE_MASKED_HAND, THE_MASKED_TABLE } from "../../src/content/masked-hand";
 import { THE_QUADRILLE } from "../../src/content/quadrille";
 import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "../../src/content/vigil";
 import { THE_WEAVE } from "../../src/content/weave";
 import { CipherVideo } from "./CipherVideo";
-import { PageantVideo } from "./PageantVideo";
+import { CavalcadeVideo, PageantVideo } from "./PageantVideo";
 import { LanternsVideo } from "./LanternsVideo";
 import { MaskedHandVideo } from "./MaskedHandVideo";
 import { MaskedTableVideo } from "./MaskedTableVideo";
@@ -81,6 +81,14 @@ export const RemotionRoot = () => {
         id="pageant"
         component={PageantVideo}
         durationInFrames={THE_PAGEANT.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="cavalcade"
+        component={CavalcadeVideo}
+        durationInFrames={THE_CAVALCADE.explainer.durationSeconds * FPS}
         fps={FPS}
         width={1280}
         height={720}

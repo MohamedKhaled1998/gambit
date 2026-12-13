@@ -84,6 +84,8 @@
   line-height: 1;
 }
 
+.pageant-grid .pageant-truth { border-color: var(--leaf); }
+
 .pageant-wrong .pageant-badge { color: #ffaeaa; }
 .pageant-missed .pageant-badge { border: 1px dashed currentColor; }
 
@@ -121,6 +123,11 @@
   list-style: none;
 }
 
+.pageant-scores {
+  border-block-end: 1px solid #c9a24a55;
+  padding: .2rem var(--space-4);
+}
+
 .pageant-scores li {
   min-width: 0;
   flex: 0 1 3.25rem;
@@ -138,6 +145,7 @@
 .pageant-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
@@ -146,7 +154,8 @@
   border-block-end: 1px solid #c9a24a55;
   text-align: start;
 }
-.pageant-table th { font-weight: 600; }
+.pageant-table th { font-weight: 600; overflow-wrap: anywhere; }
+.pageant-table :is(th, td):last-child { width: 28%; }
 
 .pageant-perspectives {
   display: flex;

@@ -41,7 +41,7 @@ type Act = (action: ClientAction) => void;
 type GuestProps = { guests: PublicGuest[]; you: string; demo: boolean };
 type Totals = PageantView["totals"];
 
-function ScoreStrip({ totals, guests }: { totals: Totals; guests: PublicGuest[] }) {
+export function PageantScoreStrip({ totals, guests }: { totals: Totals; guests: PublicGuest[] }) {
   const { t } = useI18n();
   return <ul className="pageant-scores" aria-label={t("pageant.sightings")}>
     {guests.map((guest) => <li key={guest.id} title={guest.name}>
@@ -93,16 +93,16 @@ function Search({ search, act, demo }: { search: NonNullable<PageantView["search
   </>;
 }
 
-function RevealGrid({ reveal, selected }: { reveal: PageantReveal; selected: string }) {
+function RevealGrid({ reveal, selected }: { reveal: PageantReveal; selected: string | undefined }) {
   const { t, locale } = useI18n();
   const marks = reveal.guests.find((g) => g.guest === selected)?.marks ?? [];
   return <div className="pageant-grid pageant-revealed">
     {reveal.grid.map((code, cell) => {
       const truth = reveal.trueFlags.find((entry) => entry.cell === cell);
       const marked = marks.includes(cell);
-      const status = truth ? marked ? "correct" : "missed" : marked ? "wrong" : null;
+      const status = truth ? marked ? "correct" : selected ? "missed" : null : marked ? "wrong" : null;
       return <div key={cell} className="pageant-result">
-        <div className={`pageant-cell${status ? ` pageant-${status}` : ""}`}>
+        <div className={`pageant-cell${truth ? " pageant-truth" : ""}${status ? ` pageant-${status}` : ""}`}>
           <Flag code={code} />
           {status && <span className="pageant-badge" role="img" aria-label={t(`pageant.${status}`)}>{status === "correct" ? "✓" : status === "wrong" ? "✕" : "○"}</span>}
         </div>
@@ -137,7 +137,7 @@ function ScoreTable({ reveal, totals, guests }: { reveal: PageantReveal; totals:
 function Reveal({ reveal, totals, guests, you, demo, sequence }: GuestProps & { reveal: PageantReveal; totals: Totals; sequence?: readonly FlagCode[] }) {
   const { t, locale } = useI18n();
   const [choice, setChoice] = useState<string | undefined>();
-  const selected = choice ?? (!demo ? you : reveal.guests[0]?.guest) ?? "";
+  const selected = choice ?? (demo ? undefined : you);
   return <>
     {sequence && <ol className="pageant-sequence" aria-label={t("pageant.sequence")}>
       {sequence.map((code, i) => <li key={i}><div><Flag code={code} /></div><span>{FLAG_BANK[code].names[locale]}</span></li>)}
@@ -160,10 +160,7 @@ export function PageantScreen({ view, now, paused, act, ...guestProps }: GuestPr
   </div>;
 
   return <div className="fit pageant-play">
-    {view.step === "search" && view.search && <>
-      <ScoreStrip totals={view.totals} guests={guestProps.guests} />
-      <Search key={view.procession} search={view.search} act={act} demo={guestProps.demo} />
-    </>}
+    {view.step === "search" && view.search && <Search key={view.procession} search={view.search} act={act} demo={guestProps.demo} />}
     {view.reveal && <Reveal key={view.procession} reveal={view.reveal} totals={view.totals} {...guestProps} />}
   </div>;
 }
