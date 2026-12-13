@@ -953,7 +953,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "murmur") return <MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
   // The Brim's is a one-screen match too: it sits directly in the stage and marks itself watched.
   if (v.type === "brim") return <BrimScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
-  if (v.type === "folly") return <FollyScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
+  if (v.type === "folly") return <FollyScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />

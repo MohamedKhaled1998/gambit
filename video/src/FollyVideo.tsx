@@ -388,3 +388,195 @@ export function FollyVideo() {
     </MasqueradeStage>
   );
 }
+
+const TABLE_MASKS = ["gold", "plum", "emerald", "sapphire"] as const;
+
+/** Beat 4 for The Follies (22–30s): 3–6 guests pledge 1–9 round one table; Undercut closes early when everyone here pledges or lowest is 1. */
+function BeatTablePledge() {
+  const frame = useCurrentFrame();
+  const p1 = frame > 45;
+  const p2 = frame > 110;
+  const p3 = frame > 165;
+  const values = [p1 ? "6" : "·", p2 ? "4 U" : "·", p3 ? "1 U" : "·", "·"];
+  return (
+    <BeatFade durationInFrames={240}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <TimerBadge label={p3 ? "0:00" : p1 ? "0:30" : "1:30"} progress={p3 ? 1 : p1 ? 0.25 : 0.7} urgent={p1} />
+        <div style={{ display: "flex", gap: 48, alignItems: "center" }}>
+          {TABLE_MASKS.map((variant, i) => {
+            const active = (i === 0 && p1 && !p2) || (i === 1 && p2 && !p3) || (i === 2 && p3);
+            return (
+              <div key={variant} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                <MaskMark variant={variant} size={56} active={active} />
+                <div style={{ fontFamily: FONTS.serif, fontSize: 30, fontWeight: 700, color: active ? PALETTE.gold : PALETTE.paper }}>{values[i]}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 12 }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+            const disabled = (p2 && n >= 4) || (p1 && n >= 6);
+            const chosen = (p3 && n === 1) || (!p3 && p2 && n === 4) || (!p2 && p1 && n === 6);
+            return (
+              <div
+                key={n}
+                style={{
+                  width: 62,
+                  height: 62,
+                  borderRadius: 10,
+                  border: `2px solid ${chosen ? PALETTE.gold : "rgba(201,162,74,0.45)"}`,
+                  backgroundColor: chosen ? PALETTE.leaf : "rgba(255,255,255,0.04)",
+                  color: chosen ? PALETTE.ink : PALETTE.paper,
+                  opacity: disabled ? 0.25 : 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontFamily: FONTS.serif,
+                  fontSize: 30,
+                  fontWeight: 700,
+                }}
+              >
+                {n}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** Beat 5 for The Follies (30–40s): 4 guests round the table — 4, then 3 U, then 2 U, fourth lets it stand. */
+function BeatTableWorkedSetup() {
+  const frame = useCurrentFrame();
+  const p1 = frame > 75;
+  const p2 = frame > 140;
+  const p3 = frame > 205;
+  const chips = [p1 ? "4" : "·", p2 ? "3 U" : "·", p3 ? "2 U" : "·", "·"];
+  return (
+    <BeatFade durationInFrames={300}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <CommissionTiles number={25} height={4} />
+        <div style={{ display: "flex", gap: 70, alignItems: "flex-end", height: 210 }}>
+          <PlinthStack blocks={[brick("x", 3), brick("p", 7), brick("m", 4)]} width={100} blockHeight={42} highlightTop={2} />
+          <PlinthStack blocks={[cap(2), brick("p", 2)]} width={100} blockHeight={42} highlightTop={2} />
+          <PlinthStack blocks={[cap(5), brick("m", 3), brick("p", 6)]} width={100} blockHeight={42} />
+          <PlinthStack blocks={[brick("x", 4), cap(6)]} width={100} blockHeight={42} />
+        </div>
+        <div style={{ display: "flex", gap: 58, alignItems: "center" }}>
+          {TABLE_MASKS.map((variant, i) => {
+            const shown = (i === 0 && p1) || (i === 1 && p2) || (i === 2 && p3);
+            const lowest = i === 2 && p3;
+            return (
+              <div key={variant} style={{ display: "flex", alignItems: "center", gap: 12, opacity: shown ? 1 : 0.4 }}>
+                <MaskMark variant={variant} size={44} active={lowest} />
+                <span style={{ fontFamily: FONTS.serif, fontSize: 30, fontWeight: 700, color: lowest ? PALETTE.gold : PALETTE.paper }}>{chips[i]}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** Beat 6 for The Follies (40–50s): Mason builds 2 + 7 × 3 + 2 = 25, plus 5 s Grace indicator for an absent Mason. */
+function BeatTableWorkedBuild() {
+  const frame = useCurrentFrame();
+  const moved = frame > 60;
+  const flipped = frame > 135;
+  const flipAngle = interpolate(frame, [115, 155], [0, 180], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const done = frame > 175;
+  const grace = frame > 210;
+  return (
+    <BeatFade durationInFrames={300}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
+          <MaskMark variant="emerald" size={50} active />
+          <CommissionTiles number={25} height={4} />
+          <div style={{ fontFamily: FONTS.serif, fontSize: 30, fontWeight: 700, color: PALETTE.gold }}>
+            {flipped ? "2 / 2" : moved ? "1 / 2" : "0 / 2"}
+          </div>
+          <div style={{ opacity: grace ? 1 : 0 }}>
+            <TimerBadge label="0:05" progress={0.15} urgent />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 60, alignItems: "flex-end", height: 240 }}>
+          <PlinthStack
+            blocks={moved ? [brick("m", 4)] : [brick("x", 3), brick("p", 7), brick("m", 4)]}
+            width={110}
+            blockHeight={44}
+            highlightTop={!moved ? 2 : 0}
+          />
+          <PlinthStack
+            blocks={
+              flipped
+                ? [cap(2), brick("p", 7), brick("x", 3), brick("p", 2)]
+                : moved
+                  ? [brick("x", 3), brick("p", 7), cap(2), brick("p", 2)]
+                  : [cap(2), brick("p", 2)]
+            }
+            width={110}
+            blockHeight={44}
+            highlightTop={flipped ? 4 : moved ? 3 : 0}
+            rotateTop={moved && !done ? (flipAngle <= 90 ? flipAngle : 180 - flipAngle) : 0}
+          />
+        </div>
+        <div style={{ fontFamily: FONTS.serif, fontSize: 32, fontWeight: 700, color: PALETTE.emerald, opacity: done ? 1 : 0 }}>
+          2 + 7 × 3 + 2 = 25 ✓
+        </div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** Beat 7 for The Follies (50–60s): ±1 / ±2 U Laurels, 5 Laurels or 10 builds, Ranking by Laurels then towers stood. */
+function BeatTableWin() {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame: frame - 25, fps, config: { damping: 12, stiffness: 100 } });
+  const ranked = [
+    { variant: "emerald" as const, laurels: 5, stood: 3 },
+    { variant: "plum" as const, laurels: 3, stood: 2 },
+    { variant: "gold" as const, laurels: 3, stood: 1 },
+    { variant: "sapphire" as const, laurels: 1, stood: 1 },
+  ];
+  return (
+    <BeatFade durationInFrames={300}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 50, alignItems: "center", transform: `scale(${0.85 + 0.15 * pop})` }}>
+          <div style={{ padding: "8px 22px", borderRadius: 999, border: `2px solid ${PALETTE.leaf}`, fontFamily: FONTS.serif, fontSize: 30, color: PALETTE.paper }}>±1</div>
+          <div style={{ padding: "8px 22px", borderRadius: 999, border: `2px solid ${PALETTE.gold}`, backgroundColor: "rgba(214,168,35,0.18)", fontFamily: FONTS.serif, fontSize: 30, color: PALETTE.gold }}>±2 U</div>
+          <div style={{ padding: "8px 22px", borderRadius: 999, border: `2px solid ${PALETTE.leaf}`, fontFamily: FONTS.serif, fontSize: 28, color: PALETTE.paper }}>5 / 10</div>
+        </div>
+        <div style={{ display: "flex", gap: 48, alignItems: "flex-end" }}>
+          {ranked.map((entry, i) => (
+            <div key={entry.variant} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+              <span style={{ fontFamily: FONTS.serif, fontSize: 28, color: PALETTE.leaf }}>{i + 1}</span>
+              <MaskMark variant={entry.variant} size={60} winner={i === 0} />
+              <span style={{ fontFamily: FONTS.serif, fontSize: 28, fontWeight: 700, color: PALETTE.paper }}>{entry.laurels}</span>
+              <span style={{ fontFamily: FONTS.sans, fontSize: 20, color: PALETTE.leaf }}>{entry.stood} ✓</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** 60s (1800 frames @ 30fps) language-neutral explainer for The Follies in the match's Jewel block look. */
+export function FolliesVideo() {
+  return (
+    <MasqueradeStage>
+      <AbsoluteFill>
+        <Sequence from={0} durationInFrames={210}><BeatBoard /></Sequence>
+        <Sequence from={210} durationInFrames={210}><BeatValidTower /></Sequence>
+        <Sequence from={420} durationInFrames={240}><BeatMoves /></Sequence>
+        <Sequence from={660} durationInFrames={240}><BeatTablePledge /></Sequence>
+        <Sequence from={900} durationInFrames={300}><BeatTableWorkedSetup /></Sequence>
+        <Sequence from={1200} durationInFrames={300}><BeatTableWorkedBuild /></Sequence>
+        <Sequence from={1500} durationInFrames={300}><BeatTableWin /></Sequence>
+      </AbsoluteFill>
+    </MasqueradeStage>
+  );
+}
