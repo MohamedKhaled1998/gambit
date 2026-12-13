@@ -1,6 +1,7 @@
 import { cipher } from "./cipher/cipher";
 import { lanterns } from "./lanterns/lanterns";
 import { maskedHand } from "./masked-hand/masked-hand";
+import { murmur } from "./murmur/murmur";
 import { quadrille } from "./quadrille/quadrille";
 import { vigil } from "./vigil/vigil";
 import { weave } from "./weave/weave";
@@ -58,4 +59,5 @@ export const MATCH_TYPES: Record<string, MatchType<any, any, any>> = {
   quadrille,
   maskedHand,
   lanterns,
+  murmur,
 };

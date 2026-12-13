@@ -1,6 +1,19 @@
-import type { GuestId, MurmurDef, Rejection } from "../../shared/types";
+import type {
+  GuestId,
+  MurmurDef,
+  MurmurStep,
+  MurmurUnmasking,
+  MurmurUnmaskingKeeping,
+  MurmurVeilSummary,
+  MurmurView,
+  Ranking,
+  Rejection,
+} from "../../shared/types";
+import type { MatchType } from "../match-type";
 import { shuffle } from "../random";
-import { openSealed, sealedDeadline, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
+import { rankingOf } from "../ranking";
+import { openSealed, sealedDeadline, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
+import { startTurn, turnDeadline, turnPresence, type Turn } from "../turn-order";
 import { bundledTable, type MurmurTable } from "./table";
 
 /** Compact per-Password data copied into `MurmurState` when the match starts. */
@@ -11,7 +24,7 @@ export interface MurmurPasswordRow {
   nearness: (number | null)[];
 }
 
-export type MurmurStep = "choose" | "search" | "guess" | "reveal1" | "reveal2" | "shown" | "done";
+export type { MurmurStep };
 
 export type MurmurAction =
   | { type: "choose"; password: string }
@@ -39,6 +52,7 @@ export interface MurmurVeilRecord {
 export interface MurmurKeepingRecord {
   keeper: GuestId;
   password: string;
+  keeperLeft: boolean;
   veils: MurmurVeilRecord[];
   named: boolean;
 }
@@ -58,6 +72,10 @@ export interface MurmurState {
   step: MurmurStep;
   /** Chosen Password for the current Keeping, or null while choosing / done. */
   password: string | null;
+  /** Active Keeper's turn while choosing or searching, used for Grace on disconnect. */
+  turn: Turn | null;
+  /** Whether the active Keeping's Keeper left during play. */
+  keeperLeft: boolean;
   /** Veils played or in play in the current Keeping. */
   veils: MurmurVeilRecord[];
   /** Active sealed step while `step === "guess"`. */
@@ -66,15 +84,11 @@ export interface MurmurState {
   rightHunches: Record<GuestId, number>;
   keepings: MurmurKeepingRecord[];
   here: Record<GuestId, boolean>;
+  left: GuestId[];
   deadline: number | null;
 }
 
-export interface MurmurEngine {
-  start(def: MurmurDef, seats: readonly GuestId[], seed: number, at: number): { state: MurmurState; seed: number };
-  apply(state: MurmurState, action: MurmurAction, guest: GuestId, now: number): { ok: true; state: MurmurState } | { ok: false; reason: Rejection };
-  tick(state: MurmurState, now: number): MurmurState;
-  nextDeadline(state: MurmurState): number | null;
-}
+export type MurmurEngine = MatchType<MurmurDef, MurmurState, MurmurAction>;
 
 type Applied = ReturnType<MurmurEngine["apply"]>;
 
@@ -144,30 +158,33 @@ export function createMurmur(tableOrGetter: MurmurTable | (() => MurmurTable) = 
         }
       }
 
-      return {
-        state: {
-          def: structuredClone(def),
-          guests,
-          seed: nextSeed,
-          dealt,
-          rows,
-          keepingIndex: 0,
-          step: "choose",
-          password: null,
-          veils: [],
-          hunchStep: null,
-          roses: Object.fromEntries(guests.map((g) => [g, 0])),
-          rightHunches: Object.fromEntries(guests.map((g) => [g, 0])),
-          keepings: [],
-          here: Object.fromEntries(guests.map((g) => [g, true])),
-          deadline: at + ms(def.chooseSeconds),
-        },
+      const state: MurmurState = {
+        def: structuredClone(def),
+        guests,
         seed: nextSeed,
+        dealt,
+        rows,
+        keepingIndex: 0,
+        step: "choose",
+        password: null,
+        turn: null,
+        keeperLeft: false,
+        veils: [],
+        hunchStep: null,
+        roses: Object.fromEntries(guests.map((g) => [g, 0])),
+        rightHunches: Object.fromEntries(guests.map((g) => [g, 0])),
+        keepings: [],
+        here: Object.fromEntries(guests.map((g) => [g, true])),
+        left: [],
+        deadline: null,
       };
+      openChoose(state, at);
+      return { state, seed: nextSeed };
     },
 
     apply(state, action, guest, now) {
       if (!state.guests.includes(guest) || state.step === "done") return NO_SUCH_STEP;
+      if (state.left.includes(guest)) return reject("you have left");
       if (action.type === "choose") return applyChoose(state, action.password, guest, now);
       if (action.type === "murmur") return applyMurmur(state, action.word, guest, now);
       if (action.type === "hunch") return applyHunch(state, action.word, guest, now);
@@ -183,6 +200,82 @@ export function createMurmur(tableOrGetter: MurmurTable | (() => MurmurTable) = 
     },
 
     nextDeadline: (state) => state.deadline,
+
+    viewFor: (state, guest): MurmurView => buildView(state, guest),
+
+    unmasking: (state): MurmurUnmasking | null => buildUnmasking(state),
+
+    presence(state, guest, here, now) {
+      if (!state.guests.includes(guest) || state.step === "done") return state;
+      if (state.left.includes(guest) && here) return state;
+      const next = this.tick(state, now);
+      if (next.step === "done") return next;
+      const cloned = next === state ? structuredClone(state) : next;
+      cloned.here = { ...cloned.here, [guest]: here };
+      if ((cloned.step === "choose" || cloned.step === "search") && cloned.turn && cloned.turn.guest === guest) {
+        cloned.turn = turnPresence(cloned.turn, here, now);
+        cloned.deadline = turnDeadline(cloned.turn);
+      } else if (cloned.step === "guess" && cloned.hunchStep) {
+        cloned.hunchStep = sealedPresence(cloned.hunchStep, guest, here);
+        if (cloned.hunchStep.status === "revealed") openReveal1(cloned, now);
+        else cloned.deadline = sealedDeadline(cloned.hunchStep);
+      }
+      return cloned;
+    },
+
+    leave(state, guest, now) {
+      if (!state.guests.includes(guest) || state.step === "done" || state.left.includes(guest)) return state;
+      const ticked = this.tick(state, now);
+      if (ticked.step === "done" || ticked.left.includes(guest)) return ticked;
+      const next = ticked === state ? structuredClone(state) : ticked;
+      next.left = [...next.left, guest];
+      next.here = { ...next.here, [guest]: false };
+      if (guest === currentKeeper(next) && next.step !== "shown") {
+        // Leaving during one's own Keeping ends it at once with the Password shown and nobody scoring for it.
+        for (const v of next.veils) {
+          for (const [g, pts] of Object.entries(v.roses)) {
+            next.roses[g] = Math.max(0, (next.roses[g] ?? 0) - pts);
+          }
+          for (const w of v.winners) {
+            next.rightHunches[w] = Math.max(0, (next.rightHunches[w] ?? 0) - 1);
+          }
+          v.roses = {};
+          v.winners = [];
+        }
+        next.password = next.password ?? next.dealt[guest]![0]!;
+        next.turn = null;
+        next.hunchStep = null;
+        next.keeperLeft = true;
+        openShown(next, now);
+        return next;
+      }
+      if (next.step === "guess" && next.hunchStep) {
+        const { [guest]: _, ...remainingActs } = next.hunchStep.acts;
+        next.hunchStep = sealedPresence({ ...next.hunchStep, acts: remainingActs }, guest, false);
+        if (next.hunchStep.status === "revealed") openReveal1(next, now);
+        else next.deadline = sealedDeadline(next.hunchStep);
+      }
+      return next;
+    },
+
+    resume(state, _now, pausedForMs) {
+      if (state.step === "done" || pausedForMs <= 0) return state;
+      const next = structuredClone(state);
+      if (next.deadline !== null) next.deadline += pausedForMs;
+      if (next.turn) {
+        next.turn = {
+          ...next.turn,
+          endsAt: next.turn.endsAt + pausedForMs,
+          absentSince: next.turn.absentSince === null ? null : next.turn.absentSince + pausedForMs,
+        };
+      }
+      if (next.hunchStep) {
+        next.hunchStep = { ...next.hunchStep, endsAt: next.hunchStep.endsAt + pausedForMs };
+      }
+      return next;
+    },
+
+    result: (state): Ranking | null => (state.step === "done" ? computeRanking(state) : null),
   };
 }
 
@@ -195,6 +288,7 @@ function applyChoose(state: MurmurState, password: unknown, guest: GuestId, now:
   }
   const next = structuredClone(state);
   next.password = password;
+  next.turn = null;
   openSearch(next, now);
   return { ok: true, state: next };
 }
@@ -221,10 +315,12 @@ function applyMurmur(state: MurmurState, word: unknown, guest: GuestId, now: num
   if (pct >= next.def.bar) {
     veil.echoIndex = veil.murmurs.length - 1;
     veil.clearedBar = true;
+    next.turn = null;
     openGuess(next, now);
   } else if (veil.murmurs.length >= next.def.murmursPerVeil) {
     veil.echoIndex = nearestMurmurIndex(veil.murmurs);
     veil.clearedBar = false;
+    next.turn = null;
     openGuess(next, now);
   }
   return { ok: true, state: next };
@@ -257,7 +353,19 @@ function nearestMurmurIndex(murmurs: readonly MurmurEntry[]): number | null {
   return best;
 }
 
+function openChoose(state: MurmurState, at: number): void {
+  const keeper = currentKeeper(state);
+  state.step = "choose";
+  state.password = null;
+  state.keeperLeft = false;
+  state.veils = [];
+  state.hunchStep = null;
+  state.turn = startTurn(keeper, state.here[keeper] !== false, at, ms(state.def.chooseSeconds));
+  state.deadline = turnDeadline(state.turn);
+}
+
 function openSearch(state: MurmurState, at: number): void {
+  const keeper = currentKeeper(state);
   state.veils.push({
     veil: state.veils.length + 1,
     murmurs: [],
@@ -268,15 +376,17 @@ function openSearch(state: MurmurState, at: number): void {
     roses: {},
   });
   state.step = "search";
-  state.deadline = at + ms(state.def.searchSeconds);
+  state.turn = startTurn(keeper, state.here[keeper] !== false, at, ms(state.def.searchSeconds));
+  state.deadline = turnDeadline(state.turn);
 }
 
 function openGuess(state: MurmurState, at: number): void {
   const keeper = currentKeeper(state);
-  const listeners = state.guests.filter((g) => g !== keeper);
+  const listeners = state.guests.filter((g) => g !== keeper && !state.left.includes(g));
   const step = openSealed<string | null>(listeners, (g) => state.here[g] !== false, null, at, ms(state.def.guessSeconds));
   state.hunchStep = step;
   state.step = "guess";
+  state.turn = null;
   state.deadline = sealedDeadline(step);
 }
 
@@ -294,7 +404,7 @@ function openReveal2(state: MurmurState, at: number): void {
   const password = state.password!;
   const veilIndex = state.veils.length - 1;
   // Listeners who named the Password, in seat order.
-  const winners = state.guests.filter((g) => g !== keeper && veil.hunches![g] === password);
+  const winners = state.guests.filter((g) => g !== keeper && !state.left.includes(g) && veil.hunches![g] === password);
 
   // Roses and right Hunches move at Beat 2 so Beat 1 reveals only the words without giving away who is right.
   if (winners.length > 0) {
@@ -321,21 +431,27 @@ function openShown(state: MurmurState, at: number): void {
 }
 
 function finishKeeping(state: MurmurState, at: number): void {
-  const lastVeil = currentVeil(state);
+  const lastVeil = state.veils[state.veils.length - 1];
   state.keepings.push({
     keeper: currentKeeper(state),
     password: state.password!,
+    keeperLeft: state.keeperLeft,
     veils: state.veils,
-    named: lastVeil.winners.length > 0,
+    named: !!lastVeil && lastVeil.winners.length > 0,
   });
   state.password = null;
   state.veils = [];
   state.hunchStep = null;
+  state.turn = null;
+  state.keeperLeft = false;
 
-  if (state.keepingIndex + 1 < state.guests.length) {
-    state.keepingIndex += 1;
-    state.step = "choose";
-    state.deadline = at + ms(state.def.chooseSeconds);
+  let nextIndex = state.keepingIndex + 1;
+  while (nextIndex < state.guests.length && state.left.includes(state.guests[nextIndex]!)) {
+    nextIndex += 1;
+  }
+  if (nextIndex < state.guests.length) {
+    state.keepingIndex = nextIndex;
+    openChoose(state, at);
     return;
   }
 
@@ -346,6 +462,7 @@ function finishKeeping(state: MurmurState, at: number): void {
 function onDeadline(state: MurmurState, at: number): void {
   if (state.step === "choose") {
     state.password = state.dealt[currentKeeper(state)]![0]!;
+    state.turn = null;
     openSearch(state, at);
     return;
   }
@@ -353,6 +470,7 @@ function onDeadline(state: MurmurState, at: number): void {
     const veil = currentVeil(state);
     veil.echoIndex = nearestMurmurIndex(veil.murmurs);
     veil.clearedBar = false;
+    state.turn = null;
     openGuess(state, at);
     return;
   }
@@ -377,6 +495,129 @@ function onDeadline(state: MurmurState, at: number): void {
   if (state.step === "shown") {
     finishKeeping(state, at);
   }
+}
+
+/** Places from the top: more Roses, then more right Hunches, shared places when level; guests who left sit at the bottom. */
+function computeRanking(state: MurmurState): Ranking {
+  const stayed = state.guests.filter((g) => !state.left.includes(g));
+  const places = stayed.length > 0 ? rankingOf(stayed, state.roses, [state.rightHunches]) : [];
+  // Later leavers sit above earlier ones, matching the Soirée leaver order.
+  for (const g of [...state.left].reverse()) places.push([g]);
+  return places;
+}
+
+function veilSummary(v: MurmurVeilRecord, keeper: GuestId): MurmurVeilSummary {
+  const echo = v.echoIndex !== null ? v.murmurs[v.echoIndex]! : null;
+  return {
+    veil: v.veil,
+    echo: echo ? { word: echo.word, nearness: echo.nearness } : null,
+    clearedBar: v.clearedBar,
+    keeperRoses: v.roses[keeper] ?? 0,
+    winners: [...v.winners],
+  };
+}
+
+function buildView(state: MurmurState, guest: GuestId): MurmurView {
+  const done = state.step === "done";
+  const keeper = done ? null : currentKeeper(state);
+  const isKeeper = keeper !== null && guest === keeper;
+  const veilRecord = !done && state.veils.length > 0 ? state.veils[state.veils.length - 1]! : null;
+  const trailSource = state.step === "shown" ? state.veils : state.veils.slice(0, -1);
+  const stakes: MurmurView["stakes"] = Array.from({ length: state.def.veils }, (_, i) => {
+    if (done || state.step === "choose" || i >= state.veils.length) return "upcoming";
+    const v = state.veils[i]!;
+    if (i < state.veils.length - 1 || state.step === "reveal2" || state.step === "shown") {
+      return (v.roses[keeper!] ?? 0) > 0 ? "won" : "lost";
+    }
+    return "now";
+  });
+
+  const passwordVisible =
+    state.step === "shown" ||
+    (state.step === "reveal2" && !!veilRecord && veilRecord.winners.length > 0) ||
+    (isKeeper && state.step !== "choose" && !done);
+
+  const revealWords = state.step === "reveal1" || state.step === "reveal2" || state.step === "shown";
+  const revealOutcome = state.step === "reveal2" || state.step === "shown";
+  const myHunch =
+    state.step === "guess" && state.hunchStep && guest in state.hunchStep.acts
+      ? (state.hunchStep.acts[guest] ?? null)
+      : null;
+
+  return {
+    type: "murmur",
+    step: state.step,
+    keeping: done ? state.keepings.length : state.keepings.length + 1,
+    keeper,
+    veil: done || state.step === "choose" ? 0 : state.veils.length,
+    veils: state.def.veils,
+    bar: state.def.bar,
+    murmursPerVeil: state.def.murmursPerVeil,
+    keeperRoses: [...state.def.keeperRoses],
+    listenerRoses: [...state.def.listenerRoses],
+    choices: state.step === "choose" && isKeeper ? [...state.dealt[keeper]!] : null,
+    password: passwordVisible ? state.password : null,
+    murmurs: veilRecord ? veilRecord.murmurs.map((m) => ({ word: m.word, nearness: m.nearness })) : [],
+    echoIndex: veilRecord ? veilRecord.echoIndex : null,
+    clearedBar: veilRecord ? veilRecord.clearedBar : false,
+    trail: keeper ? trailSource.map((v) => veilSummary(v, keeper)) : [],
+    stakes,
+    ready: state.step === "guess" && state.hunchStep ? sealedReady(state.hunchStep) : null,
+    sealed: state.step === "guess" && !!state.hunchStep && guest in state.hunchStep.acts,
+    myHunch,
+    hunches: revealWords && veilRecord?.hunches ? { ...veilRecord.hunches } : null,
+    winners: revealOutcome && veilRecord ? [...veilRecord.winners] : null,
+    veilRoses: revealOutcome && veilRecord ? { ...veilRecord.roses } : null,
+    roses: { ...state.roses },
+    rightHunches: { ...state.rightHunches },
+    absent: state.guests.filter((g) => state.here[g] === false),
+    left: [...state.left],
+    deadline: state.deadline,
+  };
+}
+
+function nearestWords(state: MurmurState, passwordId: string, count = 5): { word: string; nearness: number }[] {
+  const row = state.rows[passwordId];
+  if (!row) return [];
+  const entries: { word: string; nearness: number }[] = [];
+  for (let i = 0; i < state.def.vocabulary.length; i++) {
+    const nearness = row.nearness[i];
+    const word = state.def.vocabulary[i]!;
+    if (nearness !== null && nearness !== undefined && word !== passwordId) {
+      entries.push({ word, nearness });
+    }
+  }
+  entries.sort((a, b) => b.nearness - a.nearness);
+  return entries.slice(0, count);
+}
+
+function buildUnmasking(state: MurmurState): MurmurUnmasking | null {
+  if (state.step !== "done") return null;
+  const keepings: MurmurUnmaskingKeeping[] = state.keepings.map((k) => ({
+    keeper: k.keeper,
+    password: k.password,
+    keeperLeft: k.keeperLeft,
+    named: k.named,
+    veils: k.veils.map((v) => ({
+      veil: v.veil,
+      murmurs: v.murmurs.map((m) => ({ word: m.word, nearness: m.nearness })),
+      echoIndex: v.echoIndex,
+      clearedBar: v.clearedBar,
+      hunches: v.hunches
+        ? Object.fromEntries(
+            Object.entries(v.hunches).map(([g, word]) => [g, { word, right: !k.keeperLeft && v.winners.includes(g) }]),
+          )
+        : {},
+      roses: { ...v.roses },
+    })),
+    nearest: nearestWords(state, k.password, 5),
+  }));
+  return {
+    type: "murmur",
+    keepings,
+    roses: { ...state.roses },
+    rightHunches: { ...state.rightHunches },
+  };
 }
 
 /** Default Murmur engine backed by the bundled Nearness table. */

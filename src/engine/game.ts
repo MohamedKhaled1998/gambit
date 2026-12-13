@@ -29,6 +29,8 @@ import {
   type VigilView,
   type LanternsUnmasking,
   type LanternsView,
+  type MurmurUnmasking,
+  type MurmurView,
   type Intro,
   type IntroView,
   type GameState,
@@ -326,6 +328,8 @@ export function apply(state: GameState, action: Action, now: number): ApplyResul
     case "setGarland":
     case "sealGarland":
     case "choose":
+    case "murmur":
+    case "hunch":
     case "show": {
       if (!state.guests.some((g) => g.id === action.guest)) return reject("no such guest");
       if (state.phase !== "match" || !state.match) return reject("the game hasn't started");
@@ -699,7 +703,7 @@ export function viewFor(state: GameState, guest: GuestId): GuestView | null {
     case "match": {
       if (!state.match) return null;
       const { def, intro } = state.match;
-      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView);
+      const view = intro ? null : (matchOf(state.match).type.viewFor(state.match.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | MurmurView);
       const explainer = {
         video: def.explainer.video,
         durationSeconds: def.explainer.durationSeconds,
@@ -758,7 +762,8 @@ function finishedView(state: GameState, match: MatchRun, guest: GuestId): Finish
   const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
   const hand = match.def.type === "maskedHand" ? (run.type.unmasking(run.state) as MaskedHandUnmasking | null) : null;
   const lanterns = match.def.type === "lanterns" ? (run.type.unmasking(run.state) as LanternsUnmasking | null) : null;
-  return { matchId: match.def.id, name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }), ...(lanterns && { lanterns }) };
+  const murmur = match.def.type === "murmur" ? (run.type.unmasking(run.state) as MurmurUnmasking | null) : null;
+  return { matchId: match.def.id, name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | MurmurView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }), ...(lanterns && { lanterns }), ...(murmur && { murmur }) };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {

@@ -749,6 +749,7 @@ function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; 
         : v.type === "vigil" ? (match.vigil ? <VigilUnmasked unmasking={match.vigil} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "lanterns" ? (match.lanterns ? <LanternsUnmasked unmasking={match.lanterns} view={v} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
+        : v.type === "murmur" ? null
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -941,6 +942,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "maskedHand") return <div className={demo ? "watched" : undefined}><MaskedHandScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} /></div>;
   // The Lanterns' screen is a one-screen match, so it sits directly in the stage and marks itself watched.
   if (v.type === "lanterns") return <LanternsScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
+  if (v.type === "murmur") return null;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
@@ -963,6 +965,7 @@ function headerFor(view: InGame, { t, matchName }: I18n): { phase: string; deadl
   }
   if (v.type === "lanterns") return v.step === "building" ? { phase: t("phase.buildGarland"), deadline: v.deadline } : { phase: t("phase.showing", { n: Math.max(1, v.showing), showings: v.showings }), deadline: v.deadline, lowMs: 5_000 };
   if (v.type === "weave") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
+  if (v.type === "murmur") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
   return { phase: v.step === "secret" ? t("phase.buildSecret") : t("phase.turn", { match: matchNoOf(view), turn: v.turns.length + 1 }), deadline: v.deadline };
 }
 
