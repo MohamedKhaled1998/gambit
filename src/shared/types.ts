@@ -641,6 +641,31 @@ export interface FollyCommission {
   height: number;
 }
 
+/** A walk-length range `[min, max]` starting from 1-based Commission `fromCommission`. */
+export interface FollyWalkRange {
+  fromCommission: number;
+  min: number;
+  max: number;
+}
+
+/** A Folly match's settings: data, so a variant (other starting boards, walk lengths, timings, Laurels) changes only these. */
+export interface FollySettings {
+  boards: FollyBoard[];
+  walkLengths: FollyWalkRange[];
+  minHeight: number;
+  minValue: number;
+  maxFallbackLength: number;
+  attemptsPerLength: number;
+  pledge: { min: number; max: number };
+  openSeconds: number;
+  undercutSeconds: number;
+  buildSeconds: number;
+  resultSeconds: number;
+  laurelsToWin: number;
+  maxBuiltCommissions: number;
+  maxSkippedInARow: number;
+}
+
 /** One entry of The Murmur's bilingual vocabulary, shared by English and Arabic devices. */
 export interface MurmurWord {
   id: string;
