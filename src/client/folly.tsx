@@ -18,6 +18,18 @@ function moveDescription(move: FollyMove, t: I18n["t"]): string {
     : t("folly.unmask.moveFlip", { count: move.count, plinth: move.plinth + 1 });
 }
 
+function moveNotation(move: FollyMove): string {
+  return move.type === "lift"
+    ? `↑${move.count} ${move.from + 1}→${move.to + 1}`
+    : `⟲${move.count} #${move.plinth + 1}`;
+}
+
+function guestName(guests: PublicGuest[], id: string, you: string, demo: boolean, t: I18n["t"]): string {
+  const g = guests.find((x) => x.id === id);
+  if (!g) return id;
+  return !demo && g.id === you ? t("common.you") : g.name;
+}
+
 interface Selection {
   plinth: number;
   count: number;
@@ -122,7 +134,7 @@ function GuestStrip({
   );
 }
 
-/** The Folly screen: Commission tiles + Narrator caption, rival/your strips, Jewel block board, and Pledging/Building dock. */
+/** The Folly screen: Commission panels + Narrator caption, rival/your strips, Jewel block board, and Pledging/Building dock. */
 export function FollyScreen({
   view,
   guests,
@@ -161,11 +173,7 @@ export function FollyScreen({
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
 
-  const nm = (id: string) => {
-    const g = guests.find((x) => x.id === id);
-    if (!g) return id;
-    return !demo && g.id === you ? t("common.you") : g.name;
-  };
+  const nameOf = (id: string) => guestName(guests, id, you, demo, t);
 
   // Reset per-Commission and per-step local interaction state.
   useEffect(() => {
@@ -352,26 +360,26 @@ export function FollyScreen({
       ? Math.max(0, Math.ceil((view.deadline - now) / 1000))
       : 5;
 
-  // Narrator one-line caption below the Commission tiles.
+  // Narrator one-line caption below the Commission panels.
   const caption = (() => {
     if (view.step === "opening") return t("folly.caption.opening");
     if (view.step === "undercut" && view.lowest) {
-      return t("folly.caption.undercut", { name: nm(view.lowest.guest), n: view.lowest.moves });
+      return t("folly.caption.undercut", { name: nameOf(view.lowest.guest), n: view.lowest.moves });
     }
     if (view.step === "build" && view.mason && view.movesAllowed !== null) {
       if (inGrace) {
-        return t("folly.caption.buildGrace", { name: nm(view.mason), seconds: graceSeconds });
+        return t("folly.caption.buildGrace", { name: nameOf(view.mason), seconds: graceSeconds });
       }
       if (isMason) {
         return allUsedHint
           ? t("folly.caption.allUsed")
           : t("folly.caption.buildYou", { moves: plural("folly.movesCount", view.movesAllowed) });
       }
-      return t("folly.caption.buildOther", { name: nm(view.mason), moves: plural("folly.movesCount", view.movesAllowed) });
+      return t("folly.caption.buildOther", { name: nameOf(view.mason), moves: plural("folly.movesCount", view.movesAllowed) });
     }
     if (view.step === "result" && view.lastResult) {
       if (view.lastResult.delta === 0 && !view.lastResult.stood) {
-        return t("folly.caption.masonLeft", { name: nm(view.lastResult.mason) });
+        return t("folly.caption.masonLeft", { name: nameOf(view.lastResult.mason) });
       }
       return t(view.lastResult.stood ? "folly.caption.resultStood" : "folly.caption.resultFell");
     }
@@ -392,12 +400,12 @@ export function FollyScreen({
           {view.consecutiveSkips > 0 && ` · ${t("folly.skipsInRow", { n: view.consecutiveSkips })}`}
         </div>
         {view.commission && (
-          <div className="folly-tiles" dir="ltr">
-            <div className="folly-tile">
+          <div className="folly-comm-cards" dir="ltr">
+            <div className="folly-comm-card">
               <small>{t("folly.build")}</small>
               <b>{view.commission.number}</b>
             </div>
-            <div className="folly-tile">
+            <div className="folly-comm-card">
               <small>{t("folly.height")}</small>
               <b>{view.commission.height}</b>
             </div>
@@ -502,8 +510,8 @@ export function FollyScreen({
         <div className="folly-banner" role="status">
           <h3>
             {view.lastResult.stood
-              ? t("folly.builtTitle", { name: nm(view.lastResult.mason), number: view.commission?.number ?? "", height: view.commission?.height ?? "" })
-              : t("folly.fellTitle", { name: nm(view.lastResult.mason) })}
+              ? t("folly.builtTitle", { name: nameOf(view.lastResult.mason), number: view.commission?.number ?? "", height: view.commission?.height ?? "" })
+              : t("folly.fellTitle", { name: nameOf(view.lastResult.mason) })}
           </h3>
           <div className={`folly-delta ${view.lastResult.delta > 0 ? "up" : view.lastResult.delta < 0 ? "down" : ""}`} dir="ltr">
             {view.lastResult.delta > 0 ? `+${view.lastResult.delta}` : signedIsolated(view.lastResult.delta)}
@@ -589,7 +597,7 @@ export function FollyScreen({
             <>
               <p className="folly-note" role="status">
                 {t("folly.watchingBuild", {
-                  name: view.mason ? nm(view.mason) : "",
+                  name: view.mason ? nameOf(view.mason) : "",
                   used: view.movesUsed,
                   allowed: movesAllowed,
                 })}
@@ -629,11 +637,7 @@ export function FollyUnmasked({
   const [wayIndex, setWayIndex] = useState<number | null>(null);
   const [wayStep, setWayStep] = useState(0);
 
-  const nm = (id: string) => {
-    const g = guests.find((x) => x.id === id);
-    if (!g) return id;
-    return !demo && id === you ? t("common.you") : g.name;
-  };
+  const nameOf = (id: string) => guestName(guests, id, you, demo, t);
 
   const ordered = [...guests].sort(
     (a, b) => (unmasking.laurels[b.id] ?? 0) - (unmasking.laurels[a.id] ?? 0) || (unmasking.stoodCount[b.id] ?? 0) - (unmasking.stoodCount[a.id] ?? 0),
@@ -667,7 +671,7 @@ export function FollyUnmasked({
           return (
             <li key={g.id} className="folly-unmask-rank">
               <MaskIcon mask={g.mask} size={24} />
-              <span>{nm(g.id)}</span>
+              <span>{nameOf(g.id)}</span>
               <small className="muted">{plural("folly.unmask.builtCount", built)}</small>
               <b className="folly-unmask-pts" dir="ltr">
                 {plural("folly.laurels", Math.abs(laurels), { signed: signedIsolated(laurels) })}
@@ -693,7 +697,7 @@ export function FollyUnmasked({
             }}
           >
             <span className="folly-hist-top">
-              <span className="folly-hist-target" dir="ltr">
+              <span className="folly-hist-commission" dir="ltr">
                 {t("folly.unmask.commLine", { number: entry.commission.number, height: entry.commission.height })}
               </span>
               <span>
@@ -701,7 +705,7 @@ export function FollyUnmasked({
                   ? t("folly.unmask.skipped")
                   : (
                     <>
-                      {t(entry.stood ? "folly.unmask.builtIt" : "folly.unmask.fellShort", { name: nm(entry.mason) })}{" "}
+                      {t(entry.stood ? "folly.unmask.builtIt" : "folly.unmask.fellShort", { name: nameOf(entry.mason) })}{" "}
                       <b className={entry.laurelDelta > 0 ? "up" : entry.laurelDelta < 0 ? "down" : ""} dir="ltr">
                         {entry.laurelDelta > 0 ? `+${entry.laurelDelta}` : signedIsolated(entry.laurelDelta)}
                       </b>
@@ -711,11 +715,25 @@ export function FollyUnmasked({
             </span>
             <span className="folly-hist-sub">
               {entry.pledges.length > 0
-                ? entry.pledges.map((p) => `${nm(p.guest)} ${p.moves}${p.undercut ? t("folly.undercutBadge") : ""}`).join(" · ")
+                ? entry.pledges.map((p) => `${nameOf(p.guest)} ${p.moves}${p.undercut ? t("folly.undercutBadge") : ""}`).join(" · ")
                 : t("folly.unmask.noPledge")}
               {" — "}
               {t("folly.unmask.housesWayCount", { n: plural("folly.movesCount", entry.house.length) })} ›
             </span>
+            {!entry.skipped && entry.mason && (
+              <span className="folly-hist-moves">
+                {t("folly.unmask.masonMovesLabel")}{" "}
+                {entry.moves.length === 0
+                  ? t("folly.unmask.noMoves")
+                  : (
+                    <>
+                      {plural("folly.movesCount", entry.moves.length)}
+                      {" · "}
+                      <span dir="ltr">{entry.moves.map(moveNotation).join(", ")}</span>
+                    </>
+                  )}
+              </span>
+            )}
           </button>
         ))}
       </div>

@@ -840,6 +840,8 @@ export const en = {
     "folly.unmask.fellShort": "{name} fell short",
     "folly.unmask.skipped": "skipped",
     "folly.unmask.noPledge": "no Pledge",
+    "folly.unmask.masonMovesLabel": "Moves:",
+    "folly.unmask.noMoves": "No moves",
     "folly.unmask.housesWay": "The house's ways",
     "folly.unmask.housesWayCount": "house's way: {n}",
     "folly.unmask.wayTitle": "The house's way · Commission {n}",

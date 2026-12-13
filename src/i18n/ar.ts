@@ -876,6 +876,8 @@ export const ar: Dictionary = {
     "folly.unmask.fellShort": "أخفق {name}",
     "folly.unmask.skipped": "متخطّى",
     "folly.unmask.noPledge": "بلا تعهّد",
+    "folly.unmask.masonMovesLabel": "النقلات:",
+    "folly.unmask.noMoves": "بلا نقلات",
     "folly.unmask.housesWay": "طريقة الدار",
     "folly.unmask.housesWayCount": "طريقة الدار: {n}",
     "folly.unmask.wayTitle": "طريقة الدار · التكليف {n}",

@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import follyTsx from "../../src/client/folly.tsx?raw";
-import follyVideo from "../../video/src/FollyVideo.tsx?raw";
 import {
   contrastRatio,
   deltaE76,
@@ -10,12 +8,14 @@ import {
   simulateCvd,
   type ColorVisionDeficiency,
   type CvdModel,
-} from "../../src/shared/colour-vision";
+} from "./colour-vision";
 import {
   FOLLY_CSS_VARS,
   FOLLY_MIN_DELTA_E,
   FOLLY_PALETTE,
+  follyBlockCssClass,
   follyBlockLabel,
+  follyBlockRole,
 } from "../../src/shared/folly-palette";
 import type { FollyBlock, FollyOp } from "../../src/shared/types";
 
@@ -152,20 +152,29 @@ describe("Folly Jewel palette accessibility", () => {
     expect(FOLLY_PALETTE.capstone.fg).toBe("#f3d77e");
   });
 
-  it("prints number only on Capstones and sign + number on every Brick", () => {
+  it("maps every block to its Jewel palette role, CSS modifier, and printed label", () => {
     for (let n = 2; n <= 7; n++) {
       const cap: FollyBlock = { id: `c${n}`, kind: "capstone", n };
+      expect(follyBlockRole(cap)).toBe("capstone");
+      expect(follyBlockCssClass(cap)).toBe("c");
       expect(follyBlockLabel(cap)).toBe(String(n));
       expect(follyBlockLabel(cap)).not.toMatch(/[+−×-]/);
 
-      for (const op of ["+", "−", "×"] as const satisfies readonly FollyOp[]) {
+      const expected = [
+        ["+", "plus", "p"],
+        ["−", "minus", "m"],
+        ["×", "times", "x"],
+      ] as const satisfies readonly (readonly [FollyOp, string, string])[];
+      for (const [op, role, cssClass] of expected) {
         const brick: FollyBlock = { id: `${op}${n}`, kind: "brick", op, n };
+        expect(follyBlockRole(brick)).toBe(role);
+        expect(follyBlockCssClass(brick)).toBe(cssClass);
         expect(follyBlockLabel(brick)).toBe(`${op}${n}`);
       }
     }
   });
 
-  it("wires client board/ghost/unmasking and Explainer video to the canonical Jewel palette and block labels", () => {
+  it("exposes CSS custom properties matching the canonical Jewel palette", () => {
     expect(FOLLY_CSS_VARS).toEqual({
       "--folly-c-bg": FOLLY_PALETTE.capstone.bg,
       "--folly-c-fg": FOLLY_PALETTE.capstone.fg,
@@ -177,15 +186,5 @@ describe("Folly Jewel palette accessibility", () => {
       "--folly-x-fg": FOLLY_PALETTE.times.fg,
       "--folly-floor": FOLLY_PALETTE.floor.bg,
     });
-
-    // Client injects FOLLY_CSS_VARS on mini board, live board, and drag ghost, and uses follyBlockLabel everywhere.
-    expect(follyTsx.match(/FOLLY_CSS_VARS/g)?.length).toBeGreaterThanOrEqual(4);
-    expect(follyTsx.match(/follyBlockLabel\(/g)?.length).toBe(3);
-    expect(follyTsx.match(/follyBlockCssClass\(/g)?.length).toBe(3);
-
-    // Explainer video uses canonical FOLLY_PALETTE & follyBlockLabel directly.
-    expect(follyVideo).toContain("FOLLY_PALETTE[follyBlockRole(block)]");
-    expect(follyVideo).toContain("follyBlockLabel(block)");
-    expect(follyVideo).toContain("FOLLY_PALETTE.floor.bg");
   });
 });

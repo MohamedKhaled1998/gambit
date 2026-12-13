@@ -87,6 +87,11 @@ describe("The Follies in the library", () => {
     expect(THE_FOLLIES.explainer.script.en).toContain("Grace");
     expect(THE_FOLLIES.explainer.script.en).toContain("five Laurels");
     expect(THE_FOLLIES.explainer.script.en).not.toMatch(/\b(Ana|Ben|Cleo|Dev|player|opponent|worked example)\b/i);
+    const cues = THE_FOLLIES.explainer.captions.en;
+    expect(cues[0]!.text).toMatch(/four Plinths.*Capstones.*Bricks/i);
+    expect(cues[1]!.text).toMatch(/from the top down.*multiplying before adding or subtracting/i);
+    expect(cues[2]!.text).toMatch(/valid tower.*Capstone on top.*Bricks below/i);
+    expect(cues[3]!.text).toMatch(/lifts.*flips/i);
   });
 
   it("opens the first play with its explainer video, then 2 minutes of think time, and plays cleanly through sim's playMatch", () => {

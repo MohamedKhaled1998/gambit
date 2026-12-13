@@ -398,7 +398,7 @@ describe("The Folly settings and Commission play", () => {
     expect(folly.viewFor(c3, "g0").board).toEqual(expectedAfterWrong.board);
   });
 
-  it("supports undo and reset for the Mason, frees undone move slots, and rejects undo/reset at 0 moves", () => {
+  it("supports undo and reset for the Mason, frees undone moves, and rejects undo/reset at 0 moves", () => {
     const { state: s0 } = folly.start(TEST_FOLLY_DEF, ["g0", "g1"], 42, T0);
     const house = (s0 as FollyState).house;
 
@@ -460,7 +460,7 @@ describe("The Folly settings and Commission play", () => {
       reason: "no moves left in your Pledge",
     });
 
-    // Undo one move -> standing moves drops by 1, freeing a slot.
+    // Undo one move -> standing moves drops by 1, freeing a move.
     const undoneOne = folly.apply(cur, { type: "undo" }, "g0", t);
     expect(undoneOne.ok).toBe(true);
     if (!undoneOne.ok) return;
@@ -469,7 +469,7 @@ describe("The Folly settings and Commission play", () => {
       expect(folly.viewFor(undoneOne.state, "g0").board).toEqual(boardAfter1);
     }
 
-    // Can make a move again in that freed slot.
+    // Can make a move again with that freed move.
     const bAfterUndo = folly.viewFor(undoneOne.state, "g0").board;
     const fromAgain = bAfterUndo.findIndex((s) => s.length > 0);
     const replaced = folly.apply(undoneOne.state, { type: "lift", from: fromAgain, to: (fromAgain + 2) % 4, count: 1 }, "g0", t + sec(1));
