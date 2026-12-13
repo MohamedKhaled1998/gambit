@@ -22,6 +22,9 @@ export const en = {
 
     "shell.seriesScore": "Series score {score}",
 
+    "home.credits": "Credits",
+    "home.flagCredit": "Flag artwork from",
+    "home.flagNameCredit": "Country names from",
     "home.phase": "Welcome",
     "home.kickerDuel": "A masquerade for two",
     "home.kickerSalon": "A masquerade for three to eight",

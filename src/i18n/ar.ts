@@ -22,6 +22,9 @@ export const ar: Dictionary = {
 
     "shell.seriesScore": "نتيجة السلسلة {score}",
 
+    "home.credits": "المصادر",
+    "home.flagCredit": "رسوم الأعلام من",
+    "home.flagNameCredit": "أسماء البلدان من",
     "home.phase": "أهلًا وسهلًا",
     "home.kickerDuel": "حفلة تنكرية لاثنين",
     "home.kickerSalon": "حفلة تنكرية لثلاثة إلى ثمانية",

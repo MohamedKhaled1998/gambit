@@ -17,13 +17,28 @@ export function Home({ name, setName, code, setCode, error, notice, host, join, 
   name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; notice?: string | null; host: (kind: GameKind) => void; join: () => void; watch: () => void;
 }) {
   const { t } = useI18n();
+  const [credits, setCredits] = useState(false);
   const named = name.trim().length > 0;
   // The Duel/Salon choice stays hidden until a Salon match is in the library.
   const choosable = salonOpen();
   const [kind, setKind] = useState<GameKind>("duel");
   const salon = choosable && kind === "salon";
   return (
-    <Shell phaseKey="home" header={entranceHeader(t("home.phase"))}>
+    <Shell phaseKey="home" header={entranceHeader(t("home.phase"), () => setCredits(true))} overlay={credits && (
+      <Sheet label={t("home.credits")} onClose={() => setCredits(false)}>
+        <h2>{t("home.credits")}</h2>
+        <p>
+          {t("home.flagCredit")}{" "}
+          <a className="muted" href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener noreferrer">flag-icons</a>
+          {" · "}
+          <a className="muted" href="https://github.com/hampusborgos/country-flags" target="_blank" rel="noopener noreferrer">country-flags</a>
+        </p>
+        <p>
+          {t("home.flagNameCredit")}{" "}
+          <a className="muted" href="https://cldr.unicode.org/" target="_blank" rel="noopener noreferrer">Unicode CLDR</a>
+        </p>
+      </Sheet>
+    )}>
       <section className="entrance">
         <p className="kicker">{salon ? t("home.kickerSalon") : t("home.kickerDuel")}</p>
         <h1>{t("app.name")}</h1>
