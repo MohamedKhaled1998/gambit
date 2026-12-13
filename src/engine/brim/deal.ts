@@ -39,7 +39,7 @@ export const BRIMMING_TABLE_SETTINGS: BrimSettings = {
 export interface DealtBrim {
   brim: number;
   /** Each guest's dealt cards, in seat order and the order they were dealt. */
-  hands: number[][];
+  goblets: number[][];
   /** What is left of the deck, in the order it is poured. */
   deck: number[];
   seed: number;
@@ -50,6 +50,6 @@ export function dealBrim(settings: BrimSettings, guests: number, seed: number): 
   const [brim, afterBrim] = drawInt(seed, settings.brim.min, settings.brim.max);
   const full = settings.deck.flatMap(({ value, copies }) => Array.from({ length: copies }, () => value));
   const [shuffled, next] = shuffle(afterBrim, full);
-  const hands = Array.from({ length: guests }, (_, g) => shuffled.slice(g * settings.cardsDealt, (g + 1) * settings.cardsDealt));
-  return { brim, hands, deck: shuffled.slice(guests * settings.cardsDealt), seed: next };
+  const goblets = Array.from({ length: guests }, (_, g) => shuffled.slice(g * settings.cardsDealt, (g + 1) * settings.cardsDealt));
+  return { brim, goblets, deck: shuffled.slice(guests * settings.cardsDealt), seed: next };
 }

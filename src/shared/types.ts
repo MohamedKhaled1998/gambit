@@ -460,15 +460,21 @@ export interface BrimDef extends MatchDef, BrimSettings {
  * The Brim as a guest sees it. Their own face-down cards, every guest's face-up cards once the Pick has revealed them, the brim, stacks and bets.
  * Never a rival's face-down cards or a Pick before its reveal.
  */
+/** A step of a Brim Deal. */
+export type BrimStep = "dealt" | "picking" | "betting" | "refilling" | "showdown" | "announced" | "ended";
+
+/** What a guest may choose in a Refill: pour a card face up, or settle. */
+export type RefillChoice = "pour" | "settle";
+
 export interface BrimView {
   type: "brim";
   /** The Deal now up, or for an ended match the Deals played. */
   deal: number;
   deals: number;
-  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "announced" | "ended";
+  step: BrimStep;
   brim: number;
-  /** The guest's own goblet: cards still face down (all three until the Pick is revealed) and cards face up. */
-  mine: { down: number[]; up: number[] };
+  /** The guest's own goblet: cards still face down (all three until the Pick is revealed) and cards face up, with the goblet's total and whether it has spilled. */
+  mine: { down: number[]; up: number[]; total: number; spilled: boolean };
   /** Every guest's face-up cards: none until the Pick is revealed. */
   up: Record<GuestId, number[]>;
   /** How many cards each guest still holds face down (a count only), and how many are left in the deck. */
@@ -483,6 +489,8 @@ export interface BrimView {
   room: number;
   bets: Record<GuestId, number>;
   folded: GuestId[];
+  /** How many raises a betting round allows. */
+  raises: number;
   raisesLeft: number;
   turn: { guest: GuestId; deadline: number } | null;
   first: GuestId;

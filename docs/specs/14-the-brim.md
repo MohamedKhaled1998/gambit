@@ -38,6 +38,7 @@ The library's only chip matches are poker-shaped: the Masked Hand and the Masked
 - Its settings come in as plain options (minimums, raises, turn length), not as `MaskedHandSettings`.
 - MaskedHand uses the shared piece; the Masked Hand and the Masked Table behave exactly as before, and their existing tests pass unchanged.
 - The shared piece's own tests, through its public functions, for each rule, at exact deadlines.
+- One deliberate fix: a guest who bets in a round and then folds leaves that bet in the pot (the Masked Hand's old loop over the guests still in refunded it), so the Masked Table changes in that one case; the Masked Table's play tests cover it.
 - A note at the end of ADR 0004 records that betting was lifted when The Brim became its second user, in place of the Equation Hi-Low the ADR expected; the decision itself is unchanged. `game-design.md` (Stack and architecture: shared engine pieces) lists betting among the shared pieces instead of "inside MaskedHand until a second match type, such as Equation Hi-Low, needs them".
 
 ### 2. Deals a Deal of The Brim to two guests: the brim, three cards each, the Pick and the first betting round

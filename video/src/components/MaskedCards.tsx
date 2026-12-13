@@ -113,7 +113,7 @@ export function PlayingCard({
               value
             )}
           </span>
-          {neg && width >= 48 && (
+          {neg && (
             <>
               <Chevron width={width} top />
               <Chevron width={width} />
@@ -142,7 +142,7 @@ export function PlayingCard({
 
 /** A small downward chevron in a card's corner, the -1's second mark beside its colour. */
 function Chevron({ width, top = false }: { width: number; top?: boolean }) {
-  const size = Math.round(width * 0.16);
+  const size = Math.max(3, Math.round(width * 0.16));
   const edge = Math.round(width * 0.11);
   const stroke = Math.max(2, Math.round(width * 0.05));
   return (

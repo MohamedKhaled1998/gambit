@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BRIM_SETTINGS } from "../engine/brim/deal";
-import type { BrimUnmasking, BrimView, ClientAction, GuestId, PublicGuest } from "../shared/types";
+import type { BrimUnmasking, BrimView, ClientAction, GuestId, PublicGuest, RefillChoice } from "../shared/types";
 import { signed, signedIsolated } from "../shared/signed";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
@@ -189,7 +188,7 @@ export function BrimTable({ view, seats, you, demo }: { view: BrimView; seats: P
           {view.step === "betting" && (
             <div className="brim-curbet" role="status">
               {top > 0 ? t("brim.toCall", { n: top }) : t("brim.noBet")}
-              {top > 0 && <> · {t("brim.raises", { k: BRIM_SETTINGS.raises - view.raisesLeft, max: BRIM_SETTINGS.raises })}</>}
+              {top > 0 && <> · {t("brim.raises", { k: view.raises - view.raisesLeft, max: view.raises })}</>}
             </div>
           )}
           {verdict && <div className="brim-curbet" role="status">{verdict}</div>}
@@ -294,8 +293,8 @@ function BrimSeat({ view, guest, i, n, nm, bubble }: { view: BrimView; guest: Pu
   );
 }
 
-/** The Brim as you see it: the table with every goblet, your hand docked below it (face up to you), and your Pick, bet or Refill in the shell's dock. */
-export function BrimScreen({ view, guests, you, act, demo = false }: { view: BrimView; guests: PublicGuest[]; you: string; act: Act; /** An onlooker's view: names instead of "You", no hand, no controls. */ demo?: boolean }) {
+/** The Brim as you see it: the table with every goblet, your goblet docked below it (face up to you), and your Pick, bet or Refill in the shell's dock. */
+export function BrimScreen({ view, guests, you, act, demo = false }: { view: BrimView; guests: PublicGuest[]; you: string; act: Act; /** An onlooker's view: names instead of "You", no goblet, no controls. */ demo?: boolean }) {
   const i18n = useI18n();
   const { t } = i18n;
   const seats = seatsFrom(guests, you);
@@ -307,13 +306,12 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
   const myTurn = !demo && view.step === "betting" && view.turn?.guest === me.id;
   const [sel, setSel] = useState<number | null>(null);
   const [sent, setSent] = useState<number | null>(null);
-  const [choice, setChoice] = useState<"pour" | "settle" | null>(null);
+  const [choice, setChoice] = useState<RefillChoice | null>(null);
   const [to, setTo] = useState<number | null>(null);
   useEffect(() => { setSel(null); setSent(null); setChoice(null); }, [view.deal]);
   useEffect(() => { setChoice(null); }, [view.step, view.ready?.of]);
   useEffect(() => { setTo(null); }, [view.deal, view.betRound, myTurn]);
 
-  const total = [...view.mine.down, ...view.mine.up].reduce((sum, c) => sum + c, 0);
   const top = Math.max(0, ...Object.values(view.bets));
   const myBet = view.bets[me.id] ?? 0;
   const owe = Math.max(0, top - myBet);
@@ -328,14 +326,14 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
   const downs = view.mine.down.map((v, k) => ({ v, k }));
   const chosen = view.step === "picking" ? (view.sealed ? sent : null) : null;
   const ordered = downs;
-  const cardNote = (k: number, up: boolean, pour: boolean) => (pour ? t("brim.note.poured") : up ? t("brim.note.turnedUp") : chosen === k ? t("brim.note.toTurnUp") : view.step === "picking" && !view.sealed ? "" : t("brim.note.onlyYou"));
+  const cardNote = (k: number, up: boolean, pour: boolean) => (pour ? t("brim.note.poured") : up ? t("brim.note.turnedUp") : chosen === k ? t("brim.note.toTurnUp") : t("brim.note.onlyYou"));
 
   return (
     <div className={`fit brim-fit${demo ? " watched" : ""}`} aria-label={t("brim.aria", { deal: view.deal, deals: view.deals })}>
       <BrimTable view={view} seats={seats} you={you} demo={demo} />
       {!demo && dealtIn && (
         <div className={`brim-dock${folded ? " folded" : ""}`} aria-label={t("brim.yourCards")}>
-          <div className="brim-hand">
+          <div className="brim-goblet">
             {ordered.map(({ v, k }) => (
               <button
                 type="button"
@@ -347,7 +345,7 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
                 onClick={() => setSel(k)}
               >
                 <BrimCard value={v} width={54} from={{ dx: "0px", dy: "-180px" }} delay={k * 90} />
-                <span className={`brim-note${chosen === k ? "" : " hid"}`}>{cardNote(k, false, false)}</span>
+                <span className="brim-note">{cardNote(k, false, false)}</span>
               </button>
             ))}
             {view.mine.up.map((v, k) => (
@@ -358,8 +356,8 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
             ))}
           </div>
           <div className="brim-meter" role="status">
-            <span>{t("brim.meter", { n: signedIsolated(total), brim: view.brim })}</span>
-            {total > view.brim ? <b className="spill"> · {t("brim.meterSpilled")}</b> : total === view.brim ? <b> · {t("brim.meterFull")}</b> : null}
+            <span>{t("brim.meter", { n: signedIsolated(view.mine.total), brim: view.brim })}</span>
+            {view.mine.spilled ? <b className="spill"> · {t("brim.meterSpilled")}</b> : view.mine.total === view.brim ? <b> · {t("brim.meterFull")}</b> : null}
           </div>
         </div>
       )}

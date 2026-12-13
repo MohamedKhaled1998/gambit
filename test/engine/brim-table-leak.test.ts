@@ -121,11 +121,11 @@ describe("The Brimming Table's views never leak a guest's private cards or choic
     fc.assert(fc.property(SIZES, fc.integer({ min: 1, max: 1e6 }), fc.array(stepArb, { maxLength: 80 }), (n, seed, steps) => {
       const s = reach(n, seed, steps);
       const v = view(s, "watcher");
-      expect(v.mine).toEqual({ down: [], up: [] });
+      expect(v.mine).toEqual({ down: [], up: [], total: 0, spilled: false });
       expect(v.sealed).toBe(false);
       for (const out of s.out) {
         const o = view(s, out.guest);
-        expect(o.mine).toEqual({ down: [], up: [] });
+        expect(o.mine).toEqual({ down: [], up: [], total: 0, spilled: false });
         expect(o.sealed).toBe(false);
       }
     }), { numRuns: 100 });

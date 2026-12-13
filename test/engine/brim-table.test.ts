@@ -263,6 +263,16 @@ describe("The Brimming Table's ending and Ranking", () => {
   });
 });
 
+describe("The Brimming Table's own goblet and raise limit in the view", () => {
+  it("gives a guest their own goblet's total and spill, and the round's raise limit, from the engine", () => {
+    let s = toBetting(start(3));
+    s = rig(s, 5, { ana: { down: [4, 2], up: [1] }, ben: { down: [1, 1], up: [1] }, cy: { down: [1, 1], up: [1] } });
+    expect(view(s, "ana").mine).toMatchObject({ total: 7, spilled: true });
+    expect(view(s, "ben").mine).toMatchObject({ total: 3, spilled: false });
+    expect(view(s, "ben").raises).toBe(4);
+  });
+});
+
 describe("The Brimming Table's leavers", () => {
   it("folds a guest who leaves at once, their bets staying in the pot, with no Gift of their stack", () => {
     let s = toBetting(start(4));
@@ -307,6 +317,43 @@ describe("The Brimming Table's leavers", () => {
     expect(view(s, "ana").pot).toBe(4);
   });
 
+  it("takes a guest who leaves while the Deal is shown out of the Pick that follows", () => {
+    let s = brim.leave(start(4), "cy", T0 + 1_000);
+    s = brim.tick(s, T0 + 3_000);
+    expect(s.step).toBe("picking");
+    expect(view(s, "ana").ready).toEqual({ ready: 0, of: 3 });
+    for (const g of ["ana", "ben", "dee"]) s = act(s, { type: "pick", card: 0 }, g, T0 + 3_100);
+    expect(view(s, "ana").step).toBe("betting");
+    expect(view(s, "ana").folded).toEqual(["cy"]);
+  });
+
+  it("folds a guest who leaves during the Pick without making the others wait for them", () => {
+    let s = brim.tick(start(4), T0 + 3_000);
+    for (const g of ["ana", "ben", "dee"]) s = act(s, { type: "pick", card: 0 }, g, T0 + 3_100);
+    expect(view(s, "ana").step).toBe("picking");
+    s = brim.leave(s, "cy", T0 + 3_200);
+    expect(view(s, "ana").step).toBe("betting");
+    expect(view(s, "ana").folded).toEqual(["cy"]);
+  });
+
+  it("excludes a guest who leaves during the showdown from its winners, the pot going to a guest still in", () => {
+    let s = toBetting(start(3));
+    s = betAndCall(s, 2, T0 + 3_100);
+    s = settleAll(s, T0 + 3_200);
+    s = betAndCall(s, 2, T0 + 3_300);
+    expect(s.step).toBe("showdown");
+    s = rig(s, 10, { ana: { down: [4, 3], up: [2] }, ben: { down: [1, 1], up: [1] }, cy: { down: [2, 2], up: [1] } });
+    s = brim.leave(s, "ana", T0 + 3_400); // ana would have won
+    expect(s.step).toBe("showdown");
+    expect(Object.keys(view(s, "ben").showdown!)).toEqual(["ben", "cy"]);
+    expect(view(s, "ben").winners).toEqual(["cy"]);
+    s = tick(s);
+    expect(s.past.at(-1)!.winners).toEqual(["cy"]);
+    // ana's stack left with them; what ana bet stayed in the pot, and cy took it
+    expect(s.chips.ana).toBe(0);
+    expect(s.chips.ben! + s.chips.cy!).toBe(120 + 5);
+  });
+
   it("leaves a Duel's state as it was", () => {
     const s = brim.start(DUEL, ["ana", "ben"], 7, T0).state;
     expect(brim.leave(s, "ana", T0)).toBe(s);
@@ -323,7 +370,7 @@ describe("The Brimming Table's views", () => {
         expect(v.absent).toEqual([seats(n)[n - 1]]);
         expect(v.out).toEqual([]);
       }
-      expect(view(s, "watcher").mine).toEqual({ down: [], up: [] });
+      expect(view(s, "watcher").mine).toEqual({ down: [], up: [], total: 0, spilled: false });
     }
   });
 });

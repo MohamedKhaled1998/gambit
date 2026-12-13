@@ -113,7 +113,7 @@ describe("The Brim's views never leak a guest's private cards or choices", () =>
   it("show an onlooker no face-down card and no pending choice", () => {
     fc.assert(fc.property(fc.integer({ min: 1, max: 1e6 }), fc.array(stepArb, { maxLength: 40 }), (seed, steps) => {
       const v = view(reach(seed, steps), "watcher");
-      expect(v.mine).toEqual({ down: [], up: [] });
+      expect(v.mine).toEqual({ down: [], up: [], total: 0, spilled: false });
       expect(v.sealed).toBe(false);
     }));
   });

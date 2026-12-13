@@ -1,4 +1,4 @@
-import type { BrimDef, BrimUnmasking, BrimView, GuestId, MatchResult, Ranking, Unmasking } from "../../shared/types";
+import type { BrimDef, BrimStep, BrimUnmasking, BrimView, GuestId, MatchResult, Ranking, RefillChoice, Unmasking } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
 import { duelGuests, duelRanking } from "../ranking";
@@ -10,7 +10,7 @@ import {
 import { dealBrim } from "./deal";
 
 /** What a guest may do: turn one of their dealt cards face up (by its place in the deal, from 0) in the Pick, pour or settle in a Refill, or bet. */
-export type BrimAct = BettingAction | { type: "pick"; card: number } | { type: "refill"; choice: "pour" | "settle" };
+export type BrimAct = BettingAction | { type: "pick"; card: number } | { type: "refill"; choice: RefillChoice };
 
 /** A finished Deal, kept whole for the unmasking; the view shows only what a guest may know. */
 interface DealRecord {
@@ -49,7 +49,7 @@ export interface BrimState {
   /** Who acts first in this Deal. */
   first: GuestId;
   here: Record<GuestId, boolean>;
-  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "announced" | "ended";
+  step: BrimStep;
   /** The Deal's brim. */
   brim: number;
   /** Each guest's cards as dealt, in the order they were dealt. */
@@ -66,7 +66,7 @@ export interface BrimState {
   pick: SealedStep<number> | null;
   betting: BettingState | null;
   /** The Refill now open, among the guests still in who haven't settled. */
-  refill: SealedStep<"pour" | "settle"> | null;
+  refill: SealedStep<RefillChoice> | null;
   /** Guests who have settled this Deal. */
   settled: GuestId[];
   /** When the showdown has been shown long enough. */
@@ -179,7 +179,7 @@ export const brim: BrimType = {
       deals: state.def.deals,
       step: state.step,
       brim: state.brim,
-      mine: open ? { down: [...(state.down[guest] ?? [])], up: [...(state.up[guest] ?? [])] } : { down: [], up: [] },
+      mine: open && state.down[guest] ? { down: [...state.down[guest]!], up: [...state.up[guest]!], total: total(state, guest), spilled: total(state, guest) > state.brim } : { down: [], up: [], total: 0, spilled: false },
       up: Object.fromEntries(state.guests.map((g) => [g, [...(state.up[g] ?? [])]])),
       downs: Object.fromEntries(state.guests.map((g) => [g, open ? (state.down[g] ?? []).length : 0])),
       deck: open ? state.deck.length : 0,
@@ -190,6 +190,7 @@ export const brim: BrimType = {
       room: open && b ? b.cap - Math.min(...b.inDeal.map((g) => b.committed[g]!)) : 0,
       bets: Object.fromEntries(state.guests.map((g) => [g, b?.bets[g] ?? 0])),
       folded: open && b ? state.atTable.filter((g) => !b.inDeal.includes(g)) : [],
+      raises: state.def.raises,
       raisesLeft: b ? Math.max(0, b.maxRaises - b.raises) : state.def.raises,
       turn: b?.turn && state.step === "betting" ? { guest: b.turn.guest, deadline: bettingDeadline(b)! } : null,
       first: state.first,
@@ -226,13 +227,14 @@ export const brim: BrimType = {
     return next;
   },
 
-  // A Duel's series forfeits instead. A guest leaving a Brimming Table folds at once, bets staying in the pot, and is dealt out at the next Deal with their stack: no Gift.
+  // A Duel's series forfeits instead. A guest leaving a Brimming Table folds at once, in any step of a Deal, bets staying in the pot, and is dealt out at the next Deal with their stack: no Gift.
   leave(state, guest, now) {
     if (state.def.kind !== "salon" || state.step === "ended" || !state.atTable.includes(guest) || state.left.includes(guest)) return state;
     const next = advance(state, now);
     if (next.step === "ended" || !next.atTable.includes(guest)) return next;
     next.left = [...next.left, guest];
-    if (next.betting && (next.step === "betting" || next.step === "refilling")) {
+    if (next.betting) {
+      // In the showdown the leaver is only taken out of its contenders, and the Deal ends at once if one guest is left.
       next.betting = foldAtOnce(next.betting, guest, now);
       if (next.step === "betting" || next.betting.status === "won") afterBetting(next, now);
     }
@@ -288,7 +290,7 @@ function advance(state: BrimState, now: number): BrimState {
 
 function step(s: BrimState, at: number): void {
   if (s.step === "dealt") {
-    s.pick = openSealed(s.atTable, (g) => s.here[g]!, 0, at, ms(s.def.pickSeconds));
+    s.pick = openSealed(s.atTable, (g) => s.here[g]! && !s.left.includes(g), 0, at, ms(s.def.pickSeconds));
     s.step = "picking";
     afterPick(s, at);
   } else if (s.step === "picking") {
@@ -351,7 +353,7 @@ function openRefill(s: BrimState, at: number): void {
     s.betting = openRound(b, at);
     return afterBetting(s, at);
   }
-  s.refill = openSealed<"pour" | "settle">(live, (g) => s.here[g]!, "settle", at, ms(s.def.refillSeconds));
+  s.refill = openSealed<RefillChoice>(live, (g) => s.here[g]!, "settle", at, ms(s.def.refillSeconds));
   s.step = "refilling";
 }
 
@@ -472,10 +474,10 @@ function unmaskingOf(s: BrimState): BrimUnmasking {
 
 /** Ends a Duel: the Deals are over, or a guest can't pay the ante and the other wins; otherwise more chips wins, and level chips tie. */
 function endMatch(s: BrimState): void {
-  const broke = s.guests.filter((g) => s.chips[g]! < s.def.ante);
+  const cantAnte = s.guests.filter((g) => s.chips[g]! < s.def.ante);
   const [a, b] = s.guests as [GuestId, GuestId];
-  if (broke.length === 1) {
-    s.outcome = { winner: s.guests.find((g) => g !== broke[0])! };
+  if (cantAnte.length === 1) {
+    s.outcome = { winner: s.guests.find((g) => g !== cantAnte[0])! };
     s.why = "ante";
   } else if (s.chips[a] === s.chips[b]) {
     s.outcome = { tie: true };
@@ -535,7 +537,7 @@ function openDeal(s: BrimState, at: number): void {
   const dealt = dealBrim(s.def, s.atTable.length, s.seed);
   s.seed = dealt.seed;
   s.brim = dealt.brim;
-  s.dealt = Object.fromEntries(s.atTable.map((g, i) => [g, dealt.hands[i]!]));
+  s.dealt = Object.fromEntries(s.atTable.map((g, i) => [g, dealt.goblets[i]!]));
   s.down = structuredClone(s.dealt);
   s.up = Object.fromEntries(s.atTable.map((g) => [g, []]));
   s.deck = dealt.deck;
