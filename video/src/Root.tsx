@@ -5,10 +5,12 @@ import { THE_MASKED_HAND, THE_MASKED_TABLE } from "../../src/content/masked-hand
 import { THE_QUADRILLE } from "../../src/content/quadrille";
 import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "../../src/content/vigil";
 import { THE_WEAVE } from "../../src/content/weave";
+import { THE_MURMUR } from "../../src/content/murmur";
 import { CipherVideo } from "./CipherVideo";
 import { LanternsVideo } from "./LanternsVideo";
 import { MaskedHandVideo } from "./MaskedHandVideo";
 import { MaskedTableVideo } from "./MaskedTableVideo";
+import { MurmurVideo } from "./MurmurVideo";
 import { QuadrilleVideo } from "./QuadrilleVideo";
 import { CandlelitVigilVideo } from "./CandlelitVigilVideo";
 import { VigilVideo } from "./VigilVideo";
@@ -79,6 +81,14 @@ export const RemotionRoot = () => {
         id="lanterns"
         component={LanternsVideo}
         durationInFrames={THE_LANTERNS.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="murmur"
+        component={MurmurVideo}
+        durationInFrames={THE_MURMUR.explainer.durationSeconds * FPS}
         fps={FPS}
         width={1280}
         height={720}
