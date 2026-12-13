@@ -1,3 +1,5 @@
+import type { FlagCode, ProcessionSettings } from "../engine/pageant/data";
+
 /** Types shared by the rules engine, the game server and the client. */
 
 export const COLOURS = ["gold", "silver", "red", "sapphire", "emerald", "onyx", "amethyst"] as const;
@@ -118,6 +120,45 @@ export interface MatchDef {
   thinkSeconds: { first: number; later: number };
   /** The name, rules summary and Rules card in Arabic; the client picks them by the device's language (the explainer's own captions and script carry theirs). */
   translations?: { ar?: MatchText };
+}
+
+export interface PageantDef extends MatchDef {
+  type: "pageant";
+  processions: readonly ProcessionSettings[];
+}
+
+export type PageantAction =
+  | { type: "mark" | "unmark"; cell: number }
+  | { type: "seal" };
+
+export interface PageantGuestResult {
+  guest: GuestId;
+  sightings: number;
+  sealTimeMs: number;
+}
+
+export interface PageantReveal {
+  grid: FlagCode[];
+  trueFlags: { cell: number; code: FlagCode; name: Record<Locale, string> }[];
+  guests: (PageantGuestResult & { marks: number[] })[];
+}
+
+export interface PageantView {
+  type: "pageant";
+  step: "parade" | "pause" | "gap" | "search" | "reveal" | "done";
+  /** Zero-based index in the match's Processions. */
+  procession: number;
+  deadline: number | null;
+  flag: { code: FlagCode; parade: number; index: number; startsAt: number; durationMs: number } | null;
+  search: {
+    grid: FlagCode[];
+    trueCount: number;
+    marks: number[];
+    sealed: boolean;
+    ready: { ready: number; of: number };
+  } | null;
+  reveal: PageantReveal | null;
+  totals: PageantGuestResult[];
 }
 
 /** The Cipher's match definition: the common fields plus its own settings. */
@@ -633,6 +674,7 @@ export type Action =
   | { type: "submitSecret"; guest: GuestId; tiles: string[] }
   /** A Cipher guess of any 9 tiles, final once accepted. */
   | { type: "submitGuess"; guest: GuestId; tiles: string[] }
+  | (PageantAction & { guest: GuestId })
   /** The Lanterns: a pending Garland, private and changeable, null for a Lantern not filled yet. */
   | { type: "setGarland"; guest: GuestId; fortunes: (number | null)[] }
   /** The Lanterns: seals a valid Garland, final. */
@@ -746,6 +788,8 @@ export type Rejection =
   | "that Garland goes down"
   | "that Garland holds a Fortune too many times"
   | "that Garland adds up to too much"
+  | "no such flag"
+  | "all slots are filled"
   | "no such Lantern"
   | "that Lantern has been shown"
   | "it isn't your play in this Showing";
@@ -989,7 +1033,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | null;
   /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
   tied: FinishedMatchView | null;
 }
@@ -1073,7 +1117,7 @@ export interface FinishedMatchView {
   result: MatchResult;
   /** The match's Ranking, places from the top. */
   ranking: Ranking;
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
   /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
@@ -1114,6 +1158,7 @@ export type ClientAction =
   | { type: "setInPerson"; inPerson: boolean }
   | { type: "submitSecret"; tiles: string[] }
   | { type: "submitGuess"; tiles: string[] }
+  | PageantAction
   | { type: "setGarland"; fortunes: (number | null)[] }
   | { type: "sealGarland"; fortunes: number[] }
   | { type: "choose"; lantern: number | null }
@@ -1143,7 +1188,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

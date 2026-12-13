@@ -676,6 +676,8 @@ export const en = {
     "that Garland goes down": "Fortunes never go down from left to right.",
     "that Garland holds a Fortune too many times": "No Fortune can appear more than {copies} times.",
     "that Garland adds up to too much": "A Garland adds up to {total} or less.",
+    "no such flag": "That flag is not in the grid.",
+    "all slots are filled": "All slots are filled.",
     "no such Lantern": "There's no such Lantern.",
     "that Lantern has been shown": "That Lantern has already been shown.",
     "it isn't your play in this Showing": "It isn't your play in this Showing.",

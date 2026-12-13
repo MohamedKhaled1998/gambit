@@ -694,6 +694,8 @@ export const ar: Dictionary = {
     "that Garland goes down": "لا تنزل الأنصبة أبدًا من اليسار إلى اليمين.",
     "that Garland holds a Fortune too many times": "لا يتكرر نصيب أكثر من {copies} مرات.",
     "that Garland adds up to too much": "مجموع الإكليل {total} أو أقل.",
+    "no such flag": "هذا العلم ليس في الشبكة.",
+    "all slots are filled": "امتلأت كل الخانات.",
     "no such Lantern": "لا يوجد فانوس كهذا.",
     "that Lantern has been shown": "عُرض هذا الفانوس من قبل.",
     "it isn't your play in this Showing": "ليس هذا وقت لعبك في هذا العرض.",
