@@ -386,54 +386,17 @@ function applyBuildAction(
   return { ok: true, state: next };
 }
 
-function abandonBuild(state: FollyState, at: number): void {
-  const mason = state.mason!;
-  const pledge = state.masonPledge!;
-  const undercut = state.masonUndercut;
-  state.builtCount += 1;
-  state.consecutiveSkips = 0;
-
-  state.history.push({
-    commissionNumber: state.commissionNumber,
-    commission: { ...state.commission! },
-    startBoard: cloneBoard(state.commissionStartBoard),
-    pledges: state.pledgeOrder.map((g) => ({ guest: g, ...state.pledges[g]! })),
-    mason,
-    moves: state.standingMoves.map((m) => ({ ...m })),
-    stood: false,
-    laurelDelta: 0,
-    skipped: false,
-    house: state.house.map((m) => ({ ...m })),
-  });
-
-  state.lastResult = {
-    mason,
-    pledge,
-    undercut,
-    moves: state.standingMoves.length,
-    stood: false,
-    delta: 0,
-  };
-  state.turn = null;
-  const someoneWon = state.guests.some((g) => (state.laurels[g] ?? 0) >= state.def.laurelsToWin);
-  if (someoneWon || state.builtCount >= state.def.maxBuiltCommissions) {
-    finishMatch(state);
-    return;
-  }
-  state.step = "result";
-  state.deadline = at + ms(state.def.resultSeconds);
+function isMatchFinished(state: FollyState): boolean {
+  return (
+    state.guests.some((g) => (state.laurels[g] ?? 0) >= state.def.laurelsToWin) ||
+    state.builtCount >= state.def.maxBuiltCommissions
+  );
 }
 
-function finishBuild(state: FollyState, at: number): void {
+function recordBuildResult(state: FollyState, stood: boolean, delta: number, at: number): void {
   const mason = state.mason!;
   const pledge = state.masonPledge!;
   const undercut = state.masonUndercut;
-  const stood = isCommissionMet(state.board, state.commission!);
-  const magnitude = undercut ? 2 : 1;
-  const delta = stood ? magnitude : -magnitude;
-
-  state.laurels[mason] = (state.laurels[mason] ?? 0) + delta;
-  if (stood) state.stoodCount[mason] = (state.stoodCount[mason] ?? 0) + 1;
   state.builtCount += 1;
 
   state.history.push({
@@ -457,14 +420,32 @@ function finishBuild(state: FollyState, at: number): void {
     stood,
     delta,
   };
-  state.step = "result";
   state.turn = null;
+  state.step = "result";
   state.deadline = at + ms(state.def.resultSeconds);
 }
 
+function abandonBuild(state: FollyState, at: number): void {
+  state.consecutiveSkips = 0;
+  recordBuildResult(state, false, 0, at);
+  if (isMatchFinished(state)) {
+    finishMatch(state);
+  }
+}
+
+function finishBuild(state: FollyState, at: number): void {
+  const mason = state.mason!;
+  const stood = isCommissionMet(state.board, state.commission!);
+  const magnitude = state.masonUndercut ? 2 : 1;
+  const delta = stood ? magnitude : -magnitude;
+
+  state.laurels[mason] = (state.laurels[mason] ?? 0) + delta;
+  if (stood) state.stoodCount[mason] = (state.stoodCount[mason] ?? 0) + 1;
+  recordBuildResult(state, stood, delta, at);
+}
+
 function afterResult(state: FollyState, at: number): void {
-  const someoneWon = state.guests.some((g) => (state.laurels[g] ?? 0) >= state.def.laurelsToWin);
-  if (someoneWon || state.builtCount >= state.def.maxBuiltCommissions) {
+  if (isMatchFinished(state)) {
     finishMatch(state);
     return;
   }

@@ -1,13 +1,13 @@
-/* The Folly: Commission tiles, guest strips with Pledge chips, 4-stack Jewel block board, Flip pill, and House's ways unmasking. */
+/* The Folly: Commission panels, guest strips with Pledge chips, 4-stack Jewel block board, Flip pill, and House's ways unmasking. */
 .folly-fit { display: flex; flex-direction: column; gap: 4px; min-height: 0; position: relative; }
 
 /* Commission header */
 .folly-commission { flex: none; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .folly-kick { font: italic 500 .78rem var(--serif); color: var(--leaf); }
-.folly-tiles { display: flex; gap: 10px; }
-.folly-tile { width: 82px; padding: 3px 0 5px; border: 1px solid var(--leaf); border-radius: 8px; background: #c9a24a14; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.folly-tile small { font: 600 .6rem var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); margin-bottom: 2px; }
-.folly-tile b { font: 800 1.65rem var(--sans); color: #fff; }
+.folly-comm-cards { display: flex; gap: 10px; }
+.folly-comm-card { width: 82px; padding: 3px 0 5px; border: 1px solid var(--leaf); border-radius: 8px; background: #c9a24a14; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.folly-comm-card small { font: 600 .6rem var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); margin-bottom: 2px; }
+.folly-comm-card b { font: 800 1.65rem var(--sans); color: #fff; }
 .folly-caption { font-size: .78rem; opacity: .88; min-height: 1.15em; }
 .folly-caption.grace { color: #ff8a7d; opacity: 1; font-weight: 600; }
 
@@ -88,10 +88,11 @@
 .folly-unmask-list { display: flex; flex-direction: column; gap: 6px; }
 .folly-hist { width: 100%; text-align: start; padding: 7px 9px; border: 1px solid #c9a24a33; border-radius: 8px; background: #ffffff06; color: var(--paper); display: flex; flex-direction: column; gap: 3px; cursor: pointer; min-height: 0; }
 .folly-hist-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .82rem; }
-.folly-hist-target { font: 700 .95rem var(--serif); color: #f3d77e; }
+.folly-hist-commission { font: 700 .95rem var(--serif); color: #f3d77e; }
 .folly-hist-top .up { color: #7fe0b5; }
 .folly-hist-top .down { color: #ff8a7d; }
 .folly-hist-sub { font-size: .78rem; opacity: .8; }
+.folly-hist-moves { font-size: .75rem; opacity: .75; }
 .folly-way-step { text-align: center; min-height: 2.4em; margin: 4px 0; font-size: var(--text-sm); }
 .folly-way-nav { display: flex; gap: 8px; }
 .folly-way-nav button { flex: 1; }

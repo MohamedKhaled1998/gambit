@@ -59,6 +59,15 @@ describe("The Folly in the library", () => {
     expect(THE_FOLLY.explainer.script.en).not.toMatch(/\b(Ana|Ben|Cleo|Dev|player|opponent|worked example)\b/i);
   });
 
+  it("orders Explainer beats 1–4 as board, reading top-down (× before + and −), valid tower, then lift and flip", () => {
+    const cues = THE_FOLLY.explainer.captions.en;
+    expect(cues.length).toBeGreaterThanOrEqual(4);
+    expect(cues[0]!.text).toMatch(/four Plinths.*Capstones.*Bricks/i);
+    expect(cues[1]!.text).toMatch(/from the top down.*multiplying before adding or subtracting/i);
+    expect(cues[2]!.text).toMatch(/valid tower.*Capstone on top.*Bricks below/i);
+    expect(cues[3]!.text).toMatch(/lifts.*flips/i);
+  });
+
   it("is drawn by a series among the allowed matches", () => {
     expect(match(only()).name).toBe("The Folly");
     const names = new Set<string>();
@@ -131,5 +140,7 @@ describe("The Folly's i18n dictionary", () => {
     for (const word of ["التكليف", "تعهّد", "المناقصة", "البنّاء", "القاعدة", "أوراق الغار", "طريقة الدار"]) {
       expect(arText, word).toContain(word);
     }
+    expect(en.ui["folly.unmask.masonMovesLabel"]).toBeTruthy();
+    expect(en.ui["folly.unmask.noMoves"]).toBeTruthy();
   });
 });

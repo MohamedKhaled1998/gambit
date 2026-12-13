@@ -1,4 +1,4 @@
-import type { FollyBlock } from "./types";
+import type { FollyBlock, FollyOp } from "./types";
 
 export const FOLLY_MIN_DELTA_E = 20;
 
@@ -44,20 +44,27 @@ export const FOLLY_CSS_VARS = {
 
 export type FollyBlockRole = "capstone" | "plus" | "minus" | "times";
 
+const OP_ROLE: Record<FollyOp, Exclude<FollyBlockRole, "capstone">> = {
+  "+": "plus",
+  "−": "minus",
+  "×": "times",
+};
+
+const ROLE_CSS: Record<FollyBlockRole, "c" | "p" | "m" | "x"> = {
+  capstone: "c",
+  plus: "p",
+  minus: "m",
+  times: "x",
+};
+
 /** Maps a Folly block to its Jewel palette role. */
 export function follyBlockRole(block: FollyBlock): FollyBlockRole {
-  if (block.kind === "capstone") return "capstone";
-  if (block.op === "+") return "plus";
-  if (block.op === "−") return "minus";
-  return "times";
+  return block.kind === "capstone" ? "capstone" : OP_ROLE[block.op];
 }
 
 /** Maps a Folly block to its CSS modifier class (`c`, `p`, `m`, `x`). */
 export function follyBlockCssClass(block: FollyBlock): "c" | "p" | "m" | "x" {
-  if (block.kind === "capstone") return "c";
-  if (block.op === "+") return "p";
-  if (block.op === "−") return "m";
-  return "x";
+  return ROLE_CSS[follyBlockRole(block)];
 }
 
 /** Formats a Folly block's printed label: number only on Capstones, sign + number on Bricks. */

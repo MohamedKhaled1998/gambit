@@ -108,8 +108,8 @@ function PlinthStack({
   );
 }
 
-function CommissionTiles({ number, height }: { number: number; height: number }) {
-  const tile = (top: string, value: number) => (
+function CommissionPanels({ number, height }: { number: number; height: number }) {
+  const panel = (top: string, value: number) => (
     <div
       style={{
         width: 118,
@@ -129,47 +129,78 @@ function CommissionTiles({ number, height }: { number: number; height: number })
   );
   return (
     <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-      {tile("=", number)}
-      {tile("↕", height)}
+      {panel("=", number)}
+      {panel("↕", height)}
     </div>
   );
 }
 
-/** Beat 1 (0–7s): 16 blocks on 4 Plinths — Capstones 2–7 and +, −, × Bricks. */
+/** Beat 1 (0–6s): 16 blocks on 4 Plinths — Capstones 2–7 and +, −, × Bricks. */
 function BeatBoard() {
   const frame = useCurrentFrame();
   return (
-    <BeatFade durationInFrames={210}>
+    <BeatFade durationInFrames={180}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "center", alignItems: "center", gap: 38 }}>
         <div style={{ display: "flex", gap: 36, alignItems: "flex-end", height: 280 }}>
           {START_BOARD.map((stack, s) => {
-            const enter = interpolate(frame, [s * 14, s * 14 + 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            const enter = interpolate(frame, [s * 12, s * 12 + 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
             return (
               <div key={s} style={{ opacity: enter, transform: `translateY(${(1 - enter) * 28}px)` }}>
-                <PlinthStack blocks={stack} width={116} blockHeight={48} highlightTop={frame > 100 && stack[0]?.kind === "capstone" ? 1 : 0} />
+                <PlinthStack blocks={stack} width={116} blockHeight={48} highlightTop={frame > 80 && stack[0]?.kind === "capstone" ? 1 : 0} />
               </div>
             );
           })}
         </div>
-        <div style={{ display: "flex", gap: 22, opacity: interpolate(frame, [85, 115], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
-          <JewelBlock block={cap(7)} width={84} height={42} highlight={frame > 105 && frame < 145} />
-          <JewelBlock block={brick("p", 6)} width={84} height={42} highlight={frame >= 145 && frame < 170} />
-          <JewelBlock block={brick("m", 5)} width={84} height={42} highlight={frame >= 170 && frame < 190} />
-          <JewelBlock block={brick("x", 3)} width={84} height={42} highlight={frame >= 190} />
+        <div style={{ display: "flex", gap: 22, opacity: interpolate(frame, [70, 95], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+          <JewelBlock block={cap(7)} width={84} height={42} highlight={frame > 90 && frame < 115} />
+          <JewelBlock block={brick("p", 6)} width={84} height={42} highlight={frame >= 115 && frame < 135} />
+          <JewelBlock block={brick("m", 5)} width={84} height={42} highlight={frame >= 135 && frame < 155} />
+          <JewelBlock block={brick("x", 3)} width={84} height={42} highlight={frame >= 155} />
         </div>
       </div>
     </BeatFade>
   );
 }
 
-/** Beat 2 (7–14s): a valid tower has a Capstone on top, Bricks below, matching height and number. */
+/** Beat 2 (6–11s): reading a tower from the top down, × before + and −. */
+function BeatReadTower() {
+  const frame = useCurrentFrame();
+  const mulStep = frame > 45;
+  const fullStep = frame > 95;
+  return (
+    <BeatFade durationInFrames={150}>
+      <div style={{ display: "flex", height: "100%", justifyContent: "center", alignItems: "center", gap: 90 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+          <div style={{ fontFamily: FONTS.serif, fontSize: 44, fontWeight: 700, color: PALETTE.leaf }}>↓</div>
+          <PlinthStack
+            blocks={[cap(2), brick("p", 7), brick("x", 3), brick("p", 2)]}
+            width={116}
+            blockHeight={48}
+            highlightTop={fullStep ? 4 : mulStep ? 3 : 1}
+          />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 20, minWidth: 320 }}>
+          <div style={{ fontFamily: FONTS.serif, fontSize: 32, color: PALETTE.leaf }}>× → + / −</div>
+          <div style={{ fontFamily: FONTS.serif, fontSize: 34, fontWeight: 700, color: PALETTE.gold, opacity: mulStep ? 1 : 0.25 }}>
+            7 × 3 = 21
+          </div>
+          <div style={{ fontFamily: FONTS.serif, fontSize: 34, fontWeight: 700, color: PALETTE.emerald, opacity: fullStep ? 1 : 0 }}>
+            2 + 21 + 2 = 25
+          </div>
+        </div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** Beat 3 (11–16s): a valid tower has a Capstone on top, Bricks below, matching height and number. */
 function BeatValidTower() {
   const frame = useCurrentFrame();
-  const check = frame > 95;
+  const check = frame > 65;
   return (
-    <BeatFade durationInFrames={210}>
+    <BeatFade durationInFrames={150}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
-        <CommissionTiles number={25} height={4} />
+        <CommissionPanels number={25} height={4} />
         <div style={{ display: "flex", gap: 140, alignItems: "flex-end" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
             <PlinthStack blocks={[brick("x", 3), cap(2), brick("p", 7), brick("p", 2)]} width={112} blockHeight={44} />
@@ -185,18 +216,18 @@ function BeatValidTower() {
   );
 }
 
-/** Beat 3 (14–22s): top-down × before + and −, then Lift and Flip moves. */
+/** Beat 4 (16–22s): Lift and Flip, one move each. */
 function BeatMoves() {
   const frame = useCurrentFrame();
-  const liftT = interpolate(frame, [60, 115], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const flipAngle = interpolate(frame, [145, 200], [0, 180], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const flipped = frame > 172;
+  const liftT = interpolate(frame, [40, 85], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const flipAngle = interpolate(frame, [100, 145], [0, 180], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const flipped = frame > 122;
   return (
-    <BeatFade durationInFrames={240}>
+    <BeatFade durationInFrames={180}>
       <div style={{ display: "flex", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
         {/* Left: Lift */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
-          <div style={{ fontFamily: FONTS.serif, fontSize: 30, color: PALETTE.leaf }}>× → + / −</div>
+          <div style={{ fontFamily: FONTS.serif, fontSize: 30, color: PALETTE.leaf }}>→</div>
           <div style={{ display: "flex", gap: 38, alignItems: "flex-end", height: 260, position: "relative" }}>
             <PlinthStack blocks={liftT > 0.5 ? [brick("m", 2)] : [cap(4), brick("x", 3), brick("m", 2)]} width={104} blockHeight={46} highlightTop={liftT < 0.5 ? 2 : 0} />
             <PlinthStack blocks={liftT > 0.5 ? [cap(4), brick("x", 3), brick("p", 6)] : [brick("p", 6)]} width={104} blockHeight={46} highlightTop={liftT > 0.5 ? 2 : 0} />
@@ -280,7 +311,7 @@ function BeatWorkedSetup() {
   return (
     <BeatFade durationInFrames={300}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
-        <CommissionTiles number={25} height={4} />
+        <CommissionPanels number={25} height={4} />
         <div style={{ display: "flex", gap: 70, alignItems: "flex-end", height: 220 }}>
           <PlinthStack blocks={[brick("x", 3), brick("p", 7), brick("m", 4)]} width={104} blockHeight={44} highlightTop={2} />
           <PlinthStack blocks={[cap(2), brick("p", 2)]} width={104} blockHeight={44} highlightTop={2} />
@@ -314,7 +345,7 @@ function BeatWorkedBuild() {
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
           <MaskMark variant="plum" size={50} active />
-          <CommissionTiles number={25} height={4} />
+          <CommissionPanels number={25} height={4} />
           <div style={{ fontFamily: FONTS.serif, fontSize: 30, fontWeight: 700, color: PALETTE.gold }}>
             {flipped ? "2 / 2" : moved ? "1 / 2" : "0 / 2"}
           </div>
@@ -377,9 +408,10 @@ export function FollyVideo() {
   return (
     <MasqueradeStage>
       <AbsoluteFill>
-        <Sequence from={0} durationInFrames={210}><BeatBoard /></Sequence>
-        <Sequence from={210} durationInFrames={210}><BeatValidTower /></Sequence>
-        <Sequence from={420} durationInFrames={240}><BeatMoves /></Sequence>
+        <Sequence from={0} durationInFrames={180}><BeatBoard /></Sequence>
+        <Sequence from={180} durationInFrames={150}><BeatReadTower /></Sequence>
+        <Sequence from={330} durationInFrames={150}><BeatValidTower /></Sequence>
+        <Sequence from={480} durationInFrames={180}><BeatMoves /></Sequence>
         <Sequence from={660} durationInFrames={210}><BeatPledge /></Sequence>
         <Sequence from={870} durationInFrames={300}><BeatWorkedSetup /></Sequence>
         <Sequence from={1170} durationInFrames={300}><BeatWorkedBuild /></Sequence>
@@ -456,7 +488,7 @@ function BeatTableWorkedSetup() {
   return (
     <BeatFade durationInFrames={300}>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
-        <CommissionTiles number={25} height={4} />
+        <CommissionPanels number={25} height={4} />
         <div style={{ display: "flex", gap: 70, alignItems: "flex-end", height: 210 }}>
           <PlinthStack blocks={[brick("x", 3), brick("p", 7), brick("m", 4)]} width={100} blockHeight={42} highlightTop={2} />
           <PlinthStack blocks={[cap(2), brick("p", 2)]} width={100} blockHeight={42} highlightTop={2} />
@@ -493,7 +525,7 @@ function BeatTableWorkedBuild() {
       <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
           <MaskMark variant="emerald" size={50} active />
-          <CommissionTiles number={25} height={4} />
+          <CommissionPanels number={25} height={4} />
           <div style={{ fontFamily: FONTS.serif, fontSize: 30, fontWeight: 700, color: PALETTE.gold }}>
             {flipped ? "2 / 2" : moved ? "1 / 2" : "0 / 2"}
           </div>
@@ -569,9 +601,10 @@ export function FolliesVideo() {
   return (
     <MasqueradeStage>
       <AbsoluteFill>
-        <Sequence from={0} durationInFrames={210}><BeatBoard /></Sequence>
-        <Sequence from={210} durationInFrames={210}><BeatValidTower /></Sequence>
-        <Sequence from={420} durationInFrames={240}><BeatMoves /></Sequence>
+        <Sequence from={0} durationInFrames={180}><BeatBoard /></Sequence>
+        <Sequence from={180} durationInFrames={150}><BeatReadTower /></Sequence>
+        <Sequence from={330} durationInFrames={150}><BeatValidTower /></Sequence>
+        <Sequence from={480} durationInFrames={180}><BeatMoves /></Sequence>
         <Sequence from={660} durationInFrames={240}><BeatTablePledge /></Sequence>
         <Sequence from={900} durationInFrames={300}><BeatTableWorkedSetup /></Sequence>
         <Sequence from={1200} durationInFrames={300}><BeatTableWorkedBuild /></Sequence>
