@@ -12,6 +12,7 @@
 //     --showing N           The Lanterns (--match the-lanterns): every guest, the browser's seat too, seals a Garland and
 //                           plays the Showings before N, so the browser's seat is at Showing N (1–7). Without it,
 //                           --to play leaves The Lanterns at the building step, nothing sealed
+//     --pageant parade|search|reveal   The Pageant or The Cavalcade (--match): seat at the first Procession step
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -34,12 +35,16 @@ const { values: opt } = parseArgs({
     turns: { type: "string", default: "0" },
     tie: { type: "boolean", default: false },
     showing: { type: "string" },
+    pageant: { type: "string" },
     browser: { type: "string", default: "last" },
     base: { type: "string", default: "http://localhost:8787" },
   },
 });
 const STEPS = ["foyer", "intro", "think", "play"];
 if (!STEPS.includes(opt.to)) throw new Error(`--to must be one of ${STEPS.join(", ")}`);
+if (opt.pageant && (!["parade", "search", "reveal"].includes(opt.pageant) || opt.to !== "play" || !["the-pageant", "the-cavalcade"].includes(opt.match))) {
+  throw new Error("--pageant requires --to play and --match the-pageant or the-cavalcade, and must be parade, search or reveal");
+}
 const salon = opt.kind === "salon";
 const count = Number(opt.guests ?? (salon ? 4 : 2));
 const NAMES = ["Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"].slice(0, count);
@@ -83,7 +88,7 @@ host.act(salon ? { type: "setSoireeLength", length: "single" } : { type: "setSer
 if (opt.match) host.act({ type: "setAllowedMatches", matches: [opt.match] });
 await sleep(300);
 
-// The browser's seat leaves the script before play starts; the clock gives it the worst result if it never acts.
+// The browser takes over its seat when the requested step starts.
 const browser = opt.browser === "host" ? host : guests.at(-1);
 const link = (g) => `${opt.base.replace("localhost", "127.0.0.1")}/?rejoin=${grant.code}.${g.token}`;
 const seat = { code: grant.code, browser: { name: browser.name, link: link(browser) } };
@@ -135,6 +140,26 @@ if (reach("play") && opt.showing && lanterns() && !salon) {
     const shown = g.view.match.view.shown;
     g.act({ type: "show", lantern: v.glows.findIndex((_, i) => !shown.includes(i)) });
     await sleep(400);
+  }
+}
+
+// The Pageant: the public stage clock drives the Parades and the gap into the Search.
+if (opt.pageant) {
+  const pageant = () => host.view?.match?.view?.type === "pageant" ? host.view.match.view : null;
+  const waitFor = async (predicate, message) => {
+    const timeout = Date.now() + 45_000;
+    while (!predicate()) {
+      if (Date.now() >= timeout) throw new Error(message);
+      await sleep(50);
+    }
+  };
+  await waitFor(() => pageant()?.step === (opt.pageant === "reveal" ? "search" : opt.pageant), `The Pageant did not reach ${opt.pageant}`);
+  if (opt.pageant === "reveal") {
+    for (const [i, guest] of guests.entries()) {
+      guest.act({ type: "mark", cell: i });
+      guest.act({ type: "seal" });
+    }
+    await waitFor(() => pageant()?.step === "reveal", "The Pageant did not reveal the marks");
   }
 }
 

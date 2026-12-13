@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const videoRoot = path.resolve(__dirname, "..");
 const outDir = path.resolve(videoRoot, "..", "src", "client", "public", "video");
 
-const ALL_IDS = ["cipher", "weave", "quadrille", "vigil", "masked-hand", "masked-table", "candlelit-vigil", "lanterns"];
+const ALL_IDS = ["cipher", "weave", "quadrille", "vigil", "masked-hand", "masked-table", "candlelit-vigil", "lanterns", "pageant"];
 const requested = process.argv.slice(2);
 const targets = requested.length > 0 ? requested : ALL_IDS;
 
@@ -30,6 +30,7 @@ for (const id of targets) {
     "src/index.ts",
     id,
     tmpFile,
+    "--public-dir=../src/client/public",
     "--codec=h264",
     "--pixel-format=yuv420p",
     "--image-format=png",

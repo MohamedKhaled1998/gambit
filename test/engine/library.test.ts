@@ -77,7 +77,7 @@ describe("library entry checks", () => {
         if (m.type === "maskedHand") expect(allText).not.toMatch(/\b(surplus|betting round)\b/i);
       });
 
-      it("has valid explainer metadata without worked examples or demo guests", () => {
+      it("has valid explainer metadata without named demo guests", () => {
         const ex = m.explainer;
         expect(ex.video.trim().length).toBeGreaterThan(0);
         expect(ex.durationSeconds).toBeGreaterThanOrEqual(30);

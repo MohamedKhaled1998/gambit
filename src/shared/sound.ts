@@ -20,6 +20,7 @@ export type CueKind = "public" | "private" | "visual";
 export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {
   /** The Vigil: one shared cue with each Lot's result, the same whoever won, so it gives nothing away. */
   "vigil-result": { kind: "public", onScreen: false },
+  "pageant-search": { kind: "public", onScreen: false },
   /** The Lanterns: one shared cue as each Lantern is shown, whoever shows it, so it tells nothing but that a glow is out. */
   "lanterns-show": { kind: "public", onScreen: false },
   /** The Lanterns: one shared cue as both Fortunes are revealed, the same whoever won the Showing. */
@@ -77,6 +78,7 @@ export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
   if (!prev) return [];
   const before = prev.phase === "match" ? prev.match.view : null;
   const after = next.phase === "match" ? next.match.view : null;
+  if (before?.type === "pageant" && after?.type === "pageant" && after.step === "search" && (before.step !== "search" || before.procession !== after.procession)) return ["pageant-search"];
   // One shared cue for each result shown, whoever won it. Letting go never has one.
   if (before?.type === "vigil" && after?.type === "vigil" && after.results.length > before.results.length) return ["vigil-result"];
   if (before?.type === "lanterns" && after?.type === "lanterns") {

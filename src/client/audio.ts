@@ -107,7 +107,7 @@ export function stopSpeaking(): void {
 }
 
 /** The notes of each cue, by id. */
-const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880] };
+const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880], "pageant-search": [392] };
 
 /** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */
 export function playCue(cue: CueId, role: SoundRole): void {
@@ -122,7 +122,7 @@ export function playCue(cue: CueId, role: SoundRole): void {
     osc.type = "triangle";
     osc.frequency.value = hz;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.3 * volume, t + 0.02);
+    g.gain.linearRampToValueAtTime((cue === "pageant-search" ? 0.12 : 0.3) * volume, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     osc.connect(g).connect(master!);
     osc.start(t);
@@ -182,6 +182,7 @@ export function trackFor(view: GuestView): Track | null {
   if (view.phase === "foyer" || view.phase === "ended") return "opening";
   if (view.phase === "break") return "think";
   if (view.match.intro) return view.match.intro.step === "video" ? "prelude" : "think";
+  if (view.match.view?.type === "pageant" && ["parade", "pause", "gap"].includes(view.match.view.step)) return null;
   return "play";
 }
 /**
