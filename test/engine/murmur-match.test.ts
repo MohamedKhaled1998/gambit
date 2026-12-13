@@ -71,7 +71,7 @@ function makeDef(overrides: Partial<MurmurDef> = {}): MurmurDef {
     bar: 95,
     murmursPerVeil: 6,
     searchSeconds: 45,
-    guessSeconds: 25,
+    hunchSeconds: 25,
     revealBeat1Seconds: 2,
     revealBeat2Seconds: 3,
     shownSeconds: 4,
@@ -156,7 +156,7 @@ describe("The Murmur — MatchType registration, ending and Ranking", () => {
     const pw3 = st.dealt.g3![0]!;
     t = engine.nextDeadline(st)! - s(5);
     st = act(st, { type: "choose", password: pw3 }, "g3", t);
-    st = tickTo(st, "guess"); // Veil 1 search timeout
+    st = tickTo(st, "hunch"); // Veil 1 search timeout
     st = tickTo(st, "search"); // Veil 2 search
     st = act(st, { type: "murmur", word: "hot1" }, "g3", engine.nextDeadline(st)! - s(10));
     st = act(st, { type: "hunch", word: pw3 }, "g1", engine.nextDeadline(st)! - s(5));
@@ -186,7 +186,7 @@ describe("The Murmur — Absent guests and Grace", () => {
     expect(engine.nextDeadline(st)).toBe(searchStart + GRACE_MS);
     expect(engine.tick(st, searchStart + GRACE_MS - 1).step).toBe("search");
     st = engine.tick(st, searchStart + GRACE_MS);
-    expect(st.step).toBe("guess");
+    expect(st.step).toBe("hunch");
     expect(st.veils[0]!.murmurs).toEqual([]);
     expect(st.veils[0]!.echoIndex).toBeNull();
     expect(st.veils[0]!.clearedBar).toBe(false);
@@ -203,7 +203,7 @@ describe("The Murmur — Absent guests and Grace", () => {
     expect(view(st, "g1").absent).toEqual([]);
     expect(engine.nextDeadline(st)).toBe(searchStart + s(45));
     st = act(st, { type: "murmur", word: "hot1" }, "g0", searchStart + s(10));
-    expect(st.step).toBe("guess");
+    expect(st.step).toBe("hunch");
   });
 
   it("gives a Keeper who drops mid-search the 5 s Grace without cutting the deadline past 45 s", () => {
@@ -221,7 +221,7 @@ describe("The Murmur — Absent guests and Grace", () => {
     st = engine.presence(st, "g0", false, T0 + s(43));
     expect(engine.nextDeadline(st)).toBe(T0 + s(1) + s(45));
     st = engine.tick(st, T0 + s(1) + s(45));
-    expect(st.step).toBe("guess");
+    expect(st.step).toBe("hunch");
     expect(st.veils[0]!.echoIndex).toBe(0);
   });
 
@@ -346,7 +346,7 @@ describe("The Murmur — Views secrecy and Unmasking", () => {
     expect(view(st, "onlooker").echoIndex).toBe(1);
     expect(view(st, "onlooker").clearedBar).toBe(true);
 
-    // Guess: Listener sees own myHunch, others see ready count only, never who or what
+    // Hunch: Listener sees own myHunch, others see ready count only, never who or what
     st = act(st, { type: "hunch", word: chosen }, "g1", T0 + s(4));
     expect(view(st, "g1")).toMatchObject({ sealed: true, myHunch: chosen, ready: { ready: 1, of: 2 }, hunches: null });
     expect(view(st, "g2")).toMatchObject({ sealed: false, myHunch: null, ready: { ready: 1, of: 2 }, hunches: null });
@@ -469,7 +469,7 @@ describe("The Murmur — game.ts and pause/resume integration", () => {
 
     // Murmur + Hunches + pause during Hunches
     gs = must(gs, { type: "murmur", guest: k0, word: hotWord }, T0 + s(27));
-    const guessEnd = nextDeadline(gs)!;
+    const hunchEnd = nextDeadline(gs)!;
     gs = must(gs, { type: "hunch", guest: l1, word: pw0 }, T0 + s(28));
     gs = must(gs, { type: "pause", guest: "g0" }, T0 + s(30));
     // Listener l2 drops while paused -> on resume, l2 is absent so Hunches immediately reveal!
@@ -477,7 +477,7 @@ describe("The Murmur — game.ts and pause/resume integration", () => {
     gs = must(gs, { type: "resume", guest: "g0" }, T0 + s(40));
     const afterResume = viewFor(gs, k0) as Extract<GuestView, { phase: "match" }>;
     expect((afterResume.match.view as MurmurView).step).toBe("reveal1");
-    expect(guessEnd).toBeGreaterThan(0);
+    expect(hunchEnd).toBeGreaterThan(0);
 
     // Reconnect l2 and tick match to completion -> ended with FinishedMatchView.murmur
     gs = must(gs, { type: "presence", present: seats }, T0 + s(41));

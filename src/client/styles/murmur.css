@@ -329,7 +329,7 @@
 .shell[data-keyboard="open"] .murmur-seat-roses { font-size: .66rem; white-space: nowrap; flex: none; }
 .shell[data-keyboard="open"] .murmur-seat-tag { display: none; }
 .shell[data-keyboard="open"] .murmur-seat.keeper .murmur-seat-name::before { content: "◆ "; color: var(--leaf); }
-.shell[data-keyboard="open"] .murmur-stage { gap: 2px; }
+.shell[data-keyboard="open"] .murmur-stage { gap: 2px; overflow-y: hidden; }
 .shell[data-keyboard="open"] .murmur-head-strip { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; }
 .shell[data-keyboard="open"] .murmur-pw-row { padding: 0; gap: 5px; min-width: 0; }
 .shell[data-keyboard="open"] .murmur-pw-card { min-width: 0; flex-direction: row; align-items: baseline; gap: 5px; padding: 2px 8px; }

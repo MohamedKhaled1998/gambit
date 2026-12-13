@@ -482,7 +482,7 @@ export interface MurmurSettings {
   /** Seconds for the Keeper's search in each Veil. */
   searchSeconds: number;
   /** Seconds for Listeners to seal their Hunches in each Veil. */
-  guessSeconds: number;
+  hunchSeconds: number;
   /** Beat 1 of the reveal: every Hunch shown as a word before any is marked right. */
   revealBeat1Seconds: number;
   /** Beat 2 of the reveal: right Hunches marked and Roses awarded. */
@@ -511,7 +511,7 @@ export interface MurmurVeilSummary {
   winners: GuestId[];
 }
 
-export type MurmurStep = "choose" | "search" | "guess" | "reveal1" | "reveal2" | "shown" | "done";
+export type MurmurStep = "choose" | "search" | "hunch" | "reveal1" | "reveal2" | "shown" | "done";
 
 /** What a guest or onlooker sees of a Murmur match. */
 export interface MurmurView {
@@ -541,7 +541,7 @@ export interface MurmurView {
   trail: MurmurVeilSummary[];
   /** State of each Veil's Keeper Rose stake ("upcoming", "now", "won", "lost"). */
   stakes: ("upcoming" | "now" | "won" | "lost")[];
-  /** During Hunches ("guess"): how many present Listeners have sealed, of present Listeners. */
+  /** During Hunches ("hunch"): how many present Listeners have sealed, of present Listeners. */
   ready: { ready: number; of: number } | null;
   /** During Hunches: whether you have sealed a Hunch. */
   sealed: boolean;

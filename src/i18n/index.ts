@@ -1,6 +1,6 @@
-import { LIBRARY } from "../content/library";
+import { MATCH_TRANSLATIONS } from "../content/translations";
 import { raysOf } from "../engine/lanterns/glow";
-import type { Glow, Locale, MatchDef, RulesCard } from "../shared/types";
+import type { Glow, Locale, MatchText, RulesCard } from "../shared/types";
 import { en, type Dictionary } from "./en";
 import { ar } from "./ar";
 
@@ -85,21 +85,21 @@ export function pathText(locale: Locale, reason: keyof Dictionary["path"]): stri
   return DICTIONARIES[locale].path[reason];
 }
 
-const BY_ID = new Map<string, MatchDef>(LIBRARY.map((m) => [m.id, m]));
+const BY_ID = new Map<string, { ar?: MatchText }>(Object.entries(MATCH_TRANSLATIONS));
 
 /** A match's name in this language, by its id; a match not in the library keeps the name it came with. */
 export function matchName(locale: Locale, id: string, name: string): string {
-  return (locale === "en" ? undefined : BY_ID.get(id)?.translations?.[locale]?.name) ?? name;
+  return (locale === "en" ? undefined : BY_ID.get(id)?.[locale]?.name) ?? name;
 }
 
 /** A match's short rules in this language, by its id. */
 export function matchSummary(locale: Locale, id: string, summary: string): string {
-  return (locale === "en" ? undefined : BY_ID.get(id)?.translations?.[locale]?.rulesSummary) ?? summary;
+  return (locale === "en" ? undefined : BY_ID.get(id)?.[locale]?.rulesSummary) ?? summary;
 }
 
 /** A match's Rules card in this language, found by the match's id. */
 export function matchCard(locale: Locale, matchId: string, card: RulesCard): RulesCard {
-  return (locale === "en" ? undefined : BY_ID.get(matchId)?.translations?.[locale]?.rulesCard) ?? card;
+  return (locale === "en" ? undefined : BY_ID.get(matchId)?.[locale]?.rulesCard) ?? card;
 }
 
 /** Text with `**bold**` marks, split into plain and bold runs. */

@@ -12,7 +12,7 @@ import type {
 import type { MatchType } from "../match-type";
 import { shuffle } from "../random";
 import { rankingOf } from "../ranking";
-import { openSealed, sealedDeadline, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
+import { openSealed, sealedDeadline, sealedDrop, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
 import { startTurn, turnDeadline, turnPresence, type Turn } from "../turn-order";
 import { bundledTable, type MurmurTable } from "./table";
 
@@ -78,7 +78,7 @@ export interface MurmurState {
   keeperLeft: boolean;
   /** Veils played or in play in the current Keeping. */
   veils: MurmurVeilRecord[];
-  /** Active sealed step while `step === "guess"`. */
+  /** Active sealed step while `step === "hunch"`. */
   hunchStep: SealedStep<string | null> | null;
   roses: Record<GuestId, number>;
   rightHunches: Record<GuestId, number>;
@@ -215,10 +215,9 @@ export function createMurmur(tableOrGetter: MurmurTable | (() => MurmurTable) = 
       if ((cloned.step === "choose" || cloned.step === "search") && cloned.turn && cloned.turn.guest === guest) {
         cloned.turn = turnPresence(cloned.turn, here, now);
         cloned.deadline = turnDeadline(cloned.turn);
-      } else if (cloned.step === "guess" && cloned.hunchStep) {
+      } else if (cloned.step === "hunch" && cloned.hunchStep) {
         cloned.hunchStep = sealedPresence(cloned.hunchStep, guest, here);
-        if (cloned.hunchStep.status === "revealed") openReveal1(cloned, now);
-        else cloned.deadline = sealedDeadline(cloned.hunchStep);
+        settleHunchStep(cloned, now);
       }
       return cloned;
     },
@@ -249,11 +248,9 @@ export function createMurmur(tableOrGetter: MurmurTable | (() => MurmurTable) = 
         openShown(next, now);
         return next;
       }
-      if (next.step === "guess" && next.hunchStep) {
-        const { [guest]: _, ...remainingActs } = next.hunchStep.acts;
-        next.hunchStep = sealedPresence({ ...next.hunchStep, acts: remainingActs }, guest, false);
-        if (next.hunchStep.status === "revealed") openReveal1(next, now);
-        else next.deadline = sealedDeadline(next.hunchStep);
+      if (next.step === "hunch" && next.hunchStep) {
+        next.hunchStep = sealedDrop(next.hunchStep, guest);
+        settleHunchStep(next, now);
       }
       return next;
     },
@@ -316,18 +313,18 @@ function applyMurmur(state: MurmurState, word: unknown, guest: GuestId, now: num
     veil.echoIndex = veil.murmurs.length - 1;
     veil.clearedBar = true;
     next.turn = null;
-    openGuess(next, now);
+    openHunch(next, now);
   } else if (veil.murmurs.length >= next.def.murmursPerVeil) {
     veil.echoIndex = nearestMurmurIndex(veil.murmurs);
     veil.clearedBar = false;
     next.turn = null;
-    openGuess(next, now);
+    openHunch(next, now);
   }
   return { ok: true, state: next };
 }
 
 function applyHunch(state: MurmurState, word: unknown, guest: GuestId, now: number): Applied {
-  if (state.step !== "guess" || !state.hunchStep) return NO_SUCH_STEP;
+  if (state.step !== "hunch" || !state.hunchStep) return NO_SUCH_STEP;
   if (guest === currentKeeper(state)) return reject("the Keeper can't seal a Hunch");
   if (state.deadline !== null && now >= state.deadline) return reject("time is up");
   if (guest in state.hunchStep.acts) return reject("you have already submitted");
@@ -380,14 +377,20 @@ function openSearch(state: MurmurState, at: number): void {
   state.deadline = turnDeadline(state.turn);
 }
 
-function openGuess(state: MurmurState, at: number): void {
+function openHunch(state: MurmurState, at: number): void {
   const keeper = currentKeeper(state);
   const listeners = state.guests.filter((g) => g !== keeper && !state.left.includes(g));
-  const step = openSealed<string | null>(listeners, (g) => state.here[g] !== false, null, at, ms(state.def.guessSeconds));
+  const step = openSealed<string | null>(listeners, (g) => state.here[g] !== false, null, at, ms(state.def.hunchSeconds));
   state.hunchStep = step;
-  state.step = "guess";
+  state.step = "hunch";
   state.turn = null;
   state.deadline = sealedDeadline(step);
+}
+
+function settleHunchStep(state: MurmurState, now: number): void {
+  if (!state.hunchStep) return;
+  if (state.hunchStep.status === "revealed") openReveal1(state, now);
+  else state.deadline = sealedDeadline(state.hunchStep);
 }
 
 function openReveal1(state: MurmurState, at: number): void {
@@ -471,10 +474,10 @@ function onDeadline(state: MurmurState, at: number): void {
     veil.echoIndex = nearestMurmurIndex(veil.murmurs);
     veil.clearedBar = false;
     state.turn = null;
-    openGuess(state, at);
+    openHunch(state, at);
     return;
   }
-  if (state.step === "guess") {
+  if (state.step === "hunch") {
     state.hunchStep = tickSealed(state.hunchStep!, at);
     openReveal1(state, at);
     return;
@@ -540,7 +543,7 @@ function buildView(state: MurmurState, guest: GuestId): MurmurView {
   const revealWords = state.step === "reveal1" || state.step === "reveal2" || state.step === "shown";
   const revealOutcome = state.step === "reveal2" || state.step === "shown";
   const myHunch =
-    state.step === "guess" && state.hunchStep && guest in state.hunchStep.acts
+    state.step === "hunch" && state.hunchStep && guest in state.hunchStep.acts
       ? (state.hunchStep.acts[guest] ?? null)
       : null;
 
@@ -562,8 +565,8 @@ function buildView(state: MurmurState, guest: GuestId): MurmurView {
     clearedBar: veilRecord ? veilRecord.clearedBar : false,
     trail: keeper ? trailSource.map((v) => veilSummary(v, keeper)) : [],
     stakes,
-    ready: state.step === "guess" && state.hunchStep ? sealedReady(state.hunchStep) : null,
-    sealed: state.step === "guess" && !!state.hunchStep && guest in state.hunchStep.acts,
+    ready: state.step === "hunch" && state.hunchStep ? sealedReady(state.hunchStep) : null,
+    sealed: state.step === "hunch" && !!state.hunchStep && guest in state.hunchStep.acts,
     myHunch,
     hunches: revealWords && veilRecord?.hunches ? { ...veilRecord.hunches } : null,
     winners: revealOutcome && veilRecord ? [...veilRecord.winners] : null,

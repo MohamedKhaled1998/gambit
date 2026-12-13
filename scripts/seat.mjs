@@ -12,7 +12,7 @@
 //     --showing N           The Lanterns (--match the-lanterns): every guest, the browser's seat too, seals a Garland and
 //                           plays the Showings before N, so the browser's seat is at Showing N (1–7). Without it,
 //                           --to play leaves The Lanterns at the building step, nothing sealed
-//     --step STEP           The Murmur (--match the-murmur): choosing | search | guess | reveal1 | reveal2 (default: choosing)
+//     --step STEP           The Murmur (--match the-murmur): choosing | search | hunch | reveal1 | reveal2 (default: choosing)
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -141,13 +141,13 @@ if (reach("play") && opt.showing && lanterns() && !salon) {
   }
 }
 
-// The Murmur: choose a Password, optionally murmur words, seal Hunches, and advance to choosing | search | guess | reveal1 | reveal2.
+// The Murmur: choose a Password, optionally murmur words, seal Hunches, and advance to choosing | search | hunch | reveal1 | reveal2.
 const murmurView = () => (host.view?.match?.view?.type === "murmur" ? host.view.match.view : null);
 const waitFor = async (pred, timeoutMs = 6000) => {
   const start = Date.now();
   while (!pred() && Date.now() - start < timeoutMs) await sleep(100);
 };
-const MURMUR_STEPS = ["choosing", "choose", "search", "guess", "reveal1", "reveal2"];
+const MURMUR_STEPS = ["choosing", "choose", "search", "hunch", "reveal1", "reveal2"];
 if (reach("play") && opt.step && murmurView()) {
   if (!MURMUR_STEPS.includes(opt.step)) throw new Error(`--step must be one of ${MURMUR_STEPS.join(", ")}`);
   const targetStep = opt.step === "choose" ? "choosing" : opt.step;
@@ -179,10 +179,10 @@ if (reach("play") && opt.step && murmurView()) {
         await sleep(150);
       }
       if (echoWord) keeperGuest.act({ type: "murmur", word: echoWord });
-      await waitFor(() => murmurView()?.step === "guess");
+      await waitFor(() => murmurView()?.step === "hunch");
 
       const listeners = guests.filter((g) => g.view?.you !== murmurView()?.keeper);
-      if (targetStep === "guess") {
+      if (targetStep === "hunch") {
         // Seal one non-browser Listener so the "Sealed · 1 of N" counter is populated while the browser can still seal.
         const helper = listeners.find((g) => g !== browser);
         const decoy = under[2]?.[0] ?? over[0]?.[0];

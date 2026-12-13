@@ -66,7 +66,7 @@ function makeDef(overrides: Partial<MurmurDef> = {}): MurmurDef {
     bar: 95,
     murmursPerVeil: 6,
     searchSeconds: 45,
-    guessSeconds: 25,
+    hunchSeconds: 25,
     revealBeat1Seconds: 2,
     revealBeat2Seconds: 3,
     shownSeconds: 4,
@@ -188,7 +188,7 @@ describe("The Murmur — Search, Murmurs, refusals and Echoes", () => {
   it("makes the first Murmur at or over the bar (95.0%) the Echo and ends the search at once", () => {
     const { state: s0 } = choosePw(start(), T0 + s(1));
     const st1 = act(s0, { type: "murmur", word: "barExact" }, "g0", T0 + s(5));
-    expect(st1.step).toBe("guess");
+    expect(st1.step).toBe("hunch");
     expect(st1.veils[0]!.murmurs).toEqual([{ word: "barExact", nearness: 95.0 }]);
     expect(st1.veils[0]!.echoIndex).toBe(0);
     expect(st1.veils[0]!.clearedBar).toBe(true);
@@ -203,7 +203,7 @@ describe("The Murmur — Search, Murmurs, refusals and Echoes", () => {
     words.forEach((w, i) => {
       st = act(st, { type: "murmur", word: w }, "g0", T0 + s(2 + i));
     });
-    expect(st.step).toBe("guess");
+    expect(st.step).toBe("hunch");
     expect(st.veils[0]!.murmurs).toHaveLength(6);
     expect(st.veils[0]!.echoIndex).toBe(2); // warmBest at 91.0%
     expect(st.veils[0]!.clearedBar).toBe(false);
@@ -217,7 +217,7 @@ describe("The Murmur — Search, Murmurs, refusals and Echoes", () => {
     expect(stTie.veils[0]!.echoIndex).toBe(1); // warmTieA before warmTieB
     expect(stTie.veils[0]!.clearedBar).toBe(false);
 
-    // Nobody guesses right -> Keeper scores 0 for missed bar
+    // Nobody seals a right Hunch -> Keeper scores 0 for missed bar
     st = act(st, { type: "hunch", word: "cool4" }, "g1", T0 + s(10));
     st = act(st, { type: "hunch", word: "cool4" }, "g2", T0 + s(11));
     st = engine.tick(st, T0 + s(11) + s(2)); // beat 2
@@ -234,7 +234,7 @@ describe("The Murmur — Search, Murmurs, refusals and Echoes", () => {
     expect(refused(stA, { type: "murmur", word: "hot1" }, "g0", searchEnd)).toBe("time is up");
 
     stA = engine.tick(stA, searchEnd);
-    expect(stA.step).toBe("guess");
+    expect(stA.step).toBe("hunch");
     expect(stA.veils[0]!.echoIndex).toBe(1);
     expect(stA.veils[0]!.clearedBar).toBe(false);
     expect(engine.nextDeadline(stA)).toBe(searchEnd + s(25));
@@ -242,13 +242,13 @@ describe("The Murmur — Search, Murmurs, refusals and Echoes", () => {
     // Case B: No Murmur at all -> no Echo, Keeper scores nothing, Hunches still happen
     const { state: sB0 } = choosePw(start(), T0 + s(1));
     let stB = engine.tick(sB0, searchEnd);
-    expect(stB.step).toBe("guess");
+    expect(stB.step).toBe("hunch");
     expect(stB.veils[0]!.murmurs).toEqual([]);
     expect(stB.veils[0]!.echoIndex).toBeNull();
     expect(stB.veils[0]!.clearedBar).toBe(false);
     expect(engine.nextDeadline(stB)).toBe(searchEnd + s(25));
 
-    // Listeners can still guess right during Hunches after 0-murmur search
+    // Listeners can still name it during Hunches after 0-murmur search
     stB = act(stB, { type: "hunch", word: sB0.password! }, "g1", searchEnd + s(5));
     stB = act(stB, { type: "hunch", word: "cool1" }, "g2", searchEnd + s(6));
     stB = engine.tick(stB, searchEnd + s(6) + s(2));
@@ -260,33 +260,33 @@ describe("The Murmur — Hunches, Two-Beat Reveal, Roses and Multi-Keeping", () 
   it("refuses Keeper hunching, unknown Hunch, double Hunch, and hunching at/after deadline", () => {
     const { state: s0 } = choosePw(start(), T0 + s(1));
     let st = act(s0, { type: "murmur", word: "hot1" }, "g0", T0 + s(5));
-    const guessEnd = T0 + s(5) + s(25);
+    const hunchEnd = T0 + s(5) + s(25);
 
     expect(refused(st, { type: "hunch", word: "cool1" }, "g0", T0 + s(6))).toBe("the Keeper can't seal a Hunch");
     expect(refused(st, { type: "hunch", word: "not-a-word" }, "g1", T0 + s(6))).toBe("that word isn't in the vocabulary");
     st = act(st, { type: "hunch", word: "cool1" }, "g1", T0 + s(6));
     expect(sealedReady(st.hunchStep!)).toEqual({ ready: 1, of: 2 });
     expect(refused(st, { type: "hunch", word: "cool2" }, "g1", T0 + s(7))).toBe("you have already submitted");
-    expect(refused(st, { type: "hunch", word: "cool2" }, "g2", guessEnd)).toBe("time is up");
+    expect(refused(st, { type: "hunch", word: "cool2" }, "g2", hunchEnd)).toBe("time is up");
   });
 
   it("gives a Listener who never seals a wrong Hunch at the 25 s deadline", () => {
     const { state: s0, pw } = choosePw(start(), T0 + s(1));
     let st = act(s0, { type: "murmur", word: "hot1" }, "g0", T0 + s(5));
-    const guessEnd = T0 + s(5) + s(25);
+    const hunchEnd = T0 + s(5) + s(25);
 
     // g1 seals wrong, g2 never seals
     st = act(st, { type: "hunch", word: "cool1" }, "g1", T0 + s(10));
-    expect(st.step).toBe("guess");
-    st = engine.tick(st, guessEnd);
+    expect(st.step).toBe("hunch");
+    st = engine.tick(st, hunchEnd);
 
     expect(st.step).toBe("reveal1");
     expect(st.veils[0]!.hunches).toEqual({ g1: "cool1", g2: null });
     expect(st.roses).toEqual({ g0: 0, g1: 0, g2: 0 });
-    expect(engine.nextDeadline(st)).toBe(guessEnd + s(2));
+    expect(engine.nextDeadline(st)).toBe(hunchEnd + s(2));
 
     // Beat 2: Keeper takes +1 because neither named `pw` and Keeper cleared the bar
-    st = engine.tick(st, guessEnd + s(2));
+    st = engine.tick(st, hunchEnd + s(2));
     expect(st.step).toBe("reveal2");
     expect(st.veils[0]!.winners).toEqual([]);
     expect(st.roses).toEqual({ g0: 1, g1: 0, g2: 0 });
@@ -348,7 +348,7 @@ describe("The Murmur — Hunches, Two-Beat Reveal, Roses and Multi-Keeping", () 
     expect(st.veils).toHaveLength(2);
     expect(st.roses).toEqual({ g0: 1, g1: 0, g2: 0 });
 
-    // Veil 2: Keeper misses bar, then g2 guesses right -> g2 takes 2 Roses, Keeper keeps +1!
+    // Veil 2: Keeper misses bar, then g2 seals a right Hunch -> g2 takes 2 Roses, Keeper keeps +1!
     st = act(st, { type: "murmur", word: "warmBest" }, "g0", T0 + s(10));
     st = engine.tick(st, T0 + s(9) + s(45)); // search timeout
     st = act(st, { type: "hunch", word: pw }, "g2", T0 + s(55));
@@ -399,7 +399,7 @@ describe("The Murmur — Hunches, Two-Beat Reveal, Roses and Multi-Keeping", () 
       bar: 90,
       murmursPerVeil: 2,
       searchSeconds: 10,
-      guessSeconds: 8,
+      hunchSeconds: 8,
       revealBeat1Seconds: 1,
       revealBeat2Seconds: 1,
       shownSeconds: 2,
@@ -412,26 +412,26 @@ describe("The Murmur — Hunches, Two-Beat Reveal, Roses and Multi-Keeping", () 
     st = act(st, { type: "choose", password: st.dealt.g0![0]! }, "g0", T0 + s(1));
     expect(engine.nextDeadline(st)).toBe(T0 + s(1) + s(10));
     st = act(st, { type: "murmur", word: "warmBest" }, "g0", T0 + s(2));
-    expect(st.step).toBe("guess"); // cleared 90% bar
+    expect(st.step).toBe("hunch"); // cleared 90% bar
     expect(engine.nextDeadline(st)).toBe(T0 + s(2) + s(8));
 
-    // Tick straight through guess(8) + reveal1(1) + reveal2(1) -> Veil 2 search
+    // Tick straight through hunch(8) + reveal1(1) + reveal2(1) -> Veil 2 search
     st = engine.tick(st, T0 + s(2) + s(8) + s(1) + s(1));
     expect(st.step).toBe("search");
     expect(st.veils).toHaveLength(2);
     expect(st.roses).toEqual({ g0: 2, g1: 0, g2: 0 });
 
-    // Veil 2: 2 murmurs under bar (murmursPerVeil = 2) -> guess -> reveal1 -> reveal2 -> shown -> Keeper 1
+    // Veil 2: 2 murmurs under bar (murmursPerVeil = 2) -> hunch -> reveal1 -> reveal2 -> shown -> Keeper 1
     st = act(st, { type: "murmur", word: "cool1" }, "g0", T0 + s(13));
     st = act(st, { type: "murmur", word: "cool2" }, "g0", T0 + s(14));
-    expect(st.step).toBe("guess");
+    expect(st.step).toBe("hunch");
     st = engine.tick(st, T0 + s(14) + s(8) + s(1) + s(1) + s(2));
     expect(st.step).toBe("choose");
     expect(st.keepingIndex).toBe(1);
     expect(st.keepings).toHaveLength(1);
     expect(st.keepings[0]!.named).toBe(false);
 
-    // Keeper 1 (g1): g2 guesses right in Veil 1 (+4 Roses)
+    // Keeper 1 (g1): g2 seals a right Hunch in Veil 1 (+4 Roses)
     const pw1 = st.dealt.g1![1]!;
     st = act(st, { type: "choose", password: pw1 }, "g1", T0 + s(27));
     st = act(st, { type: "murmur", word: "hot1" }, "g1", T0 + s(28));
@@ -464,7 +464,7 @@ describe("The Murmur — Hunches, Two-Beat Reveal, Roses and Multi-Keeping", () 
     st = engine.tick(st, T0 + s(1) + s(45));
     expect(st.veils[0]!.echoIndex).toBe(0);
     expect(st.veils[0]!.clearedBar).toBe(false);
-    // Tick through guess(25) + reveal1(2) + reveal2(3) -> Veil 2 search, still 0 Roses
+    // Tick through hunch(25) + reveal1(2) + reveal2(3) -> Veil 2 search, still 0 Roses
     st = engine.tick(st, T0 + s(46) + s(25) + s(2) + s(3));
     expect(st.step).toBe("search");
     expect(st.veils).toHaveLength(2);

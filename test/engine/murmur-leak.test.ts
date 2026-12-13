@@ -67,7 +67,7 @@ const DEF: MurmurDef = {
   bar: 95,
   murmursPerVeil: 6,
   searchSeconds: 45,
-  guessSeconds: 25,
+  hunchSeconds: 25,
   revealBeat1Seconds: 2,
   revealBeat2Seconds: 3,
   shownSeconds: 4,
@@ -114,7 +114,7 @@ function driveMatch(n: number, seed: number, actions: readonly number[]): Murmur
       now += 100;
       continue;
     }
-    if (st.step === "guess" && st.hunchStep) {
+    if (st.step === "hunch" && st.hunchStep) {
       const pending = st.hunchStep.guests.filter((g) => !(g in st.hunchStep!.acts));
       if (pending.length === 0 || op % 7 === 0) {
         st = engine.tick(st, engine.nextDeadline(st)!);
@@ -199,8 +199,8 @@ describe("The Murmur — leak properties (fast-check, 3 to 6 guests)", () => {
         fc.nat({ max: 100 }),
         (n, seed, ops, alt) => {
           let st = driveMatch(n, seed, ops);
-          // If not in `guess` with at least one sealed Hunch, step or seal one Hunch to reach that state.
-          if (st.step !== "guess") {
+          // If not in `hunch` with at least one sealed Hunch, step or seal one Hunch to reach that state.
+          if (st.step !== "hunch") {
             const seats = SEATS.slice(0, n);
             st = engine.start(DEF, seats, seed, 1_000).state;
             const k0 = st.guests[0]!;
@@ -208,13 +208,13 @@ describe("The Murmur — leak properties (fast-check, 3 to 6 guests)", () => {
             st = (engine.apply(st, { type: "murmur", word: "hot1" }, k0, 1_200) as { state: MurmurState }).state;
             st = (engine.apply(st, { type: "hunch", word: "cool1" }, st.guests[1]!, 1_300) as { state: MurmurState }).state;
           }
-          fc.pre(st.step === "guess" && !!st.hunchStep);
+          fc.pre(st.step === "hunch" && !!st.hunchStep);
           const sealedListeners = Object.keys(st.hunchStep!.acts);
           if (sealedListeners.length === 0) {
             const g = st.hunchStep!.guests[0]!;
             st = (engine.apply(st, { type: "hunch", word: "cool1" }, g, (engine.nextDeadline(st) ?? 2_000) - 500) as { state: MurmurState }).state;
           }
-          fc.pre(st.step === "guess" && !!st.hunchStep);
+          fc.pre(st.step === "hunch" && !!st.hunchStep);
           for (const actor of Object.keys(st.hunchStep!.acts)) {
             const changed = structuredClone(st);
             const currentWord = changed.hunchStep!.acts[actor]!;
@@ -283,7 +283,7 @@ describe("The Murmur — leak properties (fast-check, 3 to 6 guests)", () => {
           expect(gameViewFor(altGs, observer)).toEqual(gameViewFor(gs, observer));
         }
 
-        // Advance to guess and seal l1's Hunch -> l1's Hunch stays hidden from k0, other guests, and watcher
+        // Advance to hunch and seal l1's Hunch -> l1's Hunch stays hidden from k0, other guests, and watcher
         gs = {
           ...gs,
           match: {

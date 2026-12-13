@@ -5,6 +5,7 @@ import { THE_LANTERNS } from "./lanterns";
 import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "./vigil";
 import { THE_WEAVE } from "./weave";
 import { THE_MURMUR } from "./murmur";
+import { MATCH_TRANSLATIONS } from "./translations";
 
 /** The Cipher: each guest builds a secret equation of nine tiles, then they guess each other's. */
 export const THE_CIPHER: CipherDef = {
@@ -32,29 +33,7 @@ export const THE_CIPHER: CipherDef = {
       "Turn: 5 min, unlimited Turns (missed → empty row with no Clues).",
     ],
   },
-  translations: {
-    ar: {
-      name: "الشيفرة",
-      rulesSummary: "ابنِ سرًّا مخفيًا من 9 بلاطات، ثم يخمّن الضيفان معًا في كل دور. من ينفرد بكشف سرّ خصمه يفوز.",
-      rulesCard: {
-        goal: "اكشف سرّ خصمك المؤلف من 9 بلاطات قبل أن يكشف سرّك.",
-        play: [
-          "ابنِ سرًّا صحيحًا من 9 بلاطات (\u20660–9 + − × ÷ ^ =\u2069): علامة \u2066=\u2069 واحدة، وطرفان متساويان، ولا عمليتان متجاورتان ولا عملية على الحافة، ولا عدد يبدأ بصفر، وقسمة تامة، ولا \u20660^0\u2069.",
-          "ترتيب العمليات: \u2066^\u2069 أولًا وتُحسب من نهاية المعادلة إلى بدايتها، ثم \u2066×\u2069 و\u2066÷\u2069، ثم \u2066+\u2069 و\u2066−\u2069.",
-          "في كل دور يقدّم الضيفان تخمينًا من 9 بلاطات (لا يشترط أن يكون صحيحًا)، ويُكشف التخمينان معًا.",
-          "الإشارات: أخضر ✓ المكان صحيح، أصفر ↔ في مكان آخر، أحمر ✕ غير موجودة (والبلاطة المكررة لا تُحتسب أكثر من عدد مرات ورودها في السرّ).",
-        ],
-        win: [
-          "انفرد بمطابقة سرّ خصمك في دور ما.",
-          "إن تطابق السرّان في الدور نفسه، تنتهي المباراة بالتعادل وتُعاد بأسرار جديدة.",
-        ],
-        limits: [
-          "السرّ: 5 دقائق (إن فات الوقت: سرّ صحيح عشوائي).",
-          "الدور: 5 دقائق، وعدد الأدوار غير محدود (إن فات الوقت: صف فارغ بلا إشارات).",
-        ],
-      },
-    },
-  },
+  translations: MATCH_TRANSLATIONS["the-cipher"],
   explainer: {
     video: "cipher",
     durationSeconds: 48,

@@ -53,7 +53,7 @@ describe("The Murmur in the library", () => {
       bar: 95,
       murmursPerVeil: 6,
       searchSeconds: 45,
-      guessSeconds: 25,
+      hunchSeconds: 25,
       revealBeat1Seconds: 2,
       revealBeat2Seconds: 3,
       shownSeconds: 4,
@@ -217,14 +217,14 @@ describe("The Murmur simulated runs at 3, 4, 5 and 6 guests", () => {
           s = must(s, { type: "murmur", guest: keeper, word: hot }, ++at);
           continue;
         }
-        if (v.step === "guess") {
+        if (v.step === "hunch") {
           const keeper = v.keeper!;
           const pw = murmurView(s, keeper).password!;
           for (const g of s.guests.map((x) => x.id)) {
             if (g === keeper) continue;
-            // First Listener guesses right on Veil 1 to award Roses and end the Keeping cleanly.
-            const guessWord = g === s.guests.find((x) => x.id !== keeper)!.id ? pw : "wax";
-            s = must(s, { type: "hunch", guest: g, word: guessWord }, ++at);
+            // First Listener seals a right Hunch on Veil 1 to award Roses and end the Keeping cleanly.
+            const hunchWord = g === s.guests.find((x) => x.id !== keeper)!.id ? pw : "wax";
+            s = must(s, { type: "hunch", guest: g, word: hunchWord }, ++at);
           }
           continue;
         }

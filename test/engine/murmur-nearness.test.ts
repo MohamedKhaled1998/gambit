@@ -45,7 +45,7 @@ function makeDef(overrides: Partial<MurmurDef> = {}): MurmurDef {
     bar: 95,
     murmursPerVeil: 6,
     searchSeconds: 45,
-    guessSeconds: 25,
+    hunchSeconds: 25,
     revealBeat1Seconds: 2,
     revealBeat2Seconds: 3,
     shownSeconds: 4,

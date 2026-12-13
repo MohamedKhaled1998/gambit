@@ -1,12 +1,12 @@
 import type { GuestView, PublicGuest, Ranking, SoireeScore } from "../shared/types";
-import { LIBRARY } from "../content/library";
+import { THE_CANDLELIT_VIGIL } from "../content/vigil";
 import { MaskIcon } from "./mask";
 import { useI18n, type I18n } from "./i18n";
 
 type InGame = Exclude<GuestView, { phase: "foyer" }>;
 
 /** Whether the library holds a Salon match yet: until it does, the Host is not offered the Salon. */
-export const salonOpen = (): boolean => LIBRARY.some((m) => m.kind === "salon");
+export const salonOpen = (): boolean => THE_CANDLELIT_VIGIL.kind === "salon";
 
 /** A guest's points so far, or null in a Duel. */
 export const pointsOf = (view: InGame, id: string): number | null => view.series?.soiree?.points[id] ?? null;

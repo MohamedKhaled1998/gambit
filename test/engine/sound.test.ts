@@ -126,7 +126,7 @@ describe("sound routing", () => {
         tied: null,
       },
     });
-    const echoView = wrap({ ...baseMurmur, step: "guess", murmurs: [{ word: "bee", nearness: 92.4 }, { word: "hive", nearness: 96.8 }], echoIndex: 1, clearedBar: true });
+    const echoView = wrap({ ...baseMurmur, step: "hunch", murmurs: [{ word: "bee", nearness: 92.4 }, { word: "hive", nearness: 96.8 }], echoIndex: 1, clearedBar: true });
     const reveal1View = wrap({ ...baseMurmur, step: "reveal1", echoIndex: 1, clearedBar: true });
     const reveal2View = wrap({ ...baseMurmur, step: "reveal2", echoIndex: 1, clearedBar: true });
     expect(cuesBetween(wrap(baseMurmur), echoView)).toEqual(["murmur-echo"]);

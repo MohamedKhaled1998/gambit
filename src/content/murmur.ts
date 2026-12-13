@@ -1,6 +1,7 @@
 import type { CaptionCue, MurmurDef } from "../shared/types";
 import passwordsJson from "./murmur/passwords.json";
 import vocabularyJson from "./murmur/vocabulary.json";
+import { MATCH_TRANSLATIONS } from "./translations";
 
 /**
  * Structured worked example from Ticket 7 / match-library.md (kept off `THE_MURMUR` itself per library entry checks).
@@ -52,13 +53,13 @@ const CUES: { startSeconds: number; endSeconds: number; en: string; ar: string }
     startSeconds: 8,
     endSeconds: 17,
     en: `In each Veil, the Keeper murmurs up to six words in forty-five seconds, and every Murmur shows its Nearness percentage. Suppose the Password is ${WE.password.en}: ${WE.veil1.murmurs[0].en} reads ${WE.veil1.murmurs[0].nearness}%.`,
-    ar: `في كل ستار، يهمس الحارس بست همسات على الأكثر خلال 45 ثانية، وتظهر نسبة القُرب لكل همسة. إن كانت كلمة السرّ ${WE.password.ar}، فكلمة ${WE.veil1.murmurs[0].ar} تسجّل القُرب ${WE.veil1.murmurs[0].nearness}%.`,
+    ar: `في كل ستار، يهمس الحارس بست همسات على الأكثر خلال 45 ثانية، وتظهر نسبة القُرب لكل همسة. إن كانت كلمة السرّ ${WE.password.ar}، فكلمة ${WE.veil1.murmurs[0].ar} تسجّل القُرب \u2066${WE.veil1.murmurs[0].nearness}%\u2069.`,
   },
   {
     startSeconds: 17,
     endSeconds: 27,
     en: `The bar sits at 95%. The first Murmur to reach it — like ${WE.veil1.murmurs[1].en} at ${WE.veil1.murmurs[1].nearness}% — becomes the Echo and ends the search; six Murmurs or time running out picks the nearest.`,
-    ar: `تقف العتبة عند 95%. أول همسة تبلغها، مثل ${WE.veil1.murmurs[1].ar} عند ${WE.veil1.murmurs[1].nearness}%، تصير صدى وتنهي البحث؛ وإن نفدت الهمسات الست أو الوقت صار الأقرب هو الصدى.`,
+    ar: `تقف العتبة عند \u206695%\u2069. أول همسة تبلغها، مثل ${WE.veil1.murmurs[1].ar} عند \u2066${WE.veil1.murmurs[1].nearness}%\u2069، تصير صدى وتنهي البحث؛ وإن نفدت الهمسات الست أو الوقت صار الأقرب هو الصدى.`,
   },
   {
     startSeconds: 27,
@@ -70,13 +71,13 @@ const CUES: { startSeconds: number; endSeconds: number; en: string; ar: string }
     startSeconds: 36,
     endSeconds: 46,
     en: `Nobody named ${WE.password.en}, so the Keeper takes +${WE.veil1.keeperRoses} Rose and opens a second Veil. There, ${WE.veil2.echo.en} hits ${WE.veil2.echo.nearness}% as the Echo; one Listener seals ${WE.veil2.winningHunch.en}, takes ${WE.veil2.listenerRoses} Roses, and ends the Keeping.`,
-    ar: `لم يذكر أحد ${WE.password.ar}، فيأخذ الحارس +${WE.veil1.keeperRoses} من الورود ويفتح ستارًا ثانيًا. فيه يبلغ ${WE.veil2.echo.ar} نسبة ${WE.veil2.echo.nearness}% كصدى، فيختم منصت ${WE.veil2.winningHunch.ar} ويأخذ ${WE.veil2.listenerRoses} ورود وتنتهي الحراسة.`,
+    ar: `لم يذكر أحد ${WE.password.ar}، فيأخذ الحارس \u2066+${WE.veil1.keeperRoses}\u2069 من الورود ويفتح ستارًا ثانيًا. فيه يبلغ ${WE.veil2.echo.ar} نسبة \u2066${WE.veil2.echo.nearness}%\u2069 كصدى، فيختم منصت ${WE.veil2.winningHunch.ar} ويأخذ ${WE.veil2.listenerRoses} ورود وتنتهي الحراسة.`,
   },
   {
     startSeconds: 46,
     endSeconds: 54,
     en: "Listeners take 3, 2, or 1 Rose across three Veils; an unnamed Keeper clearing the bar takes +1, +2, or +3, or nothing if short. Every guest keeps once, and most Roses wins, then right Hunches.",
-    ar: "يأخذ المنصتون 3 أو 2 أو 1 من الورود عبر ثلاث ستائر، ويأخذ الحارس إن بلغ العتبة بلا كشف +1 أو +2 أو +3، ولا شيء إن قصّر. يحرس كل ضيف مرة، والأكثر ورودًا يتصدّر ثم الأكثر حَدْسًا صائبًا.",
+    ar: "يأخذ المنصتون 3 أو 2 أو 1 من الورود عبر ثلاث ستائر، ويأخذ الحارس إن بلغ العتبة بلا كشف \u2066+1\u2069 أو \u2066+2\u2069 أو \u2066+3\u2069، ولا شيء إن قصّر. يحرس كل ضيف مرة، والأكثر ورودًا يتصدّر ثم الأكثر حَدْسًا صائبًا.",
   },
 ];
 
@@ -112,32 +113,7 @@ export const THE_MURMUR: MurmurDef = {
       "Absent Keeper gets 5 s Grace at search start, then no Murmur; leaving mid-Keeping ends it with no Roses.",
     ],
   },
-  translations: {
-    ar: {
-      name: "الهمس",
-      rulesSummary:
-        "احتفظ بكلمة السرّ عبر ثلاث ستائر، أو سمِّها في حَدْسٍ مختوم. كل همسة تُظهر القُرب، وأول همسة تبلغ العتبة 95% تصبح صدى.",
-      rulesCard: {
-        goal: "اجمع أكبر عدد من الورود عبر حراسات الهمس كلها، بالاحتفاظ بكلمة السرّ أو بتسمية غيرها في حَدْس مختوم.",
-        play: [
-          "من 3 إلى 6 ضيوف؛ يتولّى كل ضيف الحراسة مرة بترتيب المقاعد. اختر 1 من 3 كلمات موزّعة في 10 ثوانٍ (إن فات الوقت: الأولى).",
-          "لكل حراسة حتى 3 ستائر: في كل ستار 45 ثانية لهمس ما يصل إلى 6 همسات من المعجم، وتُعرض كل همسة مع القُرب (%).",
-          "الكلمات غير المدرجة وكلمة السرّ وقائمتها الممنوعة وما هُمِس به في هذه الحراسة تُرفض دون احتساب همسة.",
-          "أول همسة تبلغ العتبة 95.0% أو أكثر تصير صدى وتنهي البحث؛ وإلا صار أقربها هو الصدى.",
-          "للمنصتين 25 ثانية لختم حَدْس واحد (إن فات الوقت: خاطئ). الكشف على دفعتين: الكلمات (ثانيتان)، ثم الإصابات والورود (3 ثوانٍ)؛ وتظهر كلمة السرّ 4 ثوانٍ في الختام.",
-        ],
-        win: [
-          "كل حَدْس صائب يأخذ 3 أو 2 أو 1 من الورود في الستار 1 أو 2 أو 3 وينهي الحراسة.",
-          "إن لم يسمِّها أحد وبلغ الصدى العتبة 95.0%، يأخذ الحارس +1 أو +2 أو +3 من الورود ويُفتح الستار التالي (الورود المكتسبة تبقى).",
-          "الترتيب: الأكثر ورودًا، ثم الأكثر حَدْسًا صائبًا؛ وعند التساوي يتقاسمون المركز (لا إعادة؛ والمغادرون في الأخير).",
-        ],
-        limits: [
-          "الاختيار: 10 ثوانٍ. البحث: 45 ثانية (6 همسات كحد أقصى، العتبة 95.0%). الحَدْس: 25 ثانية (ينتظر المنصتين الحاضرين فقط).",
-          "الحارس الغائب ينال مهلة 5 ثوانٍ عند بدء البحث ثم بلا همسة؛ والمغادرة أثناء حراسته تنهيها بلا ورود.",
-        ],
-      },
-    },
-  },
+  translations: MATCH_TRANSLATIONS["the-murmur"],
   explainer: {
     video: "murmur",
     durationSeconds: 54,
@@ -151,7 +127,7 @@ export const THE_MURMUR: MurmurDef = {
   bar: 95,
   murmursPerVeil: 6,
   searchSeconds: 45,
-  guessSeconds: 25,
+  hunchSeconds: 25,
   revealBeat1Seconds: 2,
   revealBeat2Seconds: 3,
   shownSeconds: 4,

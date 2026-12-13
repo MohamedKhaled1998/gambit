@@ -157,13 +157,25 @@ export function murmurHeaderPhase(
   return t("murmur.header", { who, what });
 }
 
-function wordIn(id: string, locale: Locale, index: VocabIndex | null): string {
-  return index?.byId.get(id)?.[locale] ?? id;
+function makeWordLookup(index: VocabIndex | null, locale: Locale) {
+  const otherLocale: Locale = locale === "ar" ? "en" : "ar";
+  return {
+    otherLocale,
+    word: (id: string) => index?.byId.get(id)?.[locale] ?? id,
+    otherWord: (id: string) => index?.byId.get(id)?.[otherLocale] ?? "",
+  };
 }
 
-function otherWordIn(id: string, locale: Locale, index: VocabIndex | null): string {
-  const other: Locale = locale === "ar" ? "en" : "ar";
-  return index?.byId.get(id)?.[other] ?? "";
+function useMurmurHelpers(guests: PublicGuest[], you: string, demo: boolean) {
+  const i18n = useI18n();
+  const index = useVocabulary();
+  const { otherLocale, word, otherWord } = makeWordLookup(index, i18n.locale);
+  const nm = (id: string | null): string => {
+    if (!id) return "";
+    if (!demo && id === you) return i18n.t("common.you");
+    return guests.find((g) => g.id === id)?.name ?? id;
+  };
+  return { i18n, index, otherLocale, word, otherWord, nm };
 }
 
 /** The Murmur phone screen: seats strip, Password card, Rose stakes, Echoes trail, current Ladder, Hunches, and docked input. */
@@ -181,10 +193,8 @@ export function MurmurScreen({
   /** Onlooker mode: neutral view, no controls or private highlights. */
   demo?: boolean;
 }) {
-  const i18n = useI18n();
+  const { i18n, index, otherLocale, word, otherWord, nm } = useMurmurHelpers(guests, you, demo);
   const { t, n: count, rich, locale } = i18n;
-  const otherLocale: Locale = locale === "ar" ? "en" : "ar";
-  const index = useVocabulary();
 
   const [text, setText] = useState("");
   const [sel, setSel] = useState(0);
@@ -200,17 +210,11 @@ export function MurmurScreen({
     }
   };
 
-  const nm = (id: string | null): string => {
-    if (!id) return "";
-    if (!demo && id === you) return t("common.you");
-    return guests.find((g) => g.id === id)?.name ?? id;
-  };
-
   const keeperGuest = view.keeper ? guests.find((g) => g.id === view.keeper) ?? null : null;
   const isKeeper = !demo && view.keeper === you;
   const hasLeft = !demo && view.left.includes(you);
   const canMurmur = !demo && view.step === "search" && isKeeper && !hasLeft;
-  const canHunch = !demo && view.step === "guess" && !isKeeper && !hasLeft && !view.sealed;
+  const canHunch = !demo && view.step === "hunch" && !isKeeper && !hasLeft && !view.sealed;
   const canType = canMurmur || canHunch;
   const keyboardOpen = useShellKeyboard(canType && focused);
 
@@ -280,8 +284,6 @@ export function MurmurScreen({
     setMenuOpen(false);
   };
 
-  const word = (id: string) => wordIn(id, locale, index);
-  const otherWord = (id: string) => otherWordIn(id, locale, index);
   const murmursLeft = Math.max(0, view.murmursPerVeil - view.murmurs.length);
 
   const stakesRow = (
@@ -376,7 +378,7 @@ export function MurmurScreen({
   const listeners = guests.filter((g) => g.id !== view.keeper && !view.left.includes(g.id));
 
   const verdictContent = (() => {
-    if (view.step === "guess") {
+    if (view.step === "hunch") {
       const echo = view.echoIndex !== null ? view.murmurs[view.echoIndex] : null;
       return (
         <>
@@ -523,7 +525,7 @@ export function MurmurScreen({
         </button>
       );
     }
-    if (view.step === "guess") {
+    if (view.step === "hunch") {
       const label = isKeeper
         ? t("murmur.listenersSealing")
         : view.myHunch
@@ -624,7 +626,7 @@ export function MurmurScreen({
           </div>
         )}
 
-        {(view.step === "search" || view.step === "guess" || view.step === "reveal1" || view.step === "reveal2") && (
+        {(view.step === "search" || view.step === "hunch" || view.step === "reveal1" || view.step === "reveal2") && (
           <>
             <div className="murmur-head-strip">
               <div className="murmur-pw-row">
@@ -663,7 +665,7 @@ export function MurmurScreen({
               </p>
             )}
 
-            {(view.step === "guess" || view.step === "reveal1" || view.step === "reveal2") && (
+            {(view.step === "hunch" || view.step === "reveal1" || view.step === "reveal2") && (
               <>
                 <div className="murmur-verdict" role="status">{verdictContent}</div>
                 <div className="murmur-hunches" role="list" aria-label={t("murmur.hunchesAria")}>
@@ -672,7 +674,7 @@ export function MurmurScreen({
                     let cls = "";
                     let body: React.ReactNode = "…";
                     let mark: React.ReactNode = null;
-                    if (view.step === "guess") {
+                    if (view.step === "hunch") {
                       if (isMine) {
                         if (view.sealed && view.myHunch) {
                           cls = "mine";
@@ -731,16 +733,8 @@ export function MurmurUnmasked({
   you: string;
   demo: boolean;
 }) {
-  const i18n = useI18n();
-  const { t, n: count, locale } = i18n;
-  const otherLocale: Locale = locale === "ar" ? "en" : "ar";
-  const index = useVocabulary();
-  const word = (id: string) => wordIn(id, locale, index);
-  const otherWord = (id: string) => otherWordIn(id, locale, index);
-  const nm = (id: string) => {
-    if (!demo && id === you) return t("common.you");
-    return guests.find((g) => g.id === id)?.name ?? id;
-  };
+  const { i18n, otherLocale, word, otherWord, nm } = useMurmurHelpers(guests, you, demo);
+  const { t, n: count } = i18n;
 
   return (
     <div className="murmur-unmask">
