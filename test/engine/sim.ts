@@ -60,7 +60,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : type === "murmur" ? playMurmur(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "brim" ? playBrim(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : type === "murmur" ? playMurmur(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -124,6 +124,22 @@ function playMaskedHand(state: GameState, result: "g0" | "g1" | "tie", now: numb
   h.chips = result === "tie" ? { g0: 60, g1: 60 } : result === "g0" ? { g0: 70, g1: 50 } : { g0: 50, g1: 70 };
   h.outcome = result === "tie" ? { tie: true } : { winner: result };
   h.why = result === "tie" ? "level" : "chips";
+  return must({ ...state, match: m }, { type: "tick" }, now);
+}
+
+/** The Brim's Deals are played in brim-*.test.ts; here the match is set to the state its last Deal leaves, and the clock settles it. */
+function playBrim(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  const m = structuredClone(state.match!);
+  const b = m.state as { step: string; outcome: unknown; why: string; betting: unknown; pick: unknown; refill: unknown; stepEndsAt: number | null; showdownEndsAt: number | null; chips: Record<string, number> };
+  b.step = "ended";
+  b.betting = null;
+  b.pick = null;
+  b.refill = null;
+  b.stepEndsAt = null;
+  b.showdownEndsAt = null;
+  b.chips = result === "tie" ? { g0: 60, g1: 60 } : result === "g0" ? { g0: 70, g1: 50 } : { g0: 50, g1: 70 };
+  b.outcome = result === "tie" ? { tie: true } : { winner: result };
+  b.why = result === "tie" ? "level" : "chips";
   return must({ ...state, match: m }, { type: "tick" }, now);
 }
 

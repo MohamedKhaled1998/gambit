@@ -753,6 +753,7 @@ function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; 
         : v.type === "lanterns" ? (match.lanterns ? <LanternsUnmasked unmasking={match.lanterns} view={v} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
         : v.type === "murmur" ? (match.murmur ? <MurmurUnmasked unmasking={match.murmur} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
+        : v.type === "brim" ? null
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -947,6 +948,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "pageant") return <PageantScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} paused={Boolean(view.paused)} act={act} demo={demo} />;
   if (v.type === "lanterns") return <LanternsScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
   if (v.type === "murmur") return <MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
+  if (v.type === "brim") return null;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
@@ -975,6 +977,8 @@ function headerFor(view: InGame, i18n: I18n): { phase: string; deadline: number 
     return { phase: matchName(m.matchId, m.name), deadline: null };
   }
   if (v.type === "weave") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
+  // The Brim's screen is a later ticket's; until then only its header is drawn.
+  if (v.type === "brim") return { phase: t("phase.deal", { deal: v.deal, deals: v.deals }), deadline: v.turn?.deadline ?? v.deadline, lowMs: 0 };
   if (v.type === "murmur") {
     return {
       phase: murmurHeaderPhase(v, view.guests, viewpoint(view), isOnlooker(view), matchName(m.matchId, m.name), i18n),

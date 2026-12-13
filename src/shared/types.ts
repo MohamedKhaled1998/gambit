@@ -490,6 +490,30 @@ export interface BrimView {
   deadline: number | null;
 }
 
+/** The Brim's unmasking: for every Deal the brim, both goblets whole (folded ones included), each total, who spilled, and who took the pot or how it split. */
+export interface BrimUnmasking {
+  type: "brim";
+  deals: {
+    deal: number;
+    brim: number;
+    /** Each goblet as it lay: the cards that stayed face down, the cards turned up (the Pick first, then the pours), the total, and whether it spilled. */
+    goblets: Record<GuestId, { down: number[]; up: number[]; total: number; spilled: boolean }>;
+    folded: GuestId[];
+    /** Whether the goblets were shown at a showdown; false when a fold ended the Deal. */
+    showdown: boolean;
+    /** Who took the pot; two guests when it split. */
+    winners: GuestId[];
+    /** What each guest was paid from the pot. */
+    payouts: Record<GuestId, number>;
+    pot: number;
+  }[];
+  chips: Record<GuestId, number>;
+  /** The match's winner; null for a tie. */
+  winner: GuestId | null;
+  /** What decided it: a guest who couldn't pay the ante, more chips after the last Deal, or equal chips (a tie, replayed). */
+  why: "ante" | "chips" | "level";
+}
+
 /** The Masked Hand as a guest sees it: their own hidden cards, the table as it turns, bets and the pot. Never the other's hidden cards or Accusation before their reveal. */
 export interface MaskedHandView {
   type: "maskedHand";
@@ -905,6 +929,10 @@ export type Action =
   | { type: "bet"; guest: GuestId; to: number }
   | { type: "call"; guest: GuestId }
   | { type: "fold"; guest: GuestId }
+  /** The Brim: turns one of your three dealt cards face up, by its place in the deal from 0; hidden until every guest has picked. */
+  | { type: "pick"; guest: GuestId; card: number }
+  /** The Brim: pours another card or settles for this Refill; hidden until every guest in has chosen. */
+  | { type: "refill"; guest: GuestId; choice: "pour" | "settle" }
   /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
   | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
   /** The Murmur's Password choice from the three dealt, Keeper only. */
@@ -1248,7 +1276,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | MurmurView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView | null;
   /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
   tied: FinishedMatchView | null;
 }
@@ -1331,7 +1359,7 @@ export interface PageantUnmasking {
 }
 
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | BrimUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
@@ -1341,9 +1369,11 @@ export interface FinishedMatchView {
   result: MatchResult;
   /** The match's Ranking, places from the top. */
   ranking: Ranking;
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | MurmurView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
+  /** The Brim's unmasking: every Deal's goblets, folded ones included. Absent for other matches. */
+  brim?: BrimUnmasking;
   /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
   vigil?: VigilUnmasking;
   /** The Lanterns' unmasking: both Garlands and every Showing, which its view alone never carries. Absent for other matches. */
@@ -1402,6 +1432,8 @@ export type ClientAction =
   | { type: "bet"; to: number }
   | { type: "call" }
   | { type: "fold" }
+  | { type: "pick"; card: number }
+  | { type: "refill"; choice: "pour" | "settle" }
   | { type: "accuse"; accusation: MaskedHandAccusation | null }
   | { type: "choose"; password: string }
   | { type: "murmur"; word: string }
@@ -1418,7 +1450,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "murmur", "hunch", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "pick", "refill", "accuse", "murmur", "hunch", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

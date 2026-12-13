@@ -1,7 +1,7 @@
-import type { BrimDef, BrimView, GuestId, Ranking, Rejection, Unmasking } from "../../shared/types";
+import type { BrimDef, BrimUnmasking, BrimView, GuestId, MatchResult, Ranking, Unmasking } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
-import { duelGuests } from "../ranking";
+import { duelGuests, duelRanking } from "../ranking";
 import { openSealed, sealedDeadline, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
 import {
   actBetting, bettingDeadline, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
@@ -69,6 +69,10 @@ export interface BrimState {
   /** When the showdown has been shown long enough. */
   showdownEndsAt: number | null;
   past: DealRecord[];
+  /** How the match ended; null while it runs. */
+  outcome: MatchResult | null;
+  /** What decided it: a guest who couldn't pay the ante, more chips after the last Deal, or equal chips. */
+  why: "ante" | "chips" | "level" | null;
 }
 
 type BrimType = MatchType<BrimDef, BrimState, BrimAct>;
@@ -103,6 +107,8 @@ export const brim: BrimType = {
       settled: [],
       showdownEndsAt: null,
       past: [],
+      outcome: null,
+      why: null,
     };
     openDeal(state, at);
     return { state, seed: state.seed };
@@ -174,8 +180,7 @@ export const brim: BrimType = {
     };
   },
 
-  // Built with the match's end (a later ticket).
-  unmasking: (): Unmasking | null => null,
+  unmasking: (state): Unmasking | null => (state.outcome && state.why ? unmaskingOf(state) : null),
 
   // A Duel has no Grace: an absent guest keeps their seat and takes each step's worst result at its deadline.
   presence: (state) => state,
@@ -198,8 +203,7 @@ export const brim: BrimType = {
     return next;
   },
 
-  // Built with the match's end (a later ticket).
-  result: (): Ranking | null => null,
+  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
 };
 
 const pot = (s: BrimState) => s.def.ante * s.guests.length + (s.betting ? s.guests.reduce((sum, g) => sum + putIn(s.betting!, g), 0) : 0);
@@ -351,10 +355,52 @@ function closeDeal(s: BrimState, at: number, winners: GuestId[], payouts: Record
   openDeal(s, at);
 }
 
-/** Opens the next Deal at `at`: the brim and a fresh deck dealt from the seed, the first guest alternating. The match's end is a later ticket's. */
+/** Every goblet of every Deal, folded ones included, once the match is over. */
+function unmaskingOf(s: BrimState): BrimUnmasking {
+  return {
+    type: "brim",
+    deals: s.past.map((d) => ({
+      deal: d.deal,
+      brim: d.brim,
+      goblets: Object.fromEntries(s.guests.map((g) => {
+        const up = d.up[g]!;
+        const down = [...d.dealt[g]!];
+        down.splice(down.indexOf(up[0]!), 1);
+        return [g, { down, up: [...up], total: d.totals[g]!, spilled: d.spilled.includes(g) }];
+      })),
+      folded: [...d.folded],
+      showdown: d.showdown,
+      winners: [...d.winners],
+      payouts: { ...d.payouts },
+      pot: d.pot,
+    })),
+    chips: { ...s.chips },
+    winner: s.outcome && "winner" in s.outcome ? s.outcome.winner : null,
+    why: s.why!,
+  };
+}
+
+/** Ends the match: the Deals are over, or a guest can't pay the ante and the other wins; otherwise more chips wins, and level chips tie. */
+function endMatch(s: BrimState): void {
+  const broke = s.guests.filter((g) => s.chips[g]! < s.def.ante);
+  const [a, b] = s.guests as [GuestId, GuestId];
+  if (broke.length === 1) {
+    s.outcome = { winner: s.guests.find((g) => g !== broke[0])! };
+    s.why = "ante";
+  } else if (s.chips[a] === s.chips[b]) {
+    s.outcome = { tie: true };
+    s.why = "level";
+  } else {
+    s.outcome = { winner: s.chips[a]! > s.chips[b]! ? a : b };
+    s.why = "chips";
+  }
+}
+
+/** Opens the next Deal at `at`: the brim and a fresh deck dealt from the seed, the first guest alternating; or ends the match. */
 function openDeal(s: BrimState, at: number): void {
   s.dealIndex += 1;
   if (s.dealIndex >= s.def.deals || s.guests.some((g) => s.chips[g]! < s.def.ante)) {
+    endMatch(s);
     s.step = "ended";
     s.stepEndsAt = null;
     s.pick = null;
