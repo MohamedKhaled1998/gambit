@@ -29,6 +29,13 @@ export const BRIM_SETTINGS: BrimSettings = {
   showdownSeconds: 5,
 };
 
+/** The Brimming Table's settings: The Brim's, with 8 Deals at most and 3 s to show a guest going out. */
+export const BRIMMING_TABLE_SETTINGS: BrimSettings = {
+  ...BRIM_SETTINGS,
+  deals: 8,
+  outShownSeconds: 3,
+};
+
 export interface DealtBrim {
   brim: number;
   /** Each guest's dealt cards, in seat order and the order they were dealt. */

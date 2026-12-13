@@ -114,8 +114,8 @@ export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
     if (!sameDeal || ups(after) > ups(before)) cues.push("brim-card");
     // A Duel's fold ends the Deal at once, so the next Deal opening from a betting turn is that fold.
     if (sameDeal ? after.folded.length > before.folded.length : before.step === "betting") cues.push("brim-fold");
-    // The pot is paid as the showdown opens, or at once when a fold ends a Deal.
-    if (sameDeal ? after.step === "showdown" && before.step !== "showdown" : before.step !== "showdown") cues.push("brim-payout");
+    // The pot is paid as the showdown opens, or at once when a fold ends a Deal; a Brimming Table showing a guest go out has paid it already.
+    if (sameDeal ? after.step === "showdown" && before.step !== "showdown" : before.step !== "showdown" && before.step !== "announced") cues.push("brim-payout");
     return cues;
   }
   return [];

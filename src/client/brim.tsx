@@ -165,7 +165,7 @@ export function BrimTable({ view, seats, you, demo }: { view: BrimView; seats: P
     : null;
 
   return (
-    <div className="brim-stage" role="group" aria-label={t("brim.tableAria")}>
+    <div className={`brim-stage${n >= 5 ? " crowded" : ""}`} role="group" aria-label={t("brim.tableAria")}>
       <div className="brim-table">
         <div className="brim-felt" />
         <div className="brim-centre">
@@ -191,6 +191,9 @@ export function BrimTable({ view, seats, you, demo }: { view: BrimView; seats: P
             </div>
           )}
           {verdict && <div className="brim-curbet" role="status">{verdict}</div>}
+          {view.announced && view.announced.length > 0 && (
+            <div className="brim-curbet out" role="status">{t("brim.outAnnounce", { names: view.announced.map((id) => { const g = seats.find((s) => s.id === id); return g ? nm(g) : id; }).join(t("mh.and")) })}</div>
+          )}
         </div>
         {seats.map((g, i) => <Goblet key={g.id} view={view} guest={g} i={i} n={n} w={w} firstSeat={Math.max(0, seats.findIndex((x) => x.id === view.first))} />)}
         {inFront && seats.map((g, i) => {
@@ -256,6 +259,8 @@ function BrimSeat({ view, guest, i, n, nm, bubble }: { view: BrimView; guest: Pu
   const id = guest.id;
   const [x, y] = seatXY(i, n);
   const folded = view.folded.includes(id);
+  const out = view.out.includes(id);
+  const away = view.absent.includes(id) || !!guest.disconnected;
   const turn = view.turn?.guest === id && view.step === "betting";
   const won = view.winners.includes(id);
   const settled = view.settled.includes(id) && view.step !== "showdown";
@@ -267,7 +272,7 @@ function BrimSeat({ view, guest, i, n, nm, bubble }: { view: BrimView; guest: Pu
           {bubble.text}{bubble.sub && <small>{bubble.sub}</small>}
         </div>
       )}
-      <div className={`brim-seat${turn ? " turn" : ""}${folded ? " dim" : ""}${won ? " win" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} aria-label={nm}>
+      <div className={`brim-seat${turn ? " turn" : ""}${folded || out ? " dim" : ""}${won ? " win" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} aria-label={nm}>
         <div className="brim-plate">
           <MaskIcon mask={guest.mask} size={26} />
           <div>
@@ -276,12 +281,13 @@ function BrimSeat({ view, guest, i, n, nm, bubble }: { view: BrimView; guest: Pu
           </div>
         </div>
         <div className="brim-tags">
-          {folded && <span className="brim-tag">{t("brim.folded")}</span>}
-          {settled && !folded && <span className="brim-tag">{t("brim.settled")}</span>}
-          {guest.disconnected && <span className="brim-tag">{t("brim.absent")}</span>}
+          {out && <span className="brim-tag out">{t("brim.out")}</span>}
+          {folded && !out && <span className="brim-tag">{t("brim.folded")}</span>}
+          {settled && !folded && !out && <span className="brim-tag">{t("brim.settled")}</span>}
+          {away && !out && <span className="brim-tag">{t("brim.absent")}</span>}
         </div>
       </div>
-      {id === view.first && !folded && <div className="brim-first" style={{ left: `${fx + (x < 50 ? 9 : -9)}%`, top: `${fy}%` }} role="img" aria-label={t("brim.firstAria")}>{t("brim.first")}</div>}
+      {id === view.first && !folded && !out && <div className="brim-first" style={{ left: `${fx + (x < 50 ? 9 : -9)}%`, top: `${fy}%` }} role="img" aria-label={t("brim.firstAria")}>{t("brim.first")}</div>}
     </>
   );
 }
@@ -293,6 +299,7 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
   const seats = seatsFrom(guests, you);
   const me = seats[0]!;
   const folded = view.folded.includes(me.id);
+  const isOut = view.out.includes(me.id);
   const settled = view.settled.includes(me.id);
   const turnGuest = guests.find((g) => g.id === view.turn?.guest);
   const myTurn = !demo && view.step === "betting" && view.turn?.guest === me.id;
@@ -354,8 +361,9 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
           </div>
         </div>
       )}
-      {!demo && view.step === "dealt" && <p className="brim-wait" role="status">{t("brim.dealing")}</p>}
-      {!demo && view.step === "betting" && !myTurn && !folded && <p className="brim-wait" role="status">{t("brim.waiting", { name: turnGuest?.name ?? "" })}</p>}
+      {!demo && isOut && <p className="brim-wait" role="status">{t("brim.youOut")}</p>}
+      {!demo && !isOut && view.step === "dealt" && <p className="brim-wait" role="status">{t("brim.dealing")}</p>}
+      {!demo && view.step === "betting" && !myTurn && !folded && !isOut && <p className="brim-wait" role="status">{t("brim.waiting", { name: turnGuest?.name ?? "" })}</p>}
       {!demo && view.step === "refilling" && folded && <p className="brim-wait" role="status">{t("brim.youFolded")}</p>}
       {!demo && view.step === "refilling" && !folded && settled && <p className="brim-wait" role="status">{t("brim.youSettled")}</p>}
       {!demo && picking && (
@@ -441,6 +449,9 @@ export function BrimUnmasked({ unmasking, guests, you, demo = false }: { unmaski
           </li>
         ))}
       </ol>
+      {unmasking.out.length > 0 && (
+        <p className="brim-unmask-out muted">{t("brim.unmask.out", { names: unmasking.out.map((o) => nm(o.guest)).join(t("mh.and")) })}</p>
+      )}
       <p className="brim-unmask-why muted">{t(unmasking.why === "ante" ? "brim.unmask.whyAnte" : unmasking.why === "chips" ? "brim.unmask.whyChips" : "brim.unmask.whyLevel")}</p>
       <ul className="brim-unmask-chips" aria-label={t("brim.unmask.chips")}>
         {Object.entries(unmasking.chips).map(([id, chips]) => <li key={id}><b>{nm(id)}</b> {count("mh.chips", chips)}</li>)}

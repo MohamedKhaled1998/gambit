@@ -2,9 +2,10 @@ import type { BrimDef, BrimUnmasking, BrimView, GuestId, MatchResult, Ranking, U
 import type { MatchType } from "../match-type";
 import { drawInt } from "../random";
 import { duelGuests, duelRanking } from "../ranking";
-import { openSealed, sealedDeadline, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
+import { nextInTurn } from "../turn-order";
+import { openSealed, sealedDeadline, sealedDrop, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
 import {
-  actBetting, bettingDeadline, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
+  actBetting, bettingDeadline, bettingPresence, firstToAct, foldAtOnce, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
 } from "../betting";
 import { dealBrim } from "./deal";
 
@@ -34,19 +35,21 @@ interface DealRecord {
 /** What a Brim match holds. Times are server milliseconds. */
 export interface BrimState {
   def: BrimDef;
-  /** Both guests, in seat order. */
+  /** Every guest, in seat order. */
   guests: GuestId[];
+  /** Guests still dealt in, in seat order: all of them in a Duel; a Brimming Table drops guests who go out or leave. */
+  atTable: GuestId[];
   seed: number;
   /** Each guest's chips at the start of the Deal now up, before its ante. */
   chips: Record<GuestId, number>;
   /** The Deal now up, from 0. */
   dealIndex: number;
-  /** Who acted first in Deal 1, drawn from the seed. */
+  /** Who acted first in Deal 1: drawn from the seed in a Duel, the first seat at a table. */
   start: GuestId;
   /** Who acts first in this Deal. */
   first: GuestId;
   here: Record<GuestId, boolean>;
-  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "ended";
+  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "announced" | "ended";
   /** The Deal's brim. */
   brim: number;
   /** Each guest's cards as dealt, in the order they were dealt. */
@@ -69,7 +72,15 @@ export interface BrimState {
   /** When the showdown has been shown long enough. */
   showdownEndsAt: number | null;
   past: DealRecord[];
-  /** How the match ended; null while it runs. */
+  /** A Brimming Table: guests who couldn't pay the ante, in the order they went out, with the Deal they went out after and their chips at its start. */
+  out: { guest: GuestId; deal: number; chips: number }[];
+  /** A Brimming Table: guests who left, in the order they went; they fold at once and are dealt out at the next Deal. */
+  left: GuestId[];
+  /** The guests the out announcement now up shows; null otherwise. */
+  announced: GuestId[] | null;
+  /** A Brimming Table's Ranking once it has ended. */
+  ranking: Ranking | null;
+  /** How a Duel ended; null while it runs, and for a Brimming Table. */
   outcome: MatchResult | null;
   /** What decided it: a guest who couldn't pay the ante, more chips after the last Deal, or equal chips. */
   why: "ante" | "chips" | "level" | null;
@@ -81,19 +92,22 @@ const NO_SUCH_STEP = { ok: false, reason: "no such step is running" } as const;
 const ms = (seconds: number) => Math.round(seconds * 1000);
 
 export const brim: BrimType = {
-  start(def, seats, seed, at) {
-    const guests = duelGuests(seats);
-    let drawn: number;
-    [drawn, seed] = drawInt(seed, 0, guests.length - 1);
+  start(def, seats, seed, at, presence = { absent: [], left: [] }) {
+    const salon = def.kind === "salon";
+    if (salon && !def.guestCounts.includes(seats.length)) throw new Error(`${def.name} is not played by ${seats.length} guests`);
+    const guests = salon ? [...seats] : duelGuests(seats);
+    let drawn = 0;
+    if (!salon) [drawn, seed] = drawInt(seed, 0, guests.length - 1);
     const state: BrimState = {
       def: structuredClone(def),
       guests: [...guests],
+      atTable: [...guests],
       seed,
       chips: Object.fromEntries(guests.map((g) => [g, def.startingChips])),
       dealIndex: -1,
       start: guests[drawn]!,
       first: guests[drawn]!,
-      here: Object.fromEntries(guests.map((g) => [g, true])),
+      here: Object.fromEntries(guests.map((g) => [g, !salon || !presence.absent.includes(g)])),
       step: "dealt",
       brim: 0,
       dealt: {},
@@ -107,6 +121,10 @@ export const brim: BrimType = {
       settled: [],
       showdownEndsAt: null,
       past: [],
+      out: [],
+      left: [],
+      announced: null,
+      ranking: null,
       outcome: null,
       why: null,
     };
@@ -115,7 +133,7 @@ export const brim: BrimType = {
   },
 
   apply(state, action, guest, now) {
-    if (!state.guests.includes(guest)) return NO_SUCH_STEP;
+    if (!state.atTable.includes(guest)) return NO_SUCH_STEP;
     const next = advance(state, now);
     if (action.type === "pick") {
       if (next.step !== "picking" || !next.pick) return NO_SUCH_STEP;
@@ -152,7 +170,7 @@ export const brim: BrimType = {
 
   viewFor(state, guest): BrimView {
     const { betting: b } = state;
-    const open = state.step !== "ended";
+    const open = state.step !== "ended" && state.step !== "announced";
     const ready = state.step === "picking" && state.pick ? sealedReady(state.pick) : state.step === "refilling" && state.refill ? sealedReady(state.refill) : null;
     const sealed = state.step === "picking" ? !!state.pick && guest in state.pick.acts : state.step === "refilling" && !!state.refill && guest in state.refill.acts;
     return {
@@ -166,12 +184,12 @@ export const brim: BrimType = {
       downs: Object.fromEntries(state.guests.map((g) => [g, open ? (state.down[g] ?? []).length : 0])),
       deck: open ? state.deck.length : 0,
       betRound: b && b.round > 0 ? 2 : 1,
-      stacks: Object.fromEntries(state.guests.map((g) => [g, open ? state.chips[g]! - state.def.ante - (b ? putIn(b, g) : 0) : state.chips[g]!])),
+      stacks: Object.fromEntries(state.guests.map((g) => [g, open && state.atTable.includes(g) ? state.chips[g]! - state.def.ante - (b ? putIn(b, g) : 0) : state.chips[g]!])),
       pot: open ? pot(state) : 0,
       cap: open && b ? b.cap : 0,
       room: open && b ? b.cap - Math.min(...b.inDeal.map((g) => b.committed[g]!)) : 0,
       bets: Object.fromEntries(state.guests.map((g) => [g, b?.bets[g] ?? 0])),
-      folded: open && b ? state.guests.filter((g) => !b.inDeal.includes(g)) : [],
+      folded: open && b ? state.atTable.filter((g) => !b.inDeal.includes(g)) : [],
       raisesLeft: b ? Math.max(0, b.maxRaises - b.raises) : state.def.raises,
       turn: b?.turn && state.step === "betting" ? { guest: b.turn.guest, deadline: bettingDeadline(b)! } : null,
       first: state.first,
@@ -180,15 +198,54 @@ export const brim: BrimType = {
       settled: open ? [...state.settled] : [],
       showdown: state.step === "showdown" ? showdownOf(state) : null,
       winners: state.step === "showdown" ? showdownWinners(state, state.betting!.inDeal) : [],
+      out: state.out.map((e) => e.guest),
+      announced: state.announced ? [...state.announced] : null,
+      absent: state.step === "ended" ? [] : state.atTable.filter((g) => !state.here[g]),
       deadline: deadlineOf(state),
     };
   },
 
-  unmasking: (state): Unmasking | null => (state.outcome && state.why ? unmaskingOf(state) : null),
+  unmasking: (state): Unmasking | null => ((state.outcome || state.ranking) && state.why ? unmaskingOf(state) : null),
 
-  // A Duel has no Grace: an absent guest keeps their seat and takes each step's worst result at its deadline.
-  presence: (state) => state,
-  leave: (state) => state,
+  // A Duel has no Grace: an absent guest keeps their seat and takes each step's worst result at its deadline. A Brimming Table gives the Grace on a betting turn,
+  // and its Pick and Refills stop waiting for a guest who is away.
+  presence(state, guest, here, now) {
+    if (state.def.kind !== "salon" || state.step === "ended" || !state.guests.includes(guest)) return state;
+    const next = advance(state, now);
+    if (next.step === "ended") return next;
+    next.here = { ...next.here, [guest]: here };
+    if (next.betting) next.betting = bettingPresence(next.betting, guest, here, now);
+    if (next.pick) {
+      next.pick = sealedPresence(next.pick, guest, here);
+      afterPick(next, now);
+    }
+    if (next.refill) {
+      next.refill = sealedPresence(next.refill, guest, here);
+      afterRefill(next, now);
+    }
+    return next;
+  },
+
+  // A Duel's series forfeits instead. A guest leaving a Brimming Table folds at once, bets staying in the pot, and is dealt out at the next Deal with their stack: no Gift.
+  leave(state, guest, now) {
+    if (state.def.kind !== "salon" || state.step === "ended" || !state.atTable.includes(guest) || state.left.includes(guest)) return state;
+    const next = advance(state, now);
+    if (next.step === "ended" || !next.atTable.includes(guest)) return next;
+    next.left = [...next.left, guest];
+    if (next.betting && (next.step === "betting" || next.step === "refilling")) {
+      next.betting = foldAtOnce(next.betting, guest, now);
+      if (next.step === "betting" || next.betting.status === "won") afterBetting(next, now);
+    }
+    if (next.refill && next.step === "refilling") {
+      next.refill = sealedDrop(next.refill, guest);
+      afterRefill(next, now);
+    }
+    if (next.pick && next.step === "picking") {
+      next.pick = sealedDrop(next.pick, guest);
+      afterPick(next, now);
+    }
+    return next;
+  },
 
   resume(state, _now, pausedForMs) {
     if (state.step === "ended" || pausedForMs <= 0) return state;
@@ -207,10 +264,10 @@ export const brim: BrimType = {
     return next;
   },
 
-  result: (state): Ranking | null => duelRanking(state.guests, state.outcome),
+  result: (state): Ranking | null => state.ranking ?? duelRanking(state.guests, state.outcome),
 };
 
-const pot = (s: BrimState) => s.def.ante * s.guests.length + (s.betting ? s.guests.reduce((sum, g) => sum + putIn(s.betting!, g), 0) : 0);
+const pot = (s: BrimState) => s.def.ante * s.atTable.length + (s.betting ? s.atTable.reduce((sum, g) => sum + putIn(s.betting!, g), 0) : 0);
 
 function deadlineOf(s: BrimState): number | null {
   if (s.step === "dealt") return s.stepEndsAt;
@@ -218,6 +275,7 @@ function deadlineOf(s: BrimState): number | null {
   if (s.step === "betting") return s.betting ? bettingDeadline(s.betting) : null;
   if (s.step === "refilling") return s.refill ? sealedDeadline(s.refill) : null;
   if (s.step === "showdown") return s.showdownEndsAt;
+  if (s.step === "announced") return s.stepEndsAt;
   return null;
 }
 
@@ -230,7 +288,7 @@ function advance(state: BrimState, now: number): BrimState {
 
 function step(s: BrimState, at: number): void {
   if (s.step === "dealt") {
-    s.pick = openSealed(s.guests, (g) => s.here[g]!, 0, at, ms(s.def.pickSeconds));
+    s.pick = openSealed(s.atTable, (g) => s.here[g]!, 0, at, ms(s.def.pickSeconds));
     s.step = "picking";
     afterPick(s, at);
   } else if (s.step === "picking") {
@@ -244,6 +302,9 @@ function step(s: BrimState, at: number): void {
     afterRefill(s, at);
   } else if (s.step === "showdown") {
     payShowdown(s, at);
+  } else if (s.step === "announced") {
+    s.announced = null;
+    openDeal(s, at);
   }
 }
 
@@ -252,17 +313,19 @@ function afterPick(s: BrimState, at: number): void {
   const pick = s.pick!;
   if (pick.status !== "revealed") return;
   const picks = sealedResult(pick);
-  for (const g of s.guests) {
+  for (const g of s.atTable) {
     const [card] = s.dealt[g]!.slice(picks[g], picks[g]! + 1);
     s.up[g] = [card!];
     s.down[g] = s.dealt[g]!.filter((_, i) => i !== picks[g]);
   }
   s.pick = null;
-  s.betting = openBetting({ minimumBet: s.def.minimumBet, raises: s.def.raises, turnMs: ms(s.def.turnSeconds) }, s.guests, stacksAfterAnte(s), s.first, (g) => s.here[g]!, at);
+  s.betting = openBetting({ minimumBet: s.def.minimumBet, raises: s.def.raises, turnMs: ms(s.def.turnSeconds) }, s.atTable, stacksAfterAnte(s), s.first, (g) => s.here[g]!, at);
+  // Guests who left before betting opened fold as it does.
+  for (const g of s.left) s.betting = foldAtOnce(s.betting, g, at);
   afterBetting(s, at);
 }
 
-const stacksAfterAnte = (s: BrimState): Record<GuestId, number> => Object.fromEntries(s.guests.map((g) => [g, s.chips[g]! - s.def.ante]));
+const stacksAfterAnte = (s: BrimState): Record<GuestId, number> => Object.fromEntries(s.atTable.map((g) => [g, s.chips[g]! - s.def.ante]));
 
 /** Where betting stands: a fold ends the Deal at once; the first round over is where the Refills begin, the second is the showdown. */
 function afterBetting(s: BrimState, at: number): void {
@@ -288,7 +351,7 @@ function openRefill(s: BrimState, at: number): void {
     s.betting = openRound(b, at);
     return afterBetting(s, at);
   }
-  s.refill = openSealed<"pour" | "settle">(live, () => true, "settle", at, ms(s.def.refillSeconds));
+  s.refill = openSealed<"pour" | "settle">(live, (g) => s.here[g]!, "settle", at, ms(s.def.refillSeconds));
   s.step = "refilling";
 }
 
@@ -297,14 +360,19 @@ function afterRefill(s: BrimState, at: number): void {
   const r = s.refill!;
   if (r.status !== "revealed") return;
   const choices = sealedResult(r);
-  const from = s.guests.indexOf(s.first);
-  const order = s.guests.map((_, i) => s.guests[(from + i) % s.guests.length]!).filter((g) => r.guests.includes(g));
+  const order = fromFirst(s).filter((g) => r.guests.includes(g) && s.betting!.inDeal.includes(g));
   for (const g of order) {
     if (choices[g] === "pour" && s.deck.length > 0) s.up[g]!.push(s.deck.shift()!);
     else s.settled.push(g);
   }
   s.refill = null;
   openRefill(s, at);
+}
+
+/** The guests at the table in seat order, starting with the one who acts first this Deal. */
+function fromFirst(s: BrimState): GuestId[] {
+  const from = s.atTable.indexOf(s.first);
+  return s.atTable.map((_, i) => s.atTable[(from + i) % s.atTable.length]!);
 }
 
 const total = (s: BrimState, g: GuestId) => [...s.down[g]!, ...s.up[g]!].reduce((sum, c) => sum + c, 0);
@@ -325,14 +393,16 @@ function showdownWinners(s: BrimState, contenders: GuestId[]): GuestId[] {
   return level.filter((g) => count(s, g) === most);
 }
 
-/** The showdown has been shown: the pot is paid, split between level goblets with an odd chip to the guest who acted second. */
+/** The showdown has been shown: the pot is paid, split between level goblets. The odd chip goes to the guest who acted second in a Duel; at a table, one each in seat order from the guest who acts first. */
 function payShowdown(s: BrimState, at: number): void {
   const winners = showdownWinners(s, s.betting!.inDeal);
   const whole = pot(s);
   const share = Math.floor(whole / winners.length);
   const payouts = Object.fromEntries(winners.map((g) => [g, share]));
   const odd = whole - share * winners.length;
-  if (odd > 0) payouts[winners.find((g) => g !== s.first) ?? winners[0]!]! += odd;
+  if (s.def.kind === "salon") {
+    for (const g of fromFirst(s).filter((g) => winners.includes(g)).slice(0, odd)) payouts[g]! += 1;
+  } else if (odd > 0) payouts[winners.find((g) => g !== s.first) ?? winners[0]!]! += odd;
   closeDeal(s, at, winners, payouts, true);
 }
 
@@ -343,19 +413,33 @@ function closeDeal(s: BrimState, at: number, winners: GuestId[], payouts: Record
     brim: s.brim,
     dealt: structuredClone(s.dealt),
     up: structuredClone(s.up),
-    poured: Object.fromEntries(s.guests.map((g) => [g, s.up[g]!.slice(1)])),
-    totals: Object.fromEntries(s.guests.map((g) => [g, total(s, g)])),
-    spilled: s.guests.filter((g) => total(s, g) > s.brim),
-    folded: s.guests.filter((g) => !b.inDeal.includes(g)),
+    poured: Object.fromEntries(s.atTable.map((g) => [g, s.up[g]!.slice(1)])),
+    totals: Object.fromEntries(s.atTable.map((g) => [g, total(s, g)])),
+    spilled: s.atTable.filter((g) => total(s, g) > s.brim),
+    folded: s.atTable.filter((g) => !b.inDeal.includes(g)),
     showdown,
     winners: [...winners],
     payouts: { ...payouts },
     pot: pot(s),
   });
-  for (const g of s.guests) s.chips[g] = s.chips[g]! - s.def.ante - putIn(b, g) + (payouts[g] ?? 0);
+  const dealStart = { ...s.chips };
+  for (const g of s.atTable) s.chips[g] = s.chips[g]! - s.def.ante - putIn(b, g) + (payouts[g] ?? 0);
   s.betting = null;
   s.refill = null;
   s.showdownEndsAt = null;
+  if (s.def.kind === "salon") {
+    // A guest who can't pay the next ante is out, with no comeback, and ranks by when and by their chips at the start of this Deal.
+    const gone = s.atTable.filter((g) => !s.left.includes(g) && s.chips[g]! < s.def.ante);
+    for (const g of gone) s.out.push({ guest: g, deal: s.dealIndex + 1, chips: dealStart[g]! });
+    s.atTable = s.atTable.filter((g) => !gone.includes(g));
+    const seconds = s.def.outShownSeconds ?? 0;
+    if (gone.length > 0 && seconds > 0) {
+      s.announced = gone;
+      s.step = "announced";
+      s.stepEndsAt = at + ms(seconds);
+      return;
+    }
+  }
   openDeal(s, at);
 }
 
@@ -366,7 +450,7 @@ function unmaskingOf(s: BrimState): BrimUnmasking {
     deals: s.past.map((d) => ({
       deal: d.deal,
       brim: d.brim,
-      goblets: Object.fromEntries(s.guests.map((g) => {
+      goblets: Object.fromEntries(Object.keys(d.dealt).map((g) => {
         const up = d.up[g]!;
         const down = [...d.dealt[g]!];
         down.splice(down.indexOf(up[0]!), 1);
@@ -381,10 +465,12 @@ function unmaskingOf(s: BrimState): BrimUnmasking {
     chips: { ...s.chips },
     winner: s.outcome && "winner" in s.outcome ? s.outcome.winner : null,
     why: s.why!,
+    out: s.out.map(({ guest, deal }) => ({ guest, deal })),
+    left: [...s.left],
   };
 }
 
-/** Ends the match: the Deals are over, or a guest can't pay the ante and the other wins; otherwise more chips wins, and level chips tie. */
+/** Ends a Duel: the Deals are over, or a guest can't pay the ante and the other wins; otherwise more chips wins, and level chips tie. */
 function endMatch(s: BrimState): void {
   const broke = s.guests.filter((g) => s.chips[g]! < s.def.ante);
   const [a, b] = s.guests as [GuestId, GuestId];
@@ -400,11 +486,44 @@ function endMatch(s: BrimState): void {
   }
 }
 
-/** Opens the next Deal at `at`: the brim and a fresh deck dealt from the seed, the first guest alternating; or ends the match. */
+/** A Brimming Table's Ranking: the guests at the table by chips, then out guests (last out highest, then more chips at the start of that Deal), then leavers (a later leaver above an earlier one). Level guests share a place. */
+function tableRanking(s: BrimState): Ranking {
+  const places: Ranking = [];
+  const group = <T extends { guest: GuestId }>(entries: T[], key: (e: T) => number[]) => {
+    const sorted = [...entries].sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i]! - ka[i]!;
+      return 0;
+    });
+    sorted.forEach((e, i) => {
+      const prev = sorted[i - 1];
+      if (prev && key(prev).every((v, j) => v === key(e)[j])) places[places.length - 1]!.push(e.guest);
+      else places.push([e.guest]);
+    });
+  };
+  group(s.atTable.map((guest) => ({ guest, chips: s.chips[guest]! })), (e) => [e.chips]);
+  group(s.out, (e) => [e.deal, e.chips]);
+  for (const g of [...s.left].reverse()) places.push([g]);
+  return places.map((p) => s.guests.filter((g) => p.includes(g)));
+}
+
+/**
+ * Opens the next Deal at `at`: the brim and a fresh deck dealt from the seed, the first guest alternating (a Duel) or the next at the table (a Brimming Table); or ends the match.
+ * A Brimming Table first deals out guests who left, and ends once one guest or none is left at the table.
+ */
 function openDeal(s: BrimState, at: number): void {
+  const salon = s.def.kind === "salon";
+  if (salon) {
+    for (const g of s.atTable.filter((g) => s.left.includes(g))) s.chips[g] = 0;
+    s.atTable = s.atTable.filter((g) => !s.left.includes(g));
+  }
   s.dealIndex += 1;
-  if (s.dealIndex >= s.def.deals || s.guests.some((g) => s.chips[g]! < s.def.ante)) {
-    endMatch(s);
+  s.announced = null;
+  if (salon ? s.atTable.length <= 1 || s.dealIndex >= s.def.deals : s.dealIndex >= s.def.deals || s.guests.some((g) => s.chips[g]! < s.def.ante)) {
+    if (salon) {
+      s.ranking = tableRanking(s);
+      s.why = s.out.length > 0 && s.atTable.length <= 1 ? "ante" : "chips";
+    } else endMatch(s);
     s.step = "ended";
     s.stepEndsAt = null;
     s.pick = null;
@@ -413,15 +532,17 @@ function openDeal(s: BrimState, at: number): void {
     s.showdownEndsAt = null;
     return;
   }
-  const dealt = dealBrim(s.def, s.guests.length, s.seed);
+  const dealt = dealBrim(s.def, s.atTable.length, s.seed);
   s.seed = dealt.seed;
   s.brim = dealt.brim;
-  s.dealt = Object.fromEntries(s.guests.map((g, i) => [g, dealt.hands[i]!]));
+  s.dealt = Object.fromEntries(s.atTable.map((g, i) => [g, dealt.hands[i]!]));
   s.down = structuredClone(s.dealt);
-  s.up = Object.fromEntries(s.guests.map((g) => [g, []]));
+  s.up = Object.fromEntries(s.atTable.map((g) => [g, []]));
   s.deck = dealt.deck;
   s.settled = [];
-  s.first = firstToAct(s.guests, s.start, s.dealIndex, () => true)!;
+  s.first = salon
+    ? s.dealIndex === 0 ? s.atTable[0]! : nextInTurn(s.guests, s.first, (g) => s.atTable.includes(g))!
+    : firstToAct(s.guests, s.start, s.dealIndex, () => true)!;
   s.step = "dealt";
   s.stepEndsAt = at + ms(s.def.dealShownSeconds);
 }

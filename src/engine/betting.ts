@@ -90,7 +90,7 @@ export function openBetting(
 export function openRound(state: BettingState, now: number): BettingState {
   if (state.status !== "round over") return state;
   const committed = { ...state.committed };
-  for (const g of state.inDeal) committed[g] = committed[g]! + state.bets[g]!;
+  for (const g of state.seats) committed[g] = committed[g]! + state.bets[g]!;
   const bets = Object.fromEntries(state.seats.map((g) => [g, 0]));
   return beginRound({ ...state, round: state.round + 1, committed, bets, raises: 0, acted: [], status: "betting" }, now);
 }
@@ -167,4 +167,21 @@ export function bettingPresence(state: BettingState, guest: GuestId, here: boole
 /** What a guest has put in across the Deal's betting so far, the open round included (the ante is not counted). */
 export function putIn(state: BettingState, guest: GuestId): number {
   return state.committed[guest]! + state.bets[guest]!;
+}
+
+/**
+ * A guest drops out of the Deal at once, whoever's turn it is, because they left the game: what they put in stays in the pot.
+ * Their turn passes on if it was theirs; otherwise the turn stays where it was, and the round ends if the guests still in are all level.
+ */
+export function foldAtOnce(state: BettingState, guest: GuestId, now: number): BettingState {
+  if (!state.inDeal.includes(guest) || state.status === "won") return state;
+  if (state.status === "betting" && state.turn?.guest === guest) return fold(state, guest, now);
+  const inDeal = state.inDeal.filter((g) => g !== guest);
+  const next = { ...state, inDeal, acted: state.acted.filter((g) => g !== guest) };
+  if (inDeal.length === 1) return { ...next, status: "won", winner: inDeal[0]!, turn: null };
+  if (state.status === "betting") {
+    const level = current(next);
+    if (inDeal.every((g) => next.acted.includes(g) && next.bets[g] === level)) return { ...next, status: "round over", turn: null };
+  }
+  return next;
 }

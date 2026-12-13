@@ -266,17 +266,17 @@ if (reach("play") && opt.brim && brimView()) {
     await waitForBrim(() => brimView()?.step === "betting");
     // Scripted guests bet to 2 and call until it is the browser's turn (or, for a Refill, until the round is level).
     const mineTurn = () => brimView()?.turn?.guest === browser.view?.you;
+    // Round a table of any size: the first to act bets 2, then each guest in turn calls it.
+    const actNext = async () => {
+      const guest = brimView().turn.guest;
+      const open = Math.max(...Object.values(brimView().bets)) > 0;
+      seatOf(guest).act(open ? { type: "call" } : { type: "bet", to: 2 });
+      await waitForBrim(() => brimView()?.step !== "betting" || brimView()?.turn?.guest !== guest);
+    };
     if (opt.brim === "bet") {
-      if (!mineTurn()) {
-        seatOf(brimView().turn.guest).act({ type: "bet", to: 2 });
-        await waitForBrim(mineTurn);
-      }
+      while (!mineTurn()) await actNext();
     } else {
-      const opener = brimView().turn.guest;
-      seatOf(opener).act({ type: "bet", to: 2 });
-      await waitForBrim(() => brimView()?.turn?.guest !== opener);
-      seatOf(brimView().turn.guest).act({ type: "call" });
-      await waitForBrim(() => brimView()?.step === "refilling");
+      while (brimView()?.step === "betting") await actNext();
       // Scripted guests pour; the browser's seat stays unsealed.
       guests.filter((g) => g !== browser).forEach((g) => g.act({ type: "refill", choice: "pour" }));
       await sleep(300);

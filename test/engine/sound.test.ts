@@ -155,6 +155,13 @@ describe("The Brim's cues", () => {
     expect(cuesBetween(seeing(bet), seeing(folded))).toEqual(["brim-card", "brim-fold", "brim-payout"]);
   });
 
+  it("makes no payout rattle when a Brimming Table's out announcement gives way to the next Deal", () => {
+    const wrap = (v: object) => ({ phase: "match", match: { view: { type: "brim", up: {}, bets: {}, folded: [], ...v } } }) as unknown as GuestView;
+    const announced = wrap({ deal: 1, step: "announced" });
+    expect(cuesBetween(announced, wrap({ deal: 2, step: "dealt" }))).toEqual(["brim-card"]);
+    expect(cuesBetween(wrap({ deal: 1, step: "showdown" }), announced)).toEqual([]);
+  });
+
   it("is public: every cue is the same whoever's phone plays it", () => {
     for (const id of ["brim-chip", "brim-card", "brim-fold", "brim-payout"]) expect(CUES[id]!.kind).toBe("public");
   });

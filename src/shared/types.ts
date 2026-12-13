@@ -447,6 +447,8 @@ export interface BrimSettings {
   turnSeconds: number;
   refillSeconds: number;
   showdownSeconds: number;
+  /** A Brimming Table: how long a guest going out shows, in seconds. */
+  outShownSeconds?: number;
 }
 
 /** The Brim's match definition: the common fields plus its own settings. */
@@ -463,7 +465,7 @@ export interface BrimView {
   /** The Deal now up, or for an ended match the Deals played. */
   deal: number;
   deals: number;
-  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "ended";
+  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "announced" | "ended";
   brim: number;
   /** The guest's own goblet: cards still face down (all three until the Pick is revealed) and cards face up. */
   mine: { down: number[]; up: number[] };
@@ -494,6 +496,12 @@ export interface BrimView {
   showdown: Record<GuestId, { down: number[]; up: number[]; total: number; spilled: boolean }> | null;
   /** At the showdown, who takes the pot (two guests when it splits); empty otherwise. */
   winners: GuestId[];
+  /** Guests who can't pay the ante: out, with no comeback (a Brimming Table only), in the order they went out. */
+  out: GuestId[];
+  /** Guests the announcement now up is showing going out; null otherwise. */
+  announced: GuestId[] | null;
+  /** Guests who are away; they are still dealt in, and take each step's worst result. */
+  absent: GuestId[];
   deadline: number | null;
 }
 
@@ -515,10 +523,14 @@ export interface BrimUnmasking {
     pot: number;
   }[];
   chips: Record<GuestId, number>;
-  /** The match's winner; null for a tie. */
+  /** The match's winner; null for a tie, and for a Brimming Table. */
   winner: GuestId | null;
   /** What decided it: a guest who couldn't pay the ante, more chips after the last Deal, or equal chips (a tie, replayed). */
   why: "ante" | "chips" | "level";
+  /** A Brimming Table: the guests who went out and the Deal each went out after, in the order they went. Empty for a Duel. */
+  out: { guest: GuestId; deal: number }[];
+  /** A Brimming Table: the guests who left, in the order they went. Empty for a Duel. */
+  left: GuestId[];
 }
 
 /** The Masked Hand as a guest sees it: their own hidden cards, the table as it turns, bets and the pot. Never the other's hidden cards or Accusation before their reveal. */

@@ -264,3 +264,103 @@ export function BrimVideo() {
     </MasqueradeStage>
   );
 }
+
+/** Table beat 3 (14-22s): three to six guests each ante a chip and get three cards face down round the oval; the Picks turn one up each. */
+function BeatTablePick() {
+  const frame = useCurrentFrame();
+  const picked = frame > 120;
+  const masks = ["gold", "plum", "gold", "plum", "gold", "plum"] as const;
+  const seat = (i: number, up: number) => (
+    <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+      <MaskMark variant={masks[i]!} size={44} />
+      <div style={{ display: "flex", gap: 5 }}>
+        <PlayingCard hidden width={52} />
+        {picked ? <PlayingCard value={up} width={52} highlight /> : <PlayingCard hidden width={52} />}
+        <PlayingCard hidden width={52} />
+      </div>
+    </div>
+  );
+  return (
+    <BeatFade durationInFrames={240}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 56 }}>{[3, 1, 4].map((v, i) => seat(i, v))}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+          <ChipBadge amount={1} />
+          <PotVessel amount={Math.min(6, 3 + Math.floor(frame / 30))} />
+          <ChipBadge amount={1} tone="plum" />
+        </div>
+        <div style={{ display: "flex", gap: 56 }}>{[2, 6, 5].map((v, i) => seat(i + 3, v))}</div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** Table beat 4 (22-30s): betting passes round the table in seat order, the cap is the smallest stack, and a fold-out leaves one guest the pot. */
+function BeatTableBet() {
+  const frame = useCurrentFrame();
+  const turn = Math.min(4, Math.floor(frame / 40));
+  const masks = ["gold", "plum", "gold", "plum", "gold"] as const;
+  return (
+    <BeatFade durationInFrames={240}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 44, alignItems: "flex-end" }}>
+          {masks.map((m, i) => (
+            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: i === 3 && frame > 160 ? 0.3 : 1 }}>
+              <MaskMark variant={m} size={52} active={i === turn} />
+              <ChipBadge amount={[22, 9, 31, 14, 40][i]!} label={String([22, 9, 31, 14, 40][i])} tone={i % 2 ? "plum" : undefined} />
+            </div>
+          ))}
+        </div>
+        <RaiseCapBar raisesLit={Math.min(4, Math.floor(frame / 50))} />
+        <PotVessel amount={5 + turn * 3} highlight={frame > 200} />
+      </div>
+    </BeatFade>
+  );
+}
+
+/** Table beat 8 (50-58s): a guest with no chip for the ante goes out and dims; after eight Deals the chips rank the table. */
+function BeatTableEnd() {
+  const frame = useCurrentFrame();
+  const out = frame > 60;
+  const ranked = frame > 140;
+  const rows: { mask: "gold" | "plum"; chips: number; out?: boolean }[] = [
+    { mask: "gold", chips: 91 },
+    { mask: "plum", chips: 62 },
+    { mask: "gold", chips: 27 },
+    { mask: "plum", chips: 0, out: true },
+  ];
+  return (
+    <BeatFade durationInFrames={240}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-around", alignItems: "center" }}>
+        <DealTrack current={Math.min(8, 1 + Math.floor(frame / 14))} total={8} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {rows.map((r, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 28, opacity: r.out && out ? 0.3 : 1, transform: ranked ? "none" : `translateX(${(i % 2 ? 1 : -1) * 30}px)`, transition: "none" }}>
+              <span style={{ fontFamily: FONTS.serif, fontSize: 34, color: PALETTE.leaf, width: 30 }}>{ranked ? i + 1 : ""}</span>
+              <MaskMark variant={r.mask} size={48} />
+              <ChipBadge amount={r.chips} label={r.out && out ? "✕" : String(r.chips)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </BeatFade>
+  );
+}
+
+/** 58s (1740 frames @ 30fps) language-neutral explainer for The Brimming Table: no worked example, three to six goblets round the felt. */
+export function BrimmingTableVideo() {
+  return (
+    <MasqueradeStage>
+      <AbsoluteFill>
+        <Sequence from={0} durationInFrames={240}><BeatDeck /></Sequence>
+        <Sequence from={240} durationInFrames={180}><BeatBrim /></Sequence>
+        <Sequence from={420} durationInFrames={240}><BeatTablePick /></Sequence>
+        <Sequence from={660} durationInFrames={240}><BeatTableBet /></Sequence>
+        <Sequence from={900} durationInFrames={240}><BeatRefill /></Sequence>
+        <Sequence from={1140} durationInFrames={120}><BeatSecondBet /></Sequence>
+        <Sequence from={1260} durationInFrames={240}><BeatShowdown /></Sequence>
+        <Sequence from={1500} durationInFrames={240}><BeatTableEnd /></Sequence>
+      </AbsoluteFill>
+    </MasqueradeStage>
+  );
+}

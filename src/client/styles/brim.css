@@ -126,3 +126,7 @@
 .brim-unmask-chips { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: flex; justify-content: space-around; }
 
 @media (prefers-reduced-motion: reduce) { .brim-card.deal, .brim-card.flip, .brim-medal.rise, .brim-bet.fly, .brim-act.pop { animation: none; } }
+.brim-tag.out { border-style: dashed; }
+
+/* Five or six seats leave the centre of the felt narrow: the pill wraps between the side goblets. */
+.brim-stage.crowded .brim-curbet { max-width: 34cqw; text-align: center; font-size: .6rem; line-height: 1.15; border-radius: 12px; padding: 2px 6px; }
