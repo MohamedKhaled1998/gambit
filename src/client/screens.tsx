@@ -755,6 +755,7 @@ function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; 
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
         : v.type === "murmur" ? (match.murmur ? <MurmurUnmasked unmasking={match.murmur} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "brim" ? (match.brim ? <BrimUnmasked unmasking={match.brim} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
+        : v.type === "folly" ? null
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -951,6 +952,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "murmur") return <MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
   // The Brim's is a one-screen match too: it sits directly in the stage and marks itself watched.
   if (v.type === "brim") return <BrimScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
+  if (v.type === "folly") return null;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
@@ -987,6 +989,7 @@ function headerFor(view: InGame, i18n: I18n): { phase: string; deadline: number 
       lowMs: 5_000,
     };
   }
+  if (v.type === "folly") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
   return { phase: v.step === "secret" ? t("phase.buildSecret") : t("phase.turn", { match: matchNoOf(view), turn: v.turns.length + 1 }), deadline: v.deadline };
 }
 

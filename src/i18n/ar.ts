@@ -884,6 +884,11 @@ export const ar: Dictionary = {
     "a lift takes at least 1 block": "يتطلّب الرفع كتلة واحدة على الأقل.",
     "a flip takes at least 2 blocks": "يتطلّب القلب كتلتين على الأقل.",
     "not enough blocks on that Plinth": "لا توجد كتل بهذا العدد على هذه القاعدة.",
+    "that Pledge is out of range": "هذا التعهّد خارج النطاق المسموح.",
+    "an Undercut must be lower than the lowest Pledge": "يجب أن تكون المناقصة أقل من أدنى تعهّد.",
+    "only the Mason can do that": "هذا للبنّاء وحده.",
+    "no moves left in your Pledge": "استنفدت كل نقلات تعهّدك.",
+    "no moves have been made": "لم تُجرَ أي نقلة بعد.",
   },
 
   serverError: {
