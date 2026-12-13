@@ -941,9 +941,9 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "weave") return <div className={demo ? "watched" : undefined}><WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "vigil") return <div className={demo ? "watched" : undefined}><VigilScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "maskedHand") return <div className={demo ? "watched" : undefined}><MaskedHandScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} /></div>;
-  // The Lanterns' screen is a one-screen match, so it sits directly in the stage and marks itself watched.
+  // The Lanterns' and The Murmur's screens are one-screen matches, so they sit directly in the stage and mark themselves watched.
   if (v.type === "lanterns") return <LanternsScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
-  if (v.type === "murmur") return <div className={demo ? "watched" : undefined}><MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} /></div>;
+  if (v.type === "murmur") return <MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />

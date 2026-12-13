@@ -124,7 +124,7 @@ Teach less, just before it applies, in full only once.
   - the rival above the stage and you below it; the stage holds the match;
   - one primary button, full width and at least 52 px tall, docked above the home bar, carrying the ready counter;
   - one menu sheet for the Rules card, the in-person switch, the Gallery and Leave (behind its confirmation);
-  - nothing scrolls during play: the screen is `100dvh` with the safe-area insets, down to 375×667, and the stage shrinks to fit; only the Rules card, the end screen's results and the Foyer's match list may scroll, inside their own panel;
+  - nothing scrolls during play: the screen is `100dvh` with the safe-area insets, down to 375×667, and the stage shrinks to fit; only the Rules card, the end screen's results and the Foyer's match list may scroll, inside their own panel. **One exception — The Murmur:** while the on-screen keyboard is up for its autocomplete field, the visible viewport shrinks and the stage reflows (the seats strip and earlier Echoes trail may collapse to one line) so the current Veil's Ladder and the field stay visible with nothing scrolling under the guest's finger;
   - phones are portrait; an iPad in landscape puts the stage's two halves side by side (the Cipher's boards; a board and its tray or Routine).
 - **Motion:** slow and inky; things blur in and out rather than slide or pop. Phases cross-fade under a header that stays put. A short haptic tap (where the device supports it) on submitting, and on each reveal.
 

@@ -61,6 +61,7 @@
 }
 
 /* Password card row */
+.murmur-head-strip { display: contents; }
 .murmur-pw-row { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 2px 0; flex: none; }
 .murmur-pw-card {
   min-width: 9rem;
@@ -320,3 +321,44 @@
 .murmur-unmask-hunch.right { color: var(--gold); font-weight: 600; }
 .murmur-unmask-empty { margin: 0; }
 .murmur-unmask-nearest { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid #ffffff12; padding-top: 4px; }
+
+/* Keyboard-open compact layout: keeps the seats & trail on one line and the entire current Veil's Ladder + field visible without scrolling. */
+.shell[data-keyboard="open"] .murmur-fit { gap: 2px; }
+.shell[data-keyboard="open"] .murmur-seats { gap: 3px; padding: 0 0 2px; }
+.shell[data-keyboard="open"] .murmur-seat { flex-direction: row; justify-content: center; gap: 3px; padding: 2px 3px; font-size: .66rem; line-height: 1.1; }
+.shell[data-keyboard="open"] .murmur-seat-roses { font-size: .66rem; white-space: nowrap; flex: none; }
+.shell[data-keyboard="open"] .murmur-seat-tag { display: none; }
+.shell[data-keyboard="open"] .murmur-seat.keeper .murmur-seat-name::before { content: "◆ "; color: var(--leaf); }
+.shell[data-keyboard="open"] .murmur-stage { gap: 2px; }
+.shell[data-keyboard="open"] .murmur-head-strip { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; }
+.shell[data-keyboard="open"] .murmur-pw-row { padding: 0; gap: 5px; min-width: 0; }
+.shell[data-keyboard="open"] .murmur-pw-card { min-width: 0; flex-direction: row; align-items: baseline; gap: 5px; padding: 2px 8px; }
+.shell[data-keyboard="open"] .murmur-pw-card small { font-size: .6rem; }
+.shell[data-keyboard="open"] .murmur-pw-card b { font-size: .92rem; line-height: 1.15; }
+.shell[data-keyboard="open"] .murmur-seal.big { width: 18px; height: 18px; font-size: .72rem; }
+.shell[data-keyboard="open"] .murmur-stakes { gap: 4px; padding: 0; }
+.shell[data-keyboard="open"] .murmur-pip { padding: 1px 6px; gap: 2px; font-size: .68rem; line-height: 1.2; }
+.shell[data-keyboard="open"] .murmur-pip-st { font-size: .62rem; }
+.shell[data-keyboard="open"] .murmur-trail { flex-direction: row; flex-wrap: nowrap; gap: 4px; padding: 0; }
+.shell[data-keyboard="open"] .murmur-trail-row { flex: 1 1 0; min-width: 0; padding: 2px 6px; gap: 4px; font-size: .68rem; }
+.shell[data-keyboard="open"] .murmur-trail-veil { min-width: 0; font-size: .64rem; white-space: nowrap; flex: none; }
+.shell[data-keyboard="open"] .murmur-trail-word { font-size: .72rem; }
+.shell[data-keyboard="open"] .murmur-trail-ok { font-size: .68rem; }
+.shell[data-keyboard="open"] .murmur-lad { gap: 2px; }
+.shell[data-keyboard="open"] .murmur-rung { padding: 1.5px 6px; font-size: .78rem; line-height: 1.15; grid-template-columns: minmax(0, 1fr) 2.8rem 2.8rem; gap: 4px; }
+.shell[data-keyboard="open"] .murmur-bar { height: .95rem; }
+.shell[data-keyboard="open"] .murmur-rung .murmur-near { font-size: .74rem; }
+.shell[data-keyboard="open"] .murmur-tag2 { font-size: .62rem; }
+.shell[data-keyboard="open"] .murmur-thread { font-size: .64rem; line-height: 1; margin: 0; }
+.shell[data-keyboard="open"] .murmur-dots { padding: 0; font-size: .64rem; gap: 4px; }
+.shell[data-keyboard="open"] .murmur-dots i { width: 5px; height: 5px; }
+.shell[data-keyboard="open"] .murmur-hint { margin: 2px 0; font-size: .75rem; }
+.shell[data-keyboard="open"] .murmur-verdict { font-size: .74rem; line-height: 1.15; padding: 0; }
+.shell[data-keyboard="open"] .murmur-hunches { display: flex; flex-wrap: nowrap; gap: 4px; padding: 0; }
+.shell[data-keyboard="open"] .murmur-hunch { flex: 1 1 0; min-width: 0; padding: 2px 4px; gap: 4px; }
+.shell[data-keyboard="open"] .murmur-hunch svg { width: 14px; height: 14px; flex: none; }
+.shell[data-keyboard="open"] .murmur-hunch-who { font-size: .58rem; }
+.shell[data-keyboard="open"] .murmur-hunch-word { font-size: .68rem; line-height: 1.1; }
+.shell[data-keyboard="open"] .murmur-field input { height: 38px; font-size: var(--text-md); }
+.shell[data-keyboard="open"] .murmur-sugg { max-height: min(12rem, calc(var(--vv-height, 100dvh) - 140px)); overflow-y: auto; overscroll-behavior: contain; }
+.shell[data-keyboard="open"] .murmur-sugg-item { min-height: 36px; padding: 6px 10px; }

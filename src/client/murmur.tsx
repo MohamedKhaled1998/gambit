@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClientAction, Locale, MurmurUnmasking, MurmurView, MurmurWord, PublicGuest } from "../shared/types";
 import { MaskIcon } from "./mask";
-import { DockSlot } from "./shell";
+import { DockSlot, useShellKeyboard } from "./shell";
 import { useI18n, type I18n } from "./i18n";
 
 type Act = (action: ClientAction) => void;
@@ -189,7 +189,16 @@ export function MurmurScreen({
   const [text, setText] = useState("");
   const [sel, setSel] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
+
+  const clearBlurTimer = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  };
 
   const nm = (id: string | null): string => {
     if (!id) return "";
@@ -203,6 +212,7 @@ export function MurmurScreen({
   const canMurmur = !demo && view.step === "search" && isKeeper && !hasLeft;
   const canHunch = !demo && view.step === "guess" && !isKeeper && !hasLeft && !view.sealed;
   const canType = canMurmur || canHunch;
+  const keyboardOpen = useShellKeyboard(canType && focused);
 
   // Clear pending input when phase, veil, keeping, or seal status changes.
   useEffect(() => {
@@ -210,6 +220,15 @@ export function MurmurScreen({
     setSel(0);
     setMenuOpen(false);
   }, [view.keeping, view.veil, view.step, view.sealed]);
+
+  // Restore the shell viewport immediately when leaving an input step or unmounting.
+  useEffect(() => {
+    if (!canType) {
+      clearBlurTimer();
+      setFocused(false);
+    }
+  }, [canType]);
+  useEffect(() => clearBlurTimer, []);
 
   // Track seen murmur count per Keeping/Veil so only newly added rows ease/blur in.
   const ladderKey = `${view.keeping}-${view.veil}`;
@@ -252,7 +271,10 @@ export function MurmurScreen({
     if (!targetId) return;
     tap();
     if (canMurmur) act({ type: "murmur", word: targetId });
-    else if (canHunch) act({ type: "hunch", word: targetId });
+    else if (canHunch) {
+      act({ type: "hunch", word: targetId });
+      inputRef.current?.blur();
+    }
     setText("");
     setSel(0);
     setMenuOpen(false);
@@ -309,8 +331,13 @@ export function MurmurScreen({
                 {word(entry.echo.word)}{" "}
                 <b className="murmur-near" dir="ltr">{entry.echo.nearness.toFixed(1)}%</b>
               </span>
-              <span className={`murmur-trail-ok${entry.clearedBar ? " cleared" : ""}`}>
-                {entry.clearedBar ? t("murmur.overBar") : t("murmur.underBar")}
+              <span
+                className={`murmur-trail-ok${entry.clearedBar ? " cleared" : ""}`}
+                aria-label={keyboardOpen ? (entry.clearedBar ? t("murmur.overBar") : t("murmur.underBar")) : undefined}
+              >
+                {keyboardOpen
+                  ? (entry.clearedBar ? "✓" : "✕")
+                  : (entry.clearedBar ? t("murmur.overBar") : t("murmur.underBar"))}
               </span>
             </>
           ) : (
@@ -416,8 +443,19 @@ export function MurmurScreen({
               spellCheck={false}
               placeholder={canMurmur ? t("murmur.typeMurmur") : t("murmur.typeHunch")}
               aria-label={canMurmur ? t("murmur.typeMurmur") : t("murmur.typeHunch")}
-              onFocus={() => setMenuOpen(true)}
-              onBlur={() => setMenuOpen(false)}
+              onFocus={() => {
+                clearBlurTimer();
+                setFocused(true);
+                setMenuOpen(true);
+              }}
+              onBlur={() => {
+                setMenuOpen(false);
+                clearBlurTimer();
+                blurTimerRef.current = window.setTimeout(() => {
+                  blurTimerRef.current = null;
+                  setFocused(false);
+                }, 120);
+              }}
               onChange={(e) => {
                 setText(e.target.value);
                 setSel(0);
@@ -443,7 +481,15 @@ export function MurmurScreen({
               }}
             />
           </div>
-          <button type="button" className="primary" disabled={!resolvedId} onClick={() => submitWord()}>
+          <button
+            type="button"
+            className="primary"
+            disabled={!resolvedId}
+            onMouseDown={(e) => {
+              if (resolvedId) e.preventDefault();
+            }}
+            onClick={() => submitWord()}
+          >
             {canMurmur ? t("murmur.murmurBtn") : t("murmur.sealHunch")}
             {canMurmur && (
               <span className="murmur-btn-sub">
@@ -502,7 +548,7 @@ export function MurmurScreen({
   })();
 
   return (
-    <div className={`fit murmur-fit${guests.length >= 5 ? " dense" : ""}`}>
+    <div className={`fit murmur-fit${guests.length >= 5 ? " dense" : ""}${demo ? " watched" : ""}`}>
       <ul className="murmur-seats" aria-label={t("murmur.seatsAria")}>
         {guests.map((g) => {
           const keeper = view.step !== "done" && g.id === view.keeper;
@@ -516,7 +562,7 @@ export function MurmurScreen({
               key={g.id}
               className={`murmur-seat${keeper ? " keeper" : ""}${isYou ? " mine" : ""}${left ? " left" : away ? " away" : ""}`}
             >
-              <MaskIcon mask={g.mask} size={guests.length >= 5 ? 22 : 26} />
+              <MaskIcon mask={g.mask} size={keyboardOpen ? 14 : guests.length >= 5 ? 22 : 26} />
               <span className="murmur-seat-name">{isYou ? t("common.you") : g.name}</span>
               <span className="murmur-seat-roses" aria-label={count("murmur.roses", roses)}>
                 <span aria-hidden="true">❀</span> {roses}
@@ -580,19 +626,21 @@ export function MurmurScreen({
 
         {(view.step === "search" || view.step === "guess" || view.step === "reveal1" || view.step === "reveal2") && (
           <>
-            <div className="murmur-pw-row">
-              {keeperGuest && <MaskIcon mask={keeperGuest.mask} size={26} />}
-              <div className={`murmur-pw-card${view.password ? " open" : ""}`}>
-                <small>{t("murmur.passwordLabel")}</small>
-                {view.password ? (
-                  <b className="serif">{word(view.password)}</b>
-                ) : (
-                  <span className="murmur-seal big" aria-label={t("murmur.passwordSealed")}>?</span>
-                )}
+            <div className="murmur-head-strip">
+              <div className="murmur-pw-row">
+                {keeperGuest && <MaskIcon mask={keeperGuest.mask} size={keyboardOpen ? 18 : 26} />}
+                <div className={`murmur-pw-card${view.password ? " open" : ""}`}>
+                  <small>{t("murmur.passwordLabel")}</small>
+                  {view.password ? (
+                    <b className="serif">{word(view.password)}</b>
+                  ) : (
+                    <span className="murmur-seal big" aria-label={t("murmur.passwordSealed")}>?</span>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {stakesRow}
+              {stakesRow}
+            </div>
             {trailList}
 
             <div className="murmur-lad" aria-label={t("murmur.ladderAria")}>
