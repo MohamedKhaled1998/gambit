@@ -17,13 +17,24 @@ export function Home({ name, setName, code, setCode, error, notice, host, join, 
   name: string; setName: (n: string) => void; code: string; setCode: (c: string) => void; error: string | null; notice?: string | null; host: (kind: GameKind) => void; join: () => void; watch: () => void;
 }) {
   const { t } = useI18n();
+  const [credits, setCredits] = useState(false);
   const named = name.trim().length > 0;
   // The Duel/Salon choice stays hidden until a Salon match is in the library.
   const choosable = salonOpen();
   const [kind, setKind] = useState<GameKind>("duel");
   const salon = choosable && kind === "salon";
   return (
-    <Shell phaseKey="home" header={entranceHeader(t("home.phase"))}>
+    <Shell phaseKey="home" header={entranceHeader(t("home.phase"), () => setCredits(true))} overlay={credits && (
+      <Sheet label={t("home.credits")} onClose={() => setCredits(false)}>
+        <h2>{t("home.credits")}</h2>
+        <p>{t("home.murmurCredit")}</p>
+        <p>
+          <a className="muted" href="https://pypi.org/project/wordfreq/3.1.1/" target="_blank" rel="noopener noreferrer">wordfreq 3.1.1</a>
+          {" · "}
+          <a className="muted" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+        </p>
+      </Sheet>
+    )}>
       <section className="entrance">
         <p className="kicker">{salon ? t("home.kickerSalon") : t("home.kickerDuel")}</p>
         <h1>{t("app.name")}</h1>

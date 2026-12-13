@@ -22,6 +22,8 @@ export const en = {
 
     "shell.seriesScore": "Series score {score}",
 
+    "home.credits": "Credits",
+    "home.murmurCredit": "The Murmur pairs selected English words from wordfreq by Rob Speer and contributors with Arabic translations. The original data and our bilingual word list are shared under CC BY-SA 4.0.",
     "home.phase": "Welcome",
     "home.kickerDuel": "A masquerade for two",
     "home.kickerSalon": "A masquerade for three to eight",

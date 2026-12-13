@@ -1,0 +1,2116 @@
+en	ar	bans_en	bans_ar	wordfreq
+lion	أسد	lion|cougar	أسد|أسد جبلي	4.25
+tiger	ببر			4.3
+elephant	فيل			4.08
+giraffe	زرافة	giraffe	زرافة	3.32
+zebra	حمار وحشي	zebra|donkey	حمار وحشي|حمار	3.4
+camel	جمل	camel	جمل	3.64
+monkey	قرد			4.07
+gorilla	غوريلا	gorilla	غوريلا	3.62
+panda	باندا	panda	باندا	3.65
+kangaroo	كنغر			3.5
+wolf	ذئب	wolf|coyote|werewolf	ذئب|ذئب البراري|مستذئب	4.35
+fox	ثعلب	fox|gooseberry	ثعلب|عنب الثعلب	4.66
+rabbit	أرنب	rabbit	أرنب	4.05
+squirrel	سنجاب	squirrel|chipmunk	سنجاب|سنجاب مخطط	3.69
+hedgehog	قنفذ	hedgehog|hedge	قنفذ|سياج نباتي	3.25
+hamster	هامستر	hamster	هامستر	3.31
+donkey	حمار			3.62
+horse	حصان	horse|pony|seahorse|horseshoe	حصان|حصان قصير|حصان البحر|حدوة	4.76
+goat	ماعز	goat	ماعز	4.02
+sheep	خروف	sheep	خروف	4.19
+cat	قط	cat|catfish	قط|سلور	4.78
+dog	كلب	dog|kennel|leash|hotdog	كلب|بيت كلب|مقود كلب|شطيرة نقانق	5.1
+cow	بقرة	cow|cowboy	بقرة|راعي بقر	4.14
+pig	خنزير	pig|boar|pork|ham|aardvark	خنزير|خنزير بري|لحم خنزير|لحم فخذ الخنزير|خنزير الأرض	4.14
+deer	أيل	deer|reindeer	أيل|رنة	4.12
+rhinoceros	وحيد القرن	rhinoceros|horn	وحيد القرن|قرن	2.85
+hippopotamus	فرس النهر	hippopotamus|river|mare	فرس النهر|نهر|فرس	2.56
+leopard	نمر	leopard|panther	نمر|نمر أسود	3.59
+cheetah	فهد	cheetah	فهد	3.2
+bear	دب			4.71
+eagle	عقاب	eagle	عقاب	4.13
+owl	بومة	owl	بومة	3.87
+pigeon	حمامة	pigeon	حمامة	3.61
+parrot	ببغاء	parrot|parakeet|puffin	ببغاء|ببغاء صغير|ببغاء البحر	3.49
+duck	بطة	duck|duckling	بطة|فرخ بط	4.21
+penguin	بطريق	penguin	بطريق	3.78
+ostrich	نعامة	ostrich	نعامة	3.05
+flamingo	نحام	flamingo	نحام	3.06
+peacock	طاووس	peacock	طاووس	3.44
+chicken	دجاجة	chicken|chick	دجاجة|كتكوت	4.63
+shark	قرش	shark	قرش	4.1
+whale	حوت	whale|orca|narwhal	حوت|حوت قاتل|حوت أحادي القرن	3.98
+dolphin	دلفين	dolphin	دلفين	3.67
+octopus	أخطبوط	octopus	أخطبوط	3.46
+crab	سلطعون	crab	سلطعون	3.76
+jellyfish	قنديل البحر	jellyfish|fish|jelly|sea	قنديل البحر|سمكة|هلام|بحر	3.25
+turtle	سلحفاة	turtle|tortoise	سلحفاة|سلحفاة برية	3.91
+crocodile	تمساح			3.49
+frog	ضفدع	frog	ضفدع	3.89
+snake	ثعبان	snake|rattlesnake	ثعبان|أفعى جرسية	4.23
+butterfly	فراشة			3.93
+bee	نحلة	bee|bumblebee	نحلة|نحلة طنانة	4.09
+ant	نملة			3.86
+spider	عنكبوت	spider|web	عنكبوت|شبكة عنكبوت	4.25
+mosquito	بعوضة	mosquito	بعوضة	3.61
+housefly	ذبابة	butterfly|housefly|house|maggot	فراشة|ذبابة|منزل|يرقة ذبابة	1.8
+beetle	خنفساء	beetle|grub	خنفساء|يرقة خنفساء	3.53
+snail	حلزون	snail	حلزون	3.67
+worm	دودة	worm|earthworm|silkworm|bookworm	دودة|دودة الأرض|دودة قز|دودة كتب	3.77
+scorpion	عقرب			3.37
+apple	تفاحة	apple|pineapple	تفاحة|أناناس	4.76
+banana	موزة	banana	موزة	4.0
+orange	برتقالة	orange	برتقالة	4.62
+mango	مانجو	mango	مانجو	3.56
+pineapple	أناناس	apple|pineapple|pine	تفاحة|أناناس|صنوبر	3.58
+strawberry	فراولة	strawberry|berry|straw	فراولة|توت|قشة	3.72
+watermelon	بطيخة	watermelon|melon|water	بطيخة|شمام|ماء	3.35
+pear	كمثرى	pear	كمثرى	3.47
+peach	خوخة	peach	خوخة	3.77
+lemon	ليمونة	lemon|lemonade	ليمونة|عصير ليمون	4.1
+tomato	طماطم			3.85
+potato	بطاطس			4.11
+carrot	جزرة	carrot|parsnip	جزرة|جزر أبيض	3.62
+onion	بصلة			3.89
+cucumber	خيارة	cucumber	خيارة	3.41
+garlic	ثوم	garlic|chive	ثوم|ثوم معمر	3.92
+cabbage	ملفوف	cabbage|kale	ملفوف|كرنب أجعد	3.55
+pumpkin	يقطينة	pumpkin	يقطينة	3.83
+mushroom	فطر	mushroom	فطر	3.63
+pepper	فلفل	pepper	فلفل	4.14
+bread	خبز	bread|toast|baguette|pita|bun	خبز|خبز محمص|خبز فرنسي|خبز عربي|خبزة صغيرة	4.5
+cheese	جبن	cheese|cheesecake	جبن|كعكة جبن	4.57
+milk	حليب	milk|milkshake	حليب|مخفوق حليب	4.66
+egg	بيضة	egg|eggplant	بيضة|باذنجان	4.46
+honey	عسل	honey|honeycomb	عسل|قرص عسل	4.37
+sugar	سكر	sugar	سكر	4.68
+salt	ملح	salt	ملح	4.6
+butter	زبدة	butterfly|butter	فراشة|زبدة	4.4
+rice	أرز	rice	أرز	4.55
+chocolate	شوكولاتة	chocolate	شوكولاتة	4.49
+cake	كعكة	cake|pancake|muffin|cheesecake|cupcake|cookie	كعكة|فطيرة محلاة|كعكة صغيرة|كعكة جبن|كب كيك|كعكة بسكويت	4.53
+pizza	بيتزا	pizza	بيتزا	4.43
+sandwich	شطيرة	sandwich|hotdog	شطيرة|شطيرة نقانق	4.13
+soup	حساء	soup	حساء	4.15
+biscuit	بسكويت	biscuit|cracker|cookie|macaroon	بسكويت|بسكويت مالح|كعكة بسكويت|بسكويت اللوز	3.45
+coffee	قهوة	coffee	قهوة	4.86
+tea	شاي			4.73
+juice	عصير	juice|lemonade|smoothie	عصير|عصير ليمون|عصير كثيف	4.36
+popcorn	فشار	popcorn|sweetcorn	فشار|ذرة	3.73
+yogurt	زبادي	yogurt	زبادي	3.63
+sun	شمس	sun|sunflower|sunlight|sunset|sunrise|sunglasses	شمس|عباد الشمس|ضوء الشمس|غروب|شروق|نظارة شمسية	4.97
+moon	قمر	moon|satellite|moonlight	قمر|قمر صناعي|ضوء القمر	4.7
+star	نجمة			5.19
+planet	كوكب	planet	كوكب	4.68
+cloud	سحابة			4.46
+rain	مطر	rain|rainbow|raindrop|rainforest|raincoat	مطر|قوس قزح|قطرة مطر|غابة مطيرة|معطف مطر	4.71
+snow	ثلج	snow|snowman|snowflake|snowboard|snowball|snowmobile|drift|ice cube|avalanche|blizzard	ثلج|رجل ثلج|ندفة ثلج|لوح تزلج ثلجي|كرة ثلج|عربة ثلجية|كومة ثلج|مكعب ثلج|انهيار ثلجي|عاصفة ثلجية	4.66
+rainbow	قوس قزح	rain|rainbow|arch	مطر|قوس قزح|قوس	4.07
+lightning	برق	lightning	برق	4.22
+volcano	بركان	volcano	بركان	3.76
+mountain	جبل	mountain|rosemary|iceberg|cougar	جبل|إكليل الجبل|جبل جليدي|أسد جبلي	4.73
+river	نهر	hippopotamus|river|glacier|barge	فرس النهر|نهر|نهر جليدي|صندل نهري	5.03
+lake	بحيرة	lake|lagoon	بحيرة|بحيرة ساحلية	4.83
+island	جزيرة			5.01
+ocean	محيط	ocean	محيط	4.7
+beach	شاطئ	beach|seaside|deckchair	شاطئ|شاطئ بحري|كرسي شاطئ	4.92
+desert	صحراء	desert	صحراء	4.4
+forest	غابة	forest|wildfire|rainforest	غابة|حريق غابة|غابة مطيرة	4.7
+waterfall	شلال	waterfall|water	شلال|ماء	3.54
+cave	كهف	cave	كهف	4.2
+tree	شجرة	tree|leaf|trunk|cedar|spruce|fig tree|olive tree|treehouse	شجرة|ورقة شجر|جذع شجرة|شجرة أرز|شجرة تنوب شوحي|شجرة تين|شجرة زيتون|بيت شجرة	4.85
+flower	زهرة	flower|sunflower|cauliflower	زهرة|عباد الشمس|قرنبيط	4.42
+sunflower	عباد الشمس	sun|flower|sunflower	شمس|زهرة|عباد الشمس	3.36
+leaf	ورقة شجر	tree|leaf	شجرة|ورقة شجر	4.22
+grass	عشب	grass|weed|seaweed|lawn|lawnmower|grasshopper|herb	عشب|عشب ضار|عشب بحري|عشب حديقة|جزازة عشب|جندب|عشبة	4.38
+rose	وردة	rose|rosemary	وردة|إكليل الجبل	4.82
+cactus	صبار	cactus	صبار	3.4
+bamboo	خيزران	bamboo	خيزران	3.65
+branch	غصن	branch	غصن	4.58
+seed	بذرة	seed|seedling	بذرة|شتلة	4.37
+chair	كرسي	chair|armchair|rocking chair|wheelchair|deckchair	كرسي|كرسي بذراعين|كرسي هزاز|كرسي متحرك|كرسي شاطئ	4.69
+table	طاولة	table|tablecloth|tablespoon	طاولة|مفرش طاولة|ملعقة كبيرة	5.05
+bed	سرير	bed|bedroom|crib|bunk	سرير|غرفة نوم|سرير طفل|سرير طابقي	5.07
+sofa	أريكة	sofa	أريكة	3.81
+pillow	وسادة			3.96
+blanket	بطانية			4.07
+carpet	سجادة	carpet	سجادة	4.18
+mirror	مرآة	mirror	مرآة	4.47
+curtain	ستارة			3.86
+lamp	مصباح	lamp|flashlight|lightbulb|headlight|taillight|lampshade|lampstand	مصباح|مصباح يدوي|مصباح كهربائي|مصباح أمامي|مصباح خلفي|غطاء مصباح|حامل مصباح	4.05
+door	باب	door|doorway|doorknob|doorbell|doormat|doorstep|doorframe|doorstop	باب|فتحة باب|مقبض باب|جرس باب|ممسحة باب|عتبة باب|إطار باب|مصد باب	5.08
+window	نافذة	window|skylight|windowpane	نافذة|نافذة سقفية|لوح زجاج نافذة	4.8
+roof	سقف	roof|ceiling|rooftop|skylight	سقف|سقف داخلي|سطح منزل|نافذة سقفية	4.55
+ladder	سلم	ladder|step|escalator	سلم|درجة سلم|سلم كهربائي	4.03
+chimney	مدخنة	chimney	مدخنة	3.55
+staircase	درج	staircase|drawer|step	درج|درج خزانة|درجة سلم	3.58
+fence	سياج	fence|hedge	سياج|سياج نباتي	4.21
+garden	حديقة	garden|zoo|lawn|wheelbarrow|gazebo	حديقة|حديقة حيوان|عشب حديقة|عربة حديقة|كشك حديقة	4.77
+tent	خيمة	tent	خيمة	4.05
+castle	قلعة	castle|sandcastle	قلعة|قلعة رملية	4.45
+spoon	ملعقة	spoon|spatula|teaspoon|tablespoon	ملعقة|ملعقة مسطحة|ملعقة شاي|ملعقة كبيرة	3.88
+fork	شوكة	fork|thorn|forklift	شوكة|شوكة نبات|رافعة شوكية	4.03
+knife	سكين	knife	سكين	4.41
+plate	طبق	plate|dish	طبق|طبق طعام	4.55
+cup	كوب	cup|cupcake|cupboard|mug|coaster	كوب|كب كيك|خزانة مطبخ|كوب بمقبض|قاعدة كوب	5.11
+bottle	زجاجة	bottle|glass	زجاجة|زجاج	4.57
+kettle	غلاية	kettle	غلاية	3.54
+refrigerator	ثلاجة	refrigerator	ثلاجة	3.61
+oven	فرن	oven|microwave	فرن|فرن ميكروويف	4.05
+dishwasher	غسالة صحون	dishwasher|dish|washing machine|washer|machine	غسالة صحون|طبق طعام|غسالة|حلقة معدنية|آلة	3.29
+toothbrush	فرشاة أسنان	toothbrush|tooth|brush|toothpaste	فرشاة أسنان|سن|فرشاة|معجون أسنان	3.38
+soap	صابون			4.18
+towel	منشفة			3.94
+comb	مشط	comb|honeycomb|rake	مشط|قرص عسل|مشط زراعي	3.52
+bathtub	حوض استحمام	bathtub|basin	حوض استحمام|حوض	3.45
+broom	مكنسة			3.42
+bucket	دلو	bucket	دلو	4.07
+candle	شمعة	candle|spark plug|candlestick|wax	شمعة|شمعة إشعال|شمعدان|شمع	3.88
+clock	ساعة حائط	clock|clocktower	ساعة حائط|برج ساعة	4.43
+key	مفتاح	key|keyboard|switch|wrench|spanner|keyhole|keychain	مفتاح|لوحة مفاتيح|مفتاح كهرباء|مفتاح ربط|مفتاح صواميل|ثقب مفتاح|سلسلة مفاتيح	5.12
+shirt	قميص	shirt|tunic|jersey	قميص|قميص طويل|قميص رياضي	4.63
+dress	فستان	dress	فستان	4.76
+skirt	تنورة	skirt	تنورة	3.96
+shoe	حذاء	shoe|horseshoe|sneaker|heel|shoelace|cleat|skate|rollerblade	حذاء|حدوة|حذاء رياضي|كعب حذاء|رباط حذاء|حذاء مسنن|حذاء تزلج|حذاء بعجلات	4.24
+sock	جورب	sock|stocking	جورب|جورب طويل	3.61
+hat	قبعة			4.53
+glove	قفاز	glove|mitten	قفاز|قفاز بلا أصابع	3.73
+scarf	وشاح	scarf	وشاح	3.68
+belt	حزام	belt|seatbelt	حزام|حزام أمان	4.42
+umbrella	مظلة	umbrella|parachute	مظلة|مظلة هبوط	3.89
+crown	تاج	crown|tiara	تاج|تاج صغير	4.56
+necklace	قلادة	necklace|lace|neck	قلادة|دانتيل|رقبة	3.85
+bracelet	سوار	bracelet	سوار	3.7
+earring	قرط			3.08
+diamond	ألماسة	diamond	ألماسة	4.42
+wallet	محفظة	wallet|purse	محفظة|محفظة نقود	4.15
+backpack	حقيبة ظهر	backpack|back	حقيبة ظهر|ظهر	3.78
+suitcase	حقيبة سفر	suitcase|suit	حقيبة سفر|بدلة	3.55
+button	زر	button|buttonhole	زر|عروة زر	4.56
+zipper	سحاب ملابس	zipper	سحاب ملابس	3.3
+car	سيارة	car|ambulance|taxi|driveway|limousine|jeep|sedan|convertible	سيارة|سيارة إسعاف|سيارة أجرة|ممر سيارة|سيارة ليموزين|سيارة جيب|سيارة سيدان|سيارة مكشوفة	5.45
+bus	حافلة	bus|minibus	حافلة|حافلة صغيرة	4.83
+truck	شاحنة	truck|van	شاحنة|شاحنة صغيرة	4.64
+bicycle	دراجة هوائية	bicycle	دراجة هوائية	3.98
+motorcycle	دراجة نارية	motorcycle|motor	دراجة نارية|محرك كهربائي	4.07
+train	قطار	train|monorail|track	قطار|قطار أحادي|مسار قطار	4.96
+airplane	طائرة	airplane|kite|air|aircraft|jet|glider|biplane|drone|volleyball|badminton	طائرة|طائرة ورقية|هواء|مركبة جوية|طائرة نفاثة|طائرة شراعية|طائرة ثنائية الجناح|طائرة مسيرة|كرة طائرة|ريشة طائرة	3.92
+helicopter	مروحية	helicopter	مروحية	4.13
+boat	قارب			4.71
+submarine	غواصة	submarine	غواصة	3.81
+rocket	صاروخ	rocket	صاروخ	4.31
+tractor	جرار			3.78
+ambulance	سيارة إسعاف	car|ambulance	سيارة|سيارة إسعاف	4.06
+taxi	سيارة أجرة	car|taxi	سيارة|سيارة أجرة	4.19
+ship	سفينة	ship|airship|deck|hull|shipyard|porthole	سفينة|منطاد|سطح سفينة|هيكل سفينة|حوض بناء السفن|كوة سفينة	4.93
+wheel	عجلة	wheel|wheelchair|tire|axle|steering wheel|hubcap|wheelbarrow	عجلة|كرسي متحرك|إطار عجلة|محور عجلة|عجلة قيادة|غطاء عجلة|عربة حديقة	4.5
+anchor	مرساة	anchor	مرساة	4.02
+bridge	جسر	bridge|overpass|drawbridge|footbridge	جسر|جسر علوي|جسر متحرك|جسر مشاة	4.77
+tunnel	نفق	tunnel	نفق	4.24
+lighthouse	منارة	lighthouse|house|light	منارة|منزل|ضوء	3.55
+school	مدرسة	school|principal	مدرسة|مدير مدرسة	5.71
+hospital	مستشفى	hospital	مستشفى	5.07
+airport	مطار	airport|air|port	مطار|هواء|مرفأ	4.84
+hotel	فندق	hotel|motel	فندق|فندق طرق	4.95
+mosque	مسجد	mosque	مسجد	3.89
+church	كنيسة	church|chapel	كنيسة|كنيسة صغيرة	5.16
+museum	متحف	museum	متحف	4.71
+factory	مصنع	factory|winery|brewery	مصنع|مصنع نبيذ|مصنع جعة	4.55
+farm	مزرعة	farm|plantation|ranch|farmer	مزرعة|مزرعة محاصيل|مزرعة ماشية|مزارع	4.75
+bakery	مخبز	bakery|baker	مخبز|خباز	3.67
+doctor	طبيب	doctor|dentist|veterinarian|stethoscope	طبيب|طبيب أسنان|طبيب بيطري|سماعة طبيب	4.9
+teacher	معلم	teacher|landmark	معلم|معلم بارز	4.88
+farmer	مزارع	farmer|farm	مزارع|مزرعة	4.15
+chef	طاه	chef	طاه	4.23
+clown	مهرج	clown	مهرج	3.93
+astronaut	رائد فضاء	astronaut	رائد فضاء	3.6
+firefighter	رجل إطفاء	firefighter|man|fire	رجل إطفاء|رجل|نار	3.37
+sailor	بحار	sailor|sail	بحار|شراع	3.78
+dentist	طبيب أسنان	doctor|dentist|tooth	طبيب|طبيب أسنان|سن	3.86
+king	ملك	king|kingfisher|queen	ملك|رفراف|ملكة	5.17
+hand	يد	hand|handsaw|watch|handbag|cart|handkerchief|paddle|flashlight|dumbbell|lever	يد|منشار|ساعة يد|حقيبة يد|عربة يد|منديل|مجداف يدوي|مصباح يدوي|ثقل يدوي|رافعة يدوية	5.41
+foot	قدم	foot|football|toe|footprint|footpath|footbridge	قدم|كرة قدم|إصبع قدم|أثر قدم|ممر مشاة|جسر مشاة	4.87
+nose	أنف	nose|nostril	أنف|فتحة أنف	4.51
+ear	أذن	earring|ear|earphone	قرط|أذن|سماعة أذن	4.43
+tongue	لسان	tongue	لسان	4.37
+heart	قلب	heart	قلب	5.31
+brain	دماغ	brain	دماغ	4.94
+tooth	سن	toothbrush|tooth|toothpaste|dentist	فرشاة أسنان|سن|معجون أسنان|طبيب أسنان	4.08
+finger	إصبع	finger|fingernail|knuckle|toe|fingerprint	إصبع|ظفر|مفصل إصبع|إصبع قدم|بصمة إصبع	4.48
+beard	لحية	beard	لحية	4.07
+pencil	قلم رصاص	pencil|lead|pen|pencil case	قلم رصاص|رصاص|قلم|مقلمة	3.95
+book	كتاب	book|notebook|cookbook|chapter|bookmark|textbook|workbook|bookcase|bookshelf|bookshop|bookend|bookworm|bookstore	كتاب|دفتر|كتاب طبخ|فصل كتاب|علامة كتاب|كتاب مدرسي|كراسة تمارين|خزانة كتب|رف كتب|مكتبة بيع|مسند كتب|دودة كتب|متجر كتب	5.43
+notebook	دفتر	book|notebook	كتاب|دفتر	3.74
+eraser	ممحاة	eraser	ممحاة	2.94
+chalk	طبشور	chalk|chalkboard	طبشور|سبورة	3.69
+envelope	ظرف	envelope	ظرف	3.86
+newspaper	صحيفة	newspaper|paper	صحيفة|ورق	4.6
+map	خريطة	map	خريطة	4.76
+calendar	تقويم	calendar	تقويم	4.3
+stamp	طابع بريدي	stamp	طابع بريدي	4.11
+computer	حاسوب	computer|laptop|desktop|tablet|monitor|processor	حاسوب|حاسوب محمول|حاسوب مكتبي|حاسوب لوحي|شاشة حاسوب|معالج حاسوب	4.97
+telephone	هاتف	telephone|smartphone|cellphone	هاتف|هاتف ذكي|هاتف محمول	4.41
+camera	كاميرا	camera	كاميرا	4.87
+television	تلفاز	television	تلفاز	4.79
+keyboard	لوحة مفاتيح	key|keyboard|board	مفتاح|لوحة مفاتيح|لوح	4.11
+microphone	ميكروفون	microphone	ميكروفون	3.72
+radio	مذياع	radio	مذياع	5.01
+printer	طابعة			3.93
+battery	بطارية	battery	بطارية	4.52
+robot	روبوت	robot	روبوت	4.24
+guitar	غيتار	guitar|guitarist	غيتار|عازف غيتار	4.48
+piano	بيانو			4.31
+violin	كمان	violin|violinist	كمان|عازف كمان	3.74
+drum	طبل	drum|drummer	طبل|قارع طبل	4.11
+flute	ناي	flute	ناي	3.52
+trumpet	بوق			3.58
+bell	جرس	bell|doorbell|bell tower|dumbbell	جرس|جرس باب|برج جرس|ثقل يدوي	4.59
+balloon	بالون	balloon	بالون	3.9
+doll	دمية	doll|mannequin|puppet	دمية|دمية عرض|دمية متحركة	4.06
+kite	طائرة ورقية	airplane|kite|paper	طائرة|طائرة ورقية|ورق	3.55
+ball	كرة	ball|football|basketball|globe|volleyball|baseball|sphere|snowball|eyeball|baseball bat	كرة|كرة قدم|كرة سلة|كرة أرضية|كرة طائرة|بيسبول|كرة مجسمة|كرة ثلج|مقلة|عصا بيسبول	5.04
+football	كرة قدم	foot|ball|football	قدم|كرة|كرة قدم	5.11
+basketball	كرة سلة	ball|basketball|basket	كرة|كرة سلة|سلة	4.56
+skateboard	لوح تزلج	skateboard|skate|board|snowboard	لوح تزلج|حذاء تزلج|لوح|لوح تزلج ثلجي	3.21
+chess	شطرنج	chess	شطرنج	3.94
+puzzle	أحجية	puzzle	أحجية	3.96
+trophy	كأس بطولة	trophy|tournament	كأس بطولة|بطولة	4.17
+medal	ميدالية	medal	ميدالية	4.39
+stadium	ملعب	stadium	ملعب	4.63
+swimming pool	مسبح	swimming pool|pool	مسبح|حوض سباحة	4.23
+hammer	مطرقة	hammer	مطرقة	4.16
+screw	برغي	screw|corkscrew|screwdriver	برغي|فتاحة فلين|مفك	4.25
+handsaw	منشار	hand|handsaw|chainsaw	يد|منشار|منشار آلي	1.64
+drill	مثقاب	drill	مثقاب	4.09
+shovel	مجرفة	shovel	مجرفة	3.5
+rope	حبل	rope|clothesline|cord	حبل|حبل غسيل|حبل قصير	4.06
+chain	سلسلة	chain|keychain|chainsaw	سلسلة|سلسلة مفاتيح|منشار آلي	4.65
+magnet	مغناطيس	magnet	مغناطيس	3.73
+compass	بوصلة			3.74
+telescope	تلسكوب	telescope	تلسكوب	3.75
+pyramid	هرم	pyramid	هرم	3.75
+statue	تمثال	statue	تمثال	4.09
+fountain	نافورة	fountain	نافورة	3.91
+tower	برج			4.5
+windmill	طاحونة هواء	windmill|air|wind|mill	طاحونة هواء|هواء|رياح|طاحونة	3.16
+igloo	كوخ جليدي	igloo|hut	كوخ جليدي|كوخ	2.64
+snowman	رجل ثلج	snow|snowman|man	ثلج|رجل ثلج|رجل	3.16
+hammock	أرجوحة شبكية	hammock|swing	أرجوحة شبكية|أرجوحة	3.14
+parachute	مظلة هبوط	umbrella|parachute	مظلة|مظلة هبوط	3.51
+microscope	مجهر	microscope	مجهر	3.5
+cub	شبل			3.49
+puppy	جرو			4.0
+kitten	هريرة			3.64
+pony	حصان قصير			3.81
+calf	عجل			3.71
+lamb	حمل صغير			4.02
+foal	مهر			2.83
+mare	فرس			3.6
+ram	كبش			4.19
+bull	ثور			4.34
+ox	ثور حراثة			3.47
+mule	بغل			3.44
+buffalo	جاموس			4.14
+bison	بيسون			3.26
+yak	قطاس			3.12
+antelope	ظبي			3.08
+gazelle	غزال			2.87
+moose	موس			3.61
+reindeer	رنة			3.32
+boar	خنزير بري			3.3
+badger	غرير			3.48
+otter	قضاعة			3.37
+beaver	قندس			3.61
+raccoon	راكون			3.27
+weasel	ابن عرس			3.19
+mink	منك			3.15
+skunk	ظربان			3.1
+mole	خلد			3.67
+porcupine	نيص			2.88
+chipmunk	سنجاب مخطط			2.74
+rat	جرذ			4.17
+mouse	فأر			4.31
+bat	خفاش			4.3
+mongoose	نمس			2.67
+hyena	ضبع			2.8
+jackal	ابن آوى			2.87
+lynx	وشق			3.06
+cougar	أسد جبلي			3.38
+jaguar	يغور			3.51
+coyote	ذئب البراري			3.36
+koala	كوالا			3.04
+wombat	ومبت			2.58
+platypus	خلد الماء			2.69
+possum	أبوسوم			2.94
+armadillo	مدرع			2.7
+sloth	كسلان			3.1
+anteater	آكل النمل			2.28
+tapir	تابير			2.29
+llama	لاما			2.95
+alpaca	ألبكة			2.8
+chimpanzee	شمبانزي			2.96
+orangutan	إنسان الغاب			2.8
+baboon	رباح			2.73
+lemur	ليمور			2.57
+ape	قرد كبير			3.48
+mammoth	ماموث			3.4
+dinosaur	ديناصور	dinosaur	ديناصور	3.77
+mammal	ثديي			3.31
+reptile	زاحف			3.25
+animal	حيوان	animal|paw|zoo|zoologist	حيوان|كف حيوان|حديقة حيوان|عالم حيوان	4.81
+bird	طائر	bird|hummingbird|blackbird|birdhouse|birdcage	طائر|طائر طنان|شحرور|بيت طائر|قفص طيور	4.63
+sparrow	عصفور			3.48
+crow	غراب			3.8
+raven	غراب أسود			3.79
+hawk	باز			3.81
+falcon	صقر			3.74
+vulture	نسر			3.18
+condor	كندور			2.96
+seagull	نورس			3.02
+albatross	قطرس			2.9
+pelican	بجعة			3.07
+heron	مالك الحزين			3.09
+stork	لقلق			2.88
+swan	تم			3.84
+goose	أوزة			3.84
+duckling	فرخ بط			2.66
+rooster	ديك			3.31
+chick	كتكوت			4.08
+turkey	ديك رومي			4.56
+quail	سمان			3.13
+pheasant	تدرج			3.03
+canary	كناري			3.44
+parakeet	ببغاء صغير			2.48
+finch	شرشور			3.55
+goldfinch	حسون			2.43
+hummingbird	طائر طنان			2.96
+woodpecker	نقار الخشب			2.82
+toucan	طوقان			2.36
+kingfisher	رفراف			2.87
+cuckoo	وقواق			3.14
+nightingale	عندليب			3.29
+swallow	سنونو			3.87
+blackbird	شحرور			2.91
+magpie	عقعق			2.9
+robin	أبو الحناء			4.33
+hoopoe	هدهد			1.73
+feather	ريشة	feather|badminton|duvet	ريشة|ريشة طائرة|لحاف ريش	3.69
+wing	جناح			4.61
+beak	منقار			3.3
+nest	عش			4.07
+fish	سمكة			4.9
+salmon	سلمون			4.01
+tuna	تونة			3.64
+sardine	سردين			2.66
+trout	سلمون مرقط			3.78
+cod	سمك القد			3.89
+herring	رنجة			3.48
+mackerel	إسقمري			3.08
+anchovy	أنشوفة			2.58
+carp	شبوط			3.18
+goldfish	سمكة ذهبية			3.28
+eel	أنقليس			3.23
+seahorse	حصان البحر			2.5
+stingray	شفنين			2.93
+swordfish	سمكة السيف			2.67
+catfish	سلور			3.35
+piranha	بيرانا			2.75
+starfish	نجم البحر			3.0
+squid	حبار			3.44
+lobster	كركند			3.65
+shrimp	روبيان			3.79
+oyster	محارة			3.54
+clam	بطلينوس			3.22
+mussel	بلح البحر			2.74
+coral	مرجان	coral|reef	مرجان|شعاب مرجانية	3.86
+sponge	إسفنج			3.59
+shell	صدفة			4.39
+pearl	لؤلؤة			4.14
+fin	زعنفة			3.7
+gill	خيشوم			3.63
+walrus	فظ			2.98
+seal	فقمة			4.3
+orca	حوت قاتل			2.93
+narwhal	حوت أحادي القرن			2.28
+tadpole	شرغوف			2.51
+toad	علجوم			3.34
+salamander	سمندر			2.76
+newt	سمندل مائي			3.23
+lizard	سحلية			3.63
+chameleon	حرباء			3.1
+gecko	وزغة			2.91
+iguana	إغوانا			2.74
+cobra	كوبرا			3.51
+viper	أفعى			3.31
+python	أصلة			3.78
+rattlesnake	أفعى جرسية			2.87
+alligator	قاطور			3.32
+tortoise	سلحفاة برية			3.26
+fang	ناب			3.34
+venom	سم			3.57
+insect	حشرة	insect	حشرة	3.76
+dragonfly	يعسوب			3.03
+moth	عثة			3.5
+wasp	دبور			3.35
+hornet	زنبور			3.15
+ladybug	دعسوقة			2.67
+caterpillar	يسروع			3.38
+cocoon	شرنقة			3.08
+larva	يرقة			2.99
+grasshopper	جندب			3.03
+cricket	صرصور الليل			4.39
+cockroach	صرصور			3.16
+termite	نمل أبيض			2.78
+locust	جرادة			3.0
+flea	برغوث			3.42
+louse	قملة			2.6
+tick	قرادة			3.8
+centipede	حريش			2.79
+earthworm	دودة الأرض			2.42
+slug	بزاقة			3.31
+hive	خلية نحل			3.5
+honeycomb	قرص عسل			2.94
+web	شبكة عنكبوت			4.74
+paw	كف حيوان			3.48
+claw	مخلب			3.59
+hoof	حافر			3.06
+tail	ذيل			4.34
+fur	فرو			4.03
+horn	قرن			4.14
+tusk	ناب فيل			2.95
+stable	إسطبل			4.48
+barn	حظيرة			3.99
+kennel	بيت كلب			3.16
+coop	قن			3.41
+cage	قفص			4.13
+leash	مقود كلب			3.47
+saddle	سرج			3.73
+horseshoe	حدوة			3.16
+aquarium	حوض سمك			3.56
+zoo	حديقة حيوان	zoo|garden|animal	حديقة حيوان|حديقة|حيوان	4.14
+grape	حبة عنب	grape|grapefruit|gooseberry	حبة عنب|جريب فروت|عنب الثعلب	3.7
+raisin	زبيبة			3.01
+plum	برقوقة			3.55
+apricot	مشمشة			2.98
+cherry	كرزة			4.18
+fig	تينة			4.1
+pomegranate	رمانة			2.93
+kiwi	كيوي			3.33
+melon	شمام			3.32
+grapefruit	جريب فروت			3.17
+lime	ليمون أخضر			3.86
+tangerine	يوسفي			2.94
+mandarin	مندرين			3.52
+coconut	جوز الهند			3.88
+papaya	بابايا			2.87
+guava	جوافة			2.61
+avocado	أفوكادو			3.45
+passionfruit	ثمرة العاطفة			2.05
+lychee	ليتشي			2.25
+persimmon	كاكا			2.54
+berry	توت			3.97
+raspberry	توت العليق			3.5
+blueberry	توت أزرق			3.3
+blackberry	توت أسود			3.65
+cranberry	توت بري			3.17
+mulberry	توت الشجر			3.15
+olive	زيتونة	olive|olive tree	زيتونة|شجرة زيتون	4.09
+prune	برقوق مجفف			2.96
+quince	سفرجل			2.86
+nectarine	دراق			2.08
+fruit	فاكهة			4.57
+vegetable	خضار			3.94
+lettuce	خس			3.56
+spinach	سبانخ			3.48
+broccoli	بروكلي			3.5
+cauliflower	قرنبيط			3.2
+radish	فجل			2.78
+beet	شمندر			3.05
+turnip	لفت			2.84
+eggplant	باذنجان			3.01
+zucchini	كوسا			2.96
+celery	كرفس			3.32
+leek	كراث			2.87
+asparagus	هليون			3.25
+artichoke	خرشوف			2.73
+pea	حبة بازلاء			3.54
+bean	حبة فاصوليا			3.98
+lentil	عدسة نبات			2.66
+chickpea	حمص			2.5
+okra	بامية			2.63
+sweetcorn	ذرة			2.13
+wheat	قمح			4.01
+barley	شعير			3.49
+oat	شوفان			2.9
+rye	جاودار			3.52
+millet	دخن			2.98
+grain	حبة حبوب			4.18
+flour	دقيق			4.0
+dough	عجين			3.86
+yeast	خميرة			3.67
+almond	لوزة			3.53
+walnut	جوزة			3.56
+peanut	فول سوداني			3.9
+cashew	كاجو			2.75
+pistachio	فستق			2.76
+hazelnut	بندقة			2.78
+chestnut	كستناء			3.46
+pecan	جوز البقان			2.93
+acorn	بلوطة			3.08
+nut	ثمرة جوزية			4.04
+mint	نعناع			3.92
+parsley	بقدونس			3.27
+coriander	كزبرة			2.95
+basil	ريحان			3.65
+thyme	زعتر			3.07
+oregano	مردقوش بري			2.8
+rosemary	إكليل الجبل			3.57
+dill	شبت			3.11
+sage	مريمية			3.83
+herb	عشبة			3.77
+cinnamon	قرفة			3.7
+ginger	زنجبيل			3.93
+cumin	كمون			3.01
+turmeric	كركم			2.87
+paprika	بابريكا			2.96
+saffron	زعفران			3.21
+cardamom	هيل			2.71
+vanilla	فانيليا			3.84
+nutmeg	جوزة الطيب			3.04
+spice	بهار			3.94
+vinegar	خل			3.64
+sauce	صلصة			4.3
+ketchup	كاتشب			3.46
+mayonnaise	مايونيز			3.24
+mustard	خردل			3.69
+syrup	شراب محلى			3.76
+jam	مربى			4.17
+cream	قشدة			4.62
+oil	زيت			5.1
+margarine	سمن نباتي			2.83
+meat	لحم	meat|beef|pork|mutton|steak|bacon|ham	لحم|لحم بقر|لحم خنزير|لحم ضأن|شريحة لحم|لحم مقدد|لحم فخذ الخنزير	4.63
+beef	لحم بقر			4.29
+pork	لحم خنزير			4.03
+mutton	لحم ضأن			3.01
+steak	شريحة لحم			3.97
+bacon	لحم مقدد			4.15
+sausage	نقانق			3.8
+ham	لحم فخذ الخنزير			4.12
+liver	كبد			4.18
+poultry	دواجن			3.54
+salad	سلطة			4.15
+omelet	عجة			2.63
+toast	خبز محمص			3.96
+pancake	فطيرة محلاة			3.35
+waffle	وافل			3.3
+cereal	حبوب إفطار			3.74
+porridge	عصيدة			3.11
+oatmeal	عصيدة شوفان			3.37
+muffin	كعكة صغيرة			3.35
+croissant	كرواسون			2.78
+bagel	كعك حلقي			3.18
+baguette	خبز فرنسي			2.82
+loaf	رغيف			3.49
+bun	خبزة صغيرة			3.56
+pretzel	كعك مملح			2.98
+cracker	بسكويت مالح			3.45
+tortilla	تورتيلا			3.06
+pita	خبز عربي			3.0
+pasta	معكرونة			3.92
+spaghetti	سباغيتي			3.65
+lasagna	لازانيا			3.12
+macaroni	معكرونة أنبوبية			3.11
+noodle	شريط معكرونة			3.42
+dumpling	زلابية			2.67
+ravioli	رافيولي			2.86
+sushi	سوشي			3.68
+taco	تاكو			3.69
+hamburger	همبرغر			3.45
+hotdog	شطيرة نقانق			2.8
+burrito	بوريتو			3.26
+stew	يخنة			3.48
+broth	مرق			3.39
+curry	كاري			3.96
+kebab	كباب			3.03
+falafel	فلافل			2.64
+hummus	حمص مهروس			3.0
+shawarma	شاورما			2.3
+pickle	مخلل			3.39
+seafood	طعام بحري			3.65
+dish	طبق طعام			4.21
+dessert	حلوى ختامية			3.83
+pudding	مهلبية			3.61
+pie	فطيرة			4.19
+cheesecake	كعكة جبن			3.22
+cupcake	كب كيك			3.35
+brownie	براوني			3.21
+cookie	كعكة بسكويت			4.07
+doughnut	دونات			3.17
+pastry	معجن			3.53
+tart	تارت			3.37
+ice cream	مثلجات			4.47
+sorbet	مثلجات فاكهة			2.64
+candy	حلوى			4.29
+lollipop	مصاصة			3.15
+marshmallow	مارشميلو			3.15
+caramel	كراميل			3.48
+jelly	هلام			3.77
+gum	علكة			3.94
+fudge	حلوى طرية			3.33
+cocoa	كاكاو			3.64
+water	ماء			5.52
+soda	مشروب غازي			4.04
+lemonade	عصير ليمون			3.44
+milkshake	مخفوق حليب			3.03
+smoothie	عصير كثيف			3.25
+espresso	إسبريسو			3.39
+cappuccino	كابتشينو			2.87
+beer	جعة			4.7
+wine	نبيذ			4.74
+cider	شراب تفاح			3.5
+breakfast	فطور			4.61
+lunch	غداء			4.66
+dinner	عشاء			4.78
+snack	وجبة خفيفة			3.9
+meal	وجبة			4.48
+food	طعام			5.4
+drink	مشروب			4.9
+feast	وليمة			3.95
+buffet	بوفيه			3.54
+barbecue	شواء			3.62
+sky	سماء	sky|skyscraper|skylight	سماء|ناطحة سحاب|نافذة سقفية	4.72
+air	هواء			5.37
+wind	رياح	wind|windmill|windshield	رياح|طاحونة هواء|زجاج أمامي	4.84
+storm	عاصفة	storm|blizzard|sandstorm	عاصفة|عاصفة ثلجية|عاصفة رملية	4.66
+thunder	رعد			4.14
+hurricane	إعصار مداري			4.1
+tornado	إعصار قمعي			3.82
+cyclone	إعصار			3.51
+breeze	نسيم			3.86
+fog	ضباب			3.9
+mist	ضباب خفيف			3.67
+hail	برد			3.92
+frost	صقيع			3.95
+dew	ندى			3.52
+ice	جليد			5.0
+glacier	نهر جليدي			3.58
+iceberg	جبل جليدي			3.35
+avalanche	انهيار ثلجي			3.48
+blizzard	عاصفة ثلجية			3.53
+snowflake	ندفة ثلج			3.25
+raindrop	قطرة مطر			2.32
+puddle	بركة ماء			3.26
+flood	فيضان			4.34
+drought	جفاف			3.9
+earthquake	زلزال			4.15
+landslide	انهيار أرضي			3.47
+tsunami	تسونامي			3.52
+wildfire	حريق غابة			3.36
+lava	حمم			3.73
+smoke	دخان			4.67
+fire	نار			5.3
+flame	شعلة	flame|burner	شعلة|شعلة موقد	4.07
+spark	شرارة			3.99
+ash	رماد			4.16
+steam	بخار ماء			4.52
+vapor	بخار			3.56
+dust	غبار			4.41
+sand	رمل			4.44
+mud	وحل			4.13
+dirt	تراب			4.24
+soil	تربة			4.42
+clay	طين			4.29
+gravel	حصى			3.7
+pebble	حصاة			3.34
+rock	صخرة			5.03
+boulder	جلمود			3.71
+cliff	جرف			4.1
+canyon	أخدود			3.96
+valley	واد			4.72
+hill	تل			4.82
+peak	قمة			4.53
+slope	منحدر			3.9
+ridge	حيد			4.12
+plateau	هضبة			3.61
+dune	كثيب			3.28
+oasis	واحة			3.56
+plain	سهل			4.43
+meadow	مرج			3.6
+prairie	براري			3.7
+pasture	مرعى			3.36
+jungle	أدغال			4.12
+rainforest	غابة مطيرة			3.39
+woodland	أرض مشجرة			3.65
+swamp	مستنقع			3.84
+marsh	أهوار			3.87
+bog	مستنقع خث			3.34
+pond	بركة			3.98
+stream	جدول			4.62
+creek	خور			4.37
+spring	ينبوع ماء			4.92
+sea	بحر			5.06
+wave	موجة	wave|microwave|surf|surfboard	موجة|فرن ميكروويف|موج متكسر|لوح ركوب الأمواج	4.62
+tide	مد			4.05
+current	تيار مائي			5.27
+reef	شعاب مرجانية			3.83
+coast	ساحل			4.87
+bay	خليج صغير			4.73
+gulf	خليج			4.28
+lagoon	بحيرة ساحلية			3.43
+strait	مضيق			3.6
+peninsula	شبه جزيرة			4.03
+continent	قارة			4.07
+delta	دلتا			4.12
+shore	ضفة			4.33
+harbor	ميناء			4.15
+canal	قناة مائية			4.22
+dam	سد			4.17
+reservoir	خزان مياه			3.9
+well	بئر			6.03
+earth	أرض			5.06
+globe	كرة أرضية			4.28
+world	عالم			5.89
+universe	كون			4.59
+galaxy	مجرة			4.28
+comet	مذنب			3.64
+asteroid	كويكب			3.56
+meteor	شهاب			3.55
+meteorite	نيزك			3.2
+satellite	قمر صناعي			4.33
+sunlight	ضوء الشمس			3.86
+moonlight	ضوء القمر			3.61
+shadow	ظل			4.44
+shade	فيء			4.16
+sunset	غروب			4.04
+sunrise	شروق			3.82
+dawn	فجر			4.27
+dusk	غسق			3.44
+horizon	أفق			4.07
+eclipse	كسوف			3.81
+gold	ذهب	gold|goldfinch|goldfish|goldsmith|kumquat	ذهب|حسون|سمكة ذهبية|صائغ|برتقال ذهبي	5.17
+silver	فضة			4.81
+copper	نحاس			4.27
+iron	حديد			4.74
+aluminum	ألومنيوم			4.01
+tin	قصدير			4.03
+zinc	زنك			3.65
+lead	رصاص			5.2
+nickel	نيكل			3.82
+platinum	بلاتين			4.02
+metal	معدن			4.82
+steel	فولاذ			4.71
+bronze	برونز			4.2
+brass	نحاس أصفر			4.05
+mercury	زئبق			4.02
+titanium	تيتانيوم			3.55
+uranium	يورانيوم			3.85
+carbon	كربون			4.55
+oxygen	أكسجين			4.25
+hydrogen	هيدروجين			3.98
+coal	فحم حجري			4.49
+charcoal	فحم نباتي			3.58
+petroleum	نفط			3.9
+gasoline	بنزين			3.85
+diesel	ديزل			4.05
+fuel	وقود			4.72
+gas	غاز			5.01
+rubber	مطاط			4.23
+plastic	بلاستيك			4.51
+glass	زجاج			4.85
+stone	حجر			4.8
+marble	رخام			3.96
+granite	غرانيت			3.86
+limestone	حجر جيري			3.75
+sandstone	حجر رملي			3.57
+quartz	كوارتز			3.7
+crystal	بلورة			4.4
+emerald	زمردة			3.6
+ruby	ياقوتة			3.98
+sapphire	ياقوت أزرق			3.44
+opal	أوبال			3.2
+jade	يشم			3.78
+amber	كهرمان			3.97
+turquoise	فيروز			3.33
+gem	حجر كريم			3.87
+mineral	خام معدني			4.03
+fossil	أحفورة			3.99
+cement	إسمنت			3.94
+concrete	خرسانة			4.44
+wood	خشب			4.78
+timber	أخشاب			4.01
+bark	قلف			3.85
+log	جذع مقطوع			4.37
+stump	جذع متبق			3.45
+root	جذر			4.41
+trunk	جذع شجرة			4.03
+twig	غصين			3.03
+vine	كرمة			3.73
+shrub	شجيرة			3.19
+plant	نبات			4.89
+bush	دغل			4.49
+weed	عشب ضار			4.27
+moss	حزاز			3.89
+fern	سرخس			3.27
+algae	طحلب			3.54
+seaweed	عشب بحري			3.22
+ivy	لبلاب			3.83
+thorn	شوكة نبات			3.48
+petal	بتلة			3.04
+stem	ساق نبات			4.3
+bud	برعم			4.08
+pollen	حبوب لقاح			3.47
+nectar	رحيق			3.25
+sap	عصارة نبات			3.6
+seedling	شتلة			2.75
+sprout	نبتة			3.11
+orchard	بستان			3.57
+field	حقل			5.24
+lawn	عشب حديقة			3.98
+oak	بلوط			4.18
+pine	صنوبر			4.1
+cedar	شجرة أرز			3.76
+willow	صفصاف			3.69
+maple	قيقب			3.86
+birch	بتولا			3.5
+elm	دردار			3.36
+palm	نخلة			4.23
+cypress	سرو			3.25
+fir	تنوب			3.48
+eucalyptus	كينا			3.01
+acacia	سنط			3.01
+spruce	شجرة تنوب شوحي			3.39
+poplar	حور			3.07
+redwood	سيكويا			3.22
+juniper	عرعر			3.15
+fig tree	شجرة تين			4.03
+olive tree	شجرة زيتون			4.02
+pinecone	مخروط صنوبر			2.07
+tulip	توليب			3.18
+lily	زنبق			3.95
+daisy	أقحوان			3.78
+orchid	سحلبية			3.3
+jasmine	ياسمين			3.61
+lavender	خزامى			3.44
+violet	بنفسج			3.84
+lotus	لوتس			3.62
+poppy	خشخاش			3.59
+daffodil	نرجس			2.56
+dandelion	هندباء			2.9
+carnation	قرنفل			2.7
+hibiscus	كركديه			2.76
+iris	سوسن			3.76
+peony	فاوانيا			2.57
+clover	برسيم			3.36
+cotton	قطن			4.35
+flax	كتان			3.05
+hay	تبن			3.91
+house	منزل			5.71
+home	بيت			5.81
+apartment	شقة			4.65
+building	مبنى			5.29
+mansion	قصر سكني			4.02
+cottage	كوخ ريفي			4.0
+cabin	كوخ خشبي			4.13
+hut	كوخ			3.84
+palace	قصر			4.45
+villa	فيلا			4.2
+room	غرفة			5.39
+bedroom	غرفة نوم			4.46
+kitchen	مطبخ	kitchen|cupboard	مطبخ|خزانة مطبخ	4.65
+bathroom	حمام منزلي			4.54
+hallway	ردهة			3.72
+attic	علية			3.63
+basement	قبو			4.18
+garage	مرأب			4.25
+balcony	شرفة			3.78
+terrace	شرفة واسعة			3.88
+porch	رواق			3.85
+yard	فناء خارجي			4.57
+courtyard	فناء			3.65
+patio	باحة			3.44
+driveway	ممر سيارة			3.65
+entrance	مدخل			4.39
+exit	مخرج			4.35
+gate	بوابة			4.47
+wall	جدار			5.04
+ceiling	سقف داخلي			4.18
+floor	أرضية			4.94
+tile	بلاطة			3.72
+brick	طوبة			4.25
+beam	عارضة			4.14
+pillar	دعامة			3.64
+arch	قوس			4.02
+column	عمود			4.33
+railing	درابزين			3.26
+step	درجة سلم			5.13
+doorway	فتحة باب			3.51
+doorknob	مقبض باب			2.65
+lock	قفل			4.51
+padlock	قفل معلق			2.68
+latch	مزلاج			3.34
+hinge	مفصلة			3.32
+handle	مقبض			4.79
+doorbell	جرس باب			3.05
+mailbox	صندوق بريد			3.31
+shutter	مصراع			3.48
+skylight	نافذة سقفية			2.84
+fireplace	موقد حطب			3.54
+radiator	مشعاع			3.34
+heater	مدفأة			3.55
+fan	مروحة			4.92
+air conditioner	مكيف			3.39
+vent	فتحة تهوية			3.8
+pipe	أنبوب			4.25
+faucet	صنبور			3.07
+sink	مغسلة			4.21
+drain	مصرف ماء			4.07
+toilet	مرحاض			4.31
+shower	دش			4.5
+basin	حوض			4.08
+drainpipe	أنبوب تصريف			2.04
+plunger	مكبس تسليك			2.92
+brush	فرشاة			4.23
+razor	شفرة حلاقة			3.72
+toothpaste	معجون أسنان			3.37
+shampoo	شامبو			3.58
+perfume	عطر			3.75
+deodorant	مزيل عرق			3.12
+lotion	غسول			3.45
+lipstick	أحمر شفاه			3.69
+makeup	مستحضر تجميل			4.39
+mascara	مسكرة			3.33
+powder	مسحوق			4.25
+nail polish	طلاء أظافر			3.95
+hairbrush	فرشاة شعر			2.35
+hairdryer	مجفف شعر			2.43
+tissue	منديل ورقي			4.32
+napkin	منديل مائدة			3.16
+handkerchief	منديل			3.18
+detergent	منظف			3.2
+bleach	مبيض			3.51
+mop	ممسحة			3.39
+dustpan	جاروف قمامة			1.9
+vacuum cleaner	مكنسة كهربائية			3.68
+trashcan	سلة مهملات			2.46
+laundry	غسيل			4.06
+washing machine	غسالة			4.06
+dryer	مجفف			3.54
+ironing board	لوح كي			3.1
+clothesline	حبل غسيل			2.45
+cloth	قماش			4.03
+rag	خرقة			3.55
+basket	سلة			4.07
+bin	حاوية			4.22
+bag	كيس			4.79
+box	صندوق			5.04
+drawer	درج خزانة			3.78
+desk	مكتب			4.43
+shelf	رف			4.02
+cabinet	خزانة			4.49
+closet	خزانة حائط			4.13
+wardrobe	خزانة ملابس			3.8
+cupboard	خزانة مطبخ			3.44
+dresser	خزانة أدراج			3.36
+stool	مقعد صغير			3.52
+bench	مقعد طويل			4.39
+armchair	كرسي بذراعين			3.21
+rocking chair	كرسي هزاز			3.68
+cushion	وسادة مقعد			3.58
+mattress	مرتبة			3.67
+sheet	ملاءة			4.4
+quilt	لحاف			3.25
+duvet	لحاف ريش			2.99
+crib	سرير طفل			3.48
+cradle	مهد			3.5
+bunk	سرير طابقي			3.45
+furniture	أثاث	furniture	أثاث	4.29
+chandelier	ثريا			3.19
+lantern	فانوس			3.61
+flashlight	مصباح يدوي			3.46
+lightbulb	مصباح كهربائي			2.71
+switch	مفتاح كهرباء			4.6
+socket	مقبس			3.52
+cable	كابل			4.54
+wire	سلك			4.43
+plug	قابس			4.14
+frame	إطار			4.58
+picture	صورة			5.13
+painting	لوحة فنية			4.6
+photograph	صورة فوتوغرافية			4.23
+portrait	صورة شخصية			4.22
+poster	ملصق			4.19
+vase	مزهرية			3.54
+pot	قدر			4.4
+planter	أصيص			3.1
+ornament	زينة			3.32
+pan	مقلاة			4.39
+skillet	مقلاة حديدية			3.08
+saucepan	قدر صغير			3.01
+lid	غطاء			3.81
+tray	صينية			3.75
+bowl	وعاء			4.63
+saucer	صحن فنجان			3.06
+mug	كوب بمقبض			3.71
+teapot	إبريق شاي			2.91
+jug	إبريق			3.3
+jar	مرطبان			3.93
+pitcher	إبريق ماء			3.79
+flask	قارورة			3.2
+can	علبة معدنية			6.46
+carton	علبة كرتونية			3.19
+container	حاوية طعام			4.03
+cork	سدادة فلين			3.71
+straw	قشة			3.99
+coaster	قاعدة كوب			3.69
+tablecloth	مفرش طاولة			2.69
+toaster	محمصة			3.33
+blender	خلاط			3.43
+mixer	خفاقة			3.5
+grinder	مطحنة			3.32
+microwave	فرن ميكروويف			3.8
+freezer	مجمد			3.66
+stove	موقد			3.71
+burner	شعلة موقد			3.54
+grill	شواية			3.84
+spatula	ملعقة مسطحة			2.86
+ladle	مغرفة			2.66
+whisk	مضرب بيض			3.11
+sieve	منخل			3.0
+funnel	قمع			3.47
+grater	مبشرة			2.51
+peeler	مقشرة			2.48
+colander	مصفاة			2.37
+chopstick	عود طعام			2.22
+apron	مئزر			3.36
+teaspoon	ملعقة شاي			3.3
+tablespoon	ملعقة كبيرة			3.15
+rolling pin	نشابة			4.06
+cutting board	لوح تقطيع			4.52
+corkscrew	فتاحة فلين			2.71
+timer	مؤقت			3.68
+scale	ميزان			4.83
+cookbook	كتاب طبخ			3.36
+recipe	وصفة طعام			4.23
+menu	قائمة طعام			4.26
+coat	معطف			4.36
+jacket	سترة	jacket|hoodie	سترة|سترة بقلنسوة	4.32
+sweater	كنزة			3.78
+hoodie	سترة بقلنسوة			3.4
+blouse	بلوزة			3.38
+suit	بدلة			4.7
+vest	صديري			3.73
+robe	رداء			3.52
+uniform	زي موحد			4.33
+costume	زي تنكري			4.18
+gown	ثوب			3.75
+cloak	عباءة			3.57
+cape	رداء كتف			4.3
+tunic	قميص طويل			3.08
+raincoat	معطف مطر			2.68
+swimsuit	لباس سباحة			3.28
+bikini	بكيني			3.7
+underwear	لباس داخلي			3.96
+diaper	حفاضة			3.49
+pajamas	منامة			3.31
+boot	جزمة			4.19
+sandal	صندل			2.91
+slipper	خف			3.08
+sneaker	حذاء رياضي			3.01
+heel	كعب حذاء			3.84
+sole	نعل			4.29
+shoelace	رباط حذاء			2.35
+stocking	جورب طويل			3.49
+mitten	قفاز بلا أصابع			2.48
+sleeve	كم			3.93
+collar	ياقة			4.04
+pocket	جيب			4.48
+cuff	طرف كم			3.51
+hood	قلنسوة			4.21
+lining	بطانة			3.88
+seam	درزة			3.44
+patch	رقعة			4.2
+buckle	إبزيم			3.5
+strap	حمالة			3.79
+ribbon	شريط زينة			3.81
+necktie	ربطة عنق			2.55
+bowtie	ربطة فراشة			2.4
+veil	نقاب			3.66
+turban	عمامة			2.95
+helmet	خوذة			4.02
+cap	قبعة رياضية			4.51
+mask	قناع			4.31
+headband	عصابة رأس			3.0
+wig	شعر مستعار			3.64
+hairpin	دبوس شعر			2.78
+ring	خاتم			4.81
+pendant	دلاية			3.43
+brooch	بروش			3.04
+bead	خرزة			3.44
+jewel	جوهرة			3.68
+tiara	تاج صغير			2.98
+watch	ساعة يد			5.34
+purse	محفظة نقود			3.95
+handbag	حقيبة يد			3.42
+briefcase	حقيبة مستندات			3.09
+pouch	جراب			3.43
+luggage	أمتعة			3.8
+hanger	شماعة			3.24
+mannequin	دمية عرض			3.06
+needle	إبرة			3.98
+thread	خيط			4.44
+pin	دبوس			4.28
+thimble	كشتبان			2.53
+yarn	غزل			3.6
+silk	حرير			4.11
+wool	صوف			3.91
+leather	جلد مدبوغ			4.35
+linen	نسيج كتاني			3.61
+velvet	مخمل			3.77
+denim	قماش جينز			3.52
+lace	دانتيل			3.82
+satin	أطلس حريري			3.39
+polyester	بوليستر			3.11
+nylon	نايلون			3.42
+vehicle	مركبة			4.76
+van	شاحنة صغيرة			4.78
+minibus	حافلة صغيرة			2.75
+limousine	سيارة ليموزين			3.2
+jeep	سيارة جيب			3.72
+sedan	سيارة سيدان			3.55
+convertible	سيارة مكشوفة			3.55
+trailer	مقطورة			4.32
+caravan	مقطورة سكنية			3.62
+wagon	عربة			3.9
+cart	عربة يد			3.98
+carriage	عربة خيول			3.85
+chariot	عربة حربية			3.29
+sled	مزلجة			3.23
+scooter	سكوتر			3.57
+tricycle	دراجة ثلاثية			2.79
+unicycle	دراجة أحادية			2.37
+wheelchair	كرسي متحرك			3.86
+stroller	عربة أطفال			3.08
+locomotive	قاطرة			3.5
+railway	سكة حديد			4.46
+railroad	خط سكك حديدية			4.32
+subway	مترو			4.05
+tram	ترام			3.46
+monorail	قطار أحادي			2.69
+station	محطة			5.01
+platform	رصيف محطة			4.67
+track	مسار قطار			5.02
+ticket	تذكرة			4.61
+road	طريق			5.24
+highway	طريق سريع			4.49
+street	شارع			5.28
+avenue	جادة			4.43
+alley	زقاق			3.87
+sidewalk	رصيف			3.68
+crossroads	مفترق طرق			3.48
+roundabout	دوار			3.33
+lane	حارة مرور			4.57
+pavement	رصف			3.61
+traffic	مرور			4.85
+stoplight	إشارة مرور			2.33
+sign	لافتة			5.08
+parking lot	موقف سيارات			4.44
+tollbooth	كشك رسوم			2.06
+overpass	جسر علوي			2.96
+ramp	منحدر عبور			3.83
+curb	حافة رصيف			3.79
+pothole	حفرة طريق			2.71
+pedestrian	عابر سبيل			3.71
+tire	إطار عجلة			4.02
+axle	محور عجلة			3.49
+brake	مكبح			3.95
+pedal	دواسة			3.64
+steering wheel	عجلة قيادة			3.83
+engine	محرك			4.84
+motor	محرك كهربائي			4.53
+piston	مكبس			3.47
+gearbox	صندوق تروس			3.2
+windshield	زجاج أمامي			3.41
+bumper	مصد			3.69
+headlight	مصباح أمامي			2.97
+taillight	مصباح خلفي			2.26
+wiper	ماسحة زجاج			2.81
+dashboard	لوحة قيادة			3.33
+seatbelt	حزام أمان			3.07
+exhaust	عادم			3.81
+spark plug	شمعة إشعال			3.76
+hubcap	غطاء عجلة			1.85
+aircraft	مركبة جوية			4.64
+jet	طائرة نفاثة			4.29
+glider	طائرة شراعية			3.09
+biplane	طائرة ثنائية الجناح			2.46
+airship	منطاد			2.88
+drone	طائرة مسيرة			4.0
+spacecraft	مركبة فضائية			3.75
+shuttle	مكوك فضاء			3.9
+cockpit	قمرة قيادة			3.6
+runway	مدرج طائرات			3.92
+propeller	مروحة دفع			3.33
+turbine	توربين			3.63
+hangar	حظيرة طائرات			3.29
+terminal	صالة سفر			4.31
+flight	رحلة جوية			4.86
+pilot	طيار			4.52
+passenger	راكب			4.38
+crew	طاقم			4.7
+mechanic	ميكانيكي			3.79
+driver	سائق	driver|screwdriver	سائق|مفك	4.75
+yacht	يخت			3.82
+ferry	عبارة			4.02
+canoe	زورق كانو			3.5
+kayak	كاياك			3.24
+raft	طوف			3.46
+sailboat	مركب شراعي			2.95
+speedboat	قارب سريع			2.52
+rowboat	قارب تجديف			2.38
+barge	صندل نهري			3.5
+liner	باخرة			3.75
+sail	شراع			4.01
+mast	صاري			3.52
+deck	سطح سفينة			4.41
+hull	هيكل سفينة			4.06
+rudder	دفة			3.2
+oar	مجداف			2.89
+paddle	مجداف يدوي			3.49
+buoy	عوامة			3.0
+dock	حوض سفن			3.99
+pier	رصيف بحري			3.82
+beacon	فنار			3.74
+marina	مرسى يخوت			3.84
+port	مرفأ			4.73
+shipyard	حوض بناء السفن			3.27
+lifeboat	قارب نجاة			3.19
+surfboard	لوح ركوب الأمواج			2.81
+wetsuit	بدلة غوص			2.55
+diver	غواص			3.41
+fisherman	صياد سمك			3.49
+captain	قبطان			4.89
+city	مدينة			5.61
+town	بلدة			5.24
+village	قرية	village	قرية	4.82
+capital	عاصمة			5.01
+suburb	ضاحية			3.81
+neighborhood	حي			4.5
+district	منطقة			5.04
+square	ميدان			4.84
+park	متنزه			5.16
+playground	ساحة لعب			3.79
+skyscraper	ناطحة سحاب			3.2
+apartment block	عمارة			4.45
+elevator	مصعد			3.95
+escalator	سلم كهربائي			3.02
+lobby	بهو			4.03
+corridor	ممر			3.88
+office	مكتب عمل			5.4
+reception	مكتب استقبال			4.23
+counter	منضدة			4.56
+market	سوق			5.29
+supermarket	سوبرماركت			3.78
+shop	متجر			4.88
+mall	مركز تسوق			4.29
+kiosk	كشك			3.0
+bookstore	متجر كتب			3.42
+pharmacy	صيدلية			3.87
+grocery	بقالة			4.06
+boutique	متجر أزياء			3.54
+warehouse	مستودع			4.08
+restaurant	مطعم			4.68
+cafe	مقهى			4.09
+diner	مطعم صغير			3.48
+cafeteria	مقصف			3.44
+bar	حانة			4.94
+pub	حانة شعبية			4.23
+nightclub	ملهى ليلي			3.65
+casino	كازينو			4.16
+theater	مسرح			4.35
+cinema	دار سينما			4.17
+university	جامعة			5.39
+college	كلية			5.27
+campus	حرم جامعي			4.51
+classroom	فصل دراسي			4.15
+library	مكتبة	library|librarian|bookshop	مكتبة|أمين مكتبة|مكتبة بيع	4.86
+laboratory	مختبر			4.31
+kindergarten	روضة أطفال			3.79
+nursery	حضانة			3.89
+gym	صالة رياضة			4.43
+dormitory	سكن طلاب			3.12
+temple	معبد			4.45
+cathedral	كاتدرائية			3.99
+chapel	كنيسة صغيرة			4.03
+shrine	مزار			3.73
+monastery	دير			3.65
+minaret	مئذنة			2.36
+dome	قبة			3.9
+altar	مذبح			3.8
+bell tower	برج جرس			4.24
+cemetery	مقبرة			4.06
+grave	قبر			4.31
+tomb	ضريح			3.89
+monument	نصب			3.9
+memorial	نصب تذكاري			4.41
+ruin	أطلال			4.31
+fortress	حصن			3.77
+dungeon	زنزانة تحت الأرض			3.57
+prison	سجن			4.8
+courthouse	محكمة			3.61
+embassy	سفارة			4.13
+circus	سيرك			3.98
+arena	حلبة			4.33
+gallery	معرض فني			4.49
+exhibition	معرض			4.37
+concert	حفل موسيقي			4.55
+festival	مهرجان			4.72
+carnival	كرنفال			3.86
+parade	موكب			4.16
+fair	معرض شعبي			4.99
+camp	مخيم			4.79
+campsite	موقع تخييم			3.09
+campfire	نار مخيم			3.1
+lodge	نزل			4.08
+motel	فندق طرق			3.61
+resort	منتجع			4.37
+spa	منتجع صحي			3.96
+chalet	شاليه			3.06
+bungalow	منزل أرضي			3.34
+workshop	ورشة			4.15
+mill	طاحونة			4.38
+mine	منجم			5.04
+refinery	مصفاة نفط			3.49
+quarry	مقلع			3.6
+silo	صومعة			3.02
+shed	سقيفة			4.23
+greenhouse	دفيئة			3.78
+vineyard	كرم			3.54
+person	شخص			5.55
+human	إنسان			5.35
+man	رجل			5.82
+woman	امرأة			5.35
+child	طفل			5.3
+baby	رضيع			5.26
+infant	وليد			3.99
+toddler	طفل دارج			3.83
+boy	صبي			5.17
+girl	فتاة			5.38
+mother	أم			5.24
+father	أب			5.26
+parent	والد			4.57
+son	ابن			5.28
+daughter	ابنة			5.07
+brother	أخ			5.11
+sister	أخت			4.95
+grandmother	جدة			4.14
+grandfather	جد			4.24
+grandchild	حفيد			3.13
+uncle	عم			4.45
+aunt	عمة			4.16
+cousin	ابن عم			4.41
+nephew	ابن أخ			4.01
+niece	ابنة أخ			3.82
+husband	زوج			5.0
+wife	زوجة			5.23
+bride	عروس			4.08
+groom	عريس			3.63
+twin	توأم			4.34
+friend	صديق			5.37
+neighbor	جار			4.11
+guest	ضيف			4.58
+host	مضيف			4.77
+stranger	غريب			4.28
+tourist	سائح			4.2
+traveler	مسافر			3.57
+customer	زبون			4.61
+shopper	متسوق			3.19
+visitor	زائر			4.01
+student	طالب	student	طالب	5.02
+pupil	تلميذ			3.81
+professor	أستاذ جامعي			4.9
+principal	مدير مدرسة			4.52
+librarian	أمين مكتبة			3.59
+scientist	عالم علوم			4.21
+researcher	باحث			3.92
+engineer	مهندس			4.5
+architect	مهندس معماري			4.08
+artist	فنان	artist|comedian	فنان|فنان كوميدي	4.8
+writer	كاتب			4.69
+author	مؤلف			4.95
+poet	شاعر			4.21
+actor	ممثل			4.65
+singer	مغن			4.52
+dancer	راقص			3.99
+musician	موسيقي			4.01
+comedian	فنان كوميدي			3.96
+magician	ساحر			3.53
+painter	رسام			3.93
+photographer	مصور			4.28
+journalist	صحفي			4.38
+reporter	مراسل			4.35
+editor	محرر			4.62
+producer	منتج			4.44
+designer	مصمم			4.42
+model	عارض أزياء			5.13
+sculptor	نحات			3.34
+animator	رسام متحرك			2.93
+baker	خباز			4.23
+butcher	جزار			3.75
+waiter	نادل			3.61
+cashier	أمين صندوق			3.57
+barber	حلاق			3.81
+tailor	خياط			3.61
+cobbler	إسكافي			2.82
+carpenter	نجار			3.81
+plumber	سباك			3.36
+electrician	كهربائي			3.26
+gardener	بستاني			3.49
+miner	عامل منجم			3.58
+builder	بناء			3.85
+cleaner	عامل نظافة			3.9
+janitor	بواب			3.2
+maid	خادمة			3.86
+servant	خادم			4.09
+guard	حارس			4.73
+postman	ساعي بريد			3.1
+courier	مندوب توصيل			3.68
+nurse	ممرض	nurse|nursery	ممرض|حضانة	4.4
+surgeon	جراح			4.13
+pharmacist	صيدلي			3.34
+veterinarian	طبيب بيطري			3.19
+patient	مريض			4.77
+therapist	معالج			3.97
+paramedic	مسعف			3.19
+lifeguard	منقذ			3.07
+detective	محقق			4.21
+policeman	شرطي			3.74
+lawyer	محام			4.67
+judge	قاض			4.95
+mayor	عمدة			4.62
+president	رئيس			5.45
+minister	وزير			5.04
+queen	ملكة	queen|king	ملكة|ملك	4.86
+prince	أمير			4.72
+princess	أميرة			4.53
+knight	فارس			4.28
+emperor	إمبراطور			4.25
+athlete	رياضي			4.11
+runner	عداء			4.18
+swimmer	سباح			3.49
+cyclist	دراج			3.58
+boxer	ملاكم			3.74
+wrestler	مصارع			3.52
+coach	مدرب			4.96
+referee	حكم			3.86
+spectator	متفرج			3.51
+champion	بطل			4.62
+head	رأس			5.51
+face	وجه	face	وجه	5.45
+forehead	جبهة			3.87
+cheek	خد			3.96
+chin	ذقن			4.0
+jaw	فك			3.98
+lip	شفة			4.13
+mouth	فم			4.83
+nostril	فتحة أنف			2.77
+eyebrow	حاجب			3.37
+eyelash	رمش			2.84
+eyelid	جفن			3.01
+eyeball	مقلة			3.1
+retina	شبكية			3.4
+skull	جمجمة			4.09
+mustache	شارب			3.41
+neck	رقبة			4.63
+throat	حلق			4.3
+shoulder	كتف			4.5
+arm	ذراع			4.73
+elbow	مرفق			3.84
+wrist	معصم			4.01
+thumb	إبهام			4.01
+fist	قبضة			3.89
+fingernail	ظفر			2.73
+knuckle	مفصل إصبع			3.22
+chest	صدر			4.52
+back	ظهر			6.04
+waist	خصر			3.96
+hip	ورك			4.46
+leg	ساق			4.66
+thigh	فخذ			3.73
+knee	ركبة			4.33
+ankle	كاحل			3.97
+toe	إصبع قدم			4.07
+shin	قصبة الساق			3.69
+spine	عمود فقري			3.93
+body	جسم			5.4
+skin	جلد			4.91
+bone	عظم	bone|skeleton	عظم|هيكل عظمي	4.47
+skeleton	هيكل عظمي			3.8
+rib	ضلع			3.59
+muscle	عضلة			4.44
+joint	مفصل			4.71
+tendon	وتر			3.31
+nerve	عصب			4.19
+blood	دم	blood|vampire	دم|مصاص دماء	5.1
+vein	وريد			3.77
+artery	شريان			3.65
+lung	رئة			4.1
+kidney	كلية بشرية			4.03
+stomach	معدة			4.42
+intestine	أمعاء			3.23
+pancreas	بنكرياس			3.14
+bladder	مثانة			3.62
+organ	عضو جسدي			4.14
+belly	بطن			4.1
+cell	خلية			4.87
+bacteria	بكتيريا			4.19
+virus	فيروس			4.42
+germ	جرثومة			3.2
+parasite	طفيلي			3.51
+sweat	عرق			4.14
+tear	دمعة			4.35
+saliva	لعاب			3.35
+breath	نفس			4.52
+wound	جرح			4.24
+scar	ندبة			3.77
+bruise	كدمة			3.18
+blister	نفطة			3.0
+rash	طفح جلدي			3.67
+pimple	بثرة			2.83
+freckle	نمشة			2.36
+wrinkle	تجعيدة			3.12
+fingerprint	بصمة إصبع			3.49
+footprint	أثر قدم			3.52
+medicine	دواء			4.73
+pill	حبة دواء			4.03
+capsule	كبسولة			3.7
+vaccine	لقاح			4.0
+syringe	حقنة			3.27
+bandage	ضمادة			3.24
+plaster	جبيرة			3.53
+crutch	عكاز			2.9
+stretcher	نقالة			3.23
+thermometer	ميزان حرارة			3.22
+stethoscope	سماعة طبيب			2.66
+x ray	أشعة سينية			4.57
+clinic	عيادة			4.21
+scalpel	مشرط			2.76
+pacifier	لهاية			2.64
+pen	قلم			4.38
+marker	قلم تحديد			3.87
+crayon	قلم تلوين			3.05
+ink	حبر			4.07
+paper	ورق			5.07
+page	صفحة			5.12
+chapter	فصل كتاب			4.65
+dictionary	قاموس			4.02
+encyclopedia	موسوعة			3.52
+magazine	مجلة			4.74
+novel	رواية			4.63
+comic	قصة مصورة			4.42
+story	قصة			5.45
+poem	قصيدة			4.25
+letter	رسالة			4.95
+postcard	بطاقة بريدية			3.44
+card	بطاقة			5.04
+invitation	دعوة			4.14
+certificate	شهادة			4.29
+passport	جواز سفر			4.05
+document	وثيقة			4.5
+report	تقرير			5.32
+file	ملف			4.75
+folder	مجلد			3.74
+binder	حافظة أوراق			3.32
+clipboard	لوح كتابة			2.89
+label	ملصق تعريفي			4.43
+sticker	ملصق لاصق			3.71
+receipt	إيصال			3.92
+invoice	فاتورة			3.27
+blackboard	سبورة سوداء			3.02
+whiteboard	سبورة بيضاء			2.86
+chalkboard	سبورة			2.77
+atlas	أطلس			3.8
+chart	مخطط			4.47
+graph	مخطط بياني			4.05
+diagram	رسم توضيحي			3.85
+sketch	رسم أولي			4.04
+drawing	رسمة			4.58
+paint	طلاء			4.52
+paintbrush	فرشاة رسم			2.62
+canvas	قماش رسم			3.96
+easel	حامل لوحة			2.68
+palette	لوحة ألوان			3.74
+glue	صمغ			3.8
+tape	شريط لاصق			4.44
+stapler	دباسة			2.53
+paperclip	مشبك ورق			2.32
+rubber band	رباط مطاطي			4.15
+pencil case	مقلمة			3.94
+sharpener	مبراة			2.53
+protractor	منقلة			2.06
+ruler	مسطرة			3.84
+highlighter	قلم تمييز			2.83
+bookmark	علامة كتاب			3.04
+textbook	كتاب مدرسي			3.77
+workbook	كراسة تمارين			2.85
+money	مال	money	مال	5.64
+coin	قطعة نقدية			4.19
+banknote	ورقة نقدية			2.49
+cash	نقود			4.92
+check	شيك			5.31
+credit card	بطاقة ائتمان			4.72
+safe	خزنة			5.07
+vault	خزينة			3.9
+treasure	كنز			4.17
+goldsmith	صائغ			3.21
+laptop	حاسوب محمول			4.23
+desktop	حاسوب مكتبي			3.93
+tablet	حاسوب لوحي			4.05
+smartphone	هاتف ذكي			4.06
+cellphone	هاتف محمول			3.65
+monitor	شاشة حاسوب			4.37
+screen	شاشة			4.85
+mousepad	بساط فأرة			2.05
+touchpad	لوحة لمس			2.49
+joystick	عصا تحكم			2.87
+speaker	مكبر صوت			4.49
+earphone	سماعة أذن			2.49
+headset	سماعة رأس			3.54
+charger	شاحن			3.64
+adapter	محول توصيل			3.6
+remote control	جهاز تحكم			4.37
+modem	مودم			3.4
+antenna	هوائي			3.77
+receiver	مستقبل إشارة			4.09
+processor	معالج حاسوب			3.87
+chip	شريحة إلكترونية			4.31
+circuit	دائرة كهربائية			4.47
+sensor	مستشعر			3.92
+transistor	ترانزستور			3.21
+diode	صمام ثنائي			3.06
+capacitor	مكثف			3.17
+resistor	مقاوم			3.01
+laser	ليزر			4.2
+scanner	ماسح ضوئي			3.56
+projector	جهاز عرض			3.41
+lens	عدسة			4.17
+tripod	حامل ثلاثي			3.18
+film	فيلم			5.2
+video	فيديو			5.43
+cassette	شريط كاسيت			3.4
+record	أسطوانة موسيقية			5.21
+disc	قرص			4.13
+album	ألبوم			5.02
+soundtrack	موسيقى تصويرية			3.93
+harp	قيثارة			3.4
+cello	تشيلو			3.29
+viola	فيولا			3.54
+banjo	بانجو			3.27
+mandolin	مندولين			2.78
+ukulele	أوكوليلي			3.01
+saxophone	ساكسفون			3.15
+clarinet	كلارينيت			3.12
+oboe	أوبوا			2.69
+accordion	أكورديون			3.09
+harmonica	هارمونيكا			2.97
+trombone	ترومبون			2.97
+tuba	توبا			2.84
+tambourine	دف			2.64
+cymbal	صنج			2.59
+gong	غونغ			3.45
+xylophone	إكسيلوفون			2.37
+lute	عود			2.87
+bagpipe	مزمار القربة			2.35
+orchestra	أوركسترا			4.01
+choir	جوقة			3.88
+band	فرقة موسيقية			4.92
+conductor	قائد أوركسترا			3.8
+pianist	عازف بيانو			3.48
+guitarist	عازف غيتار			3.63
+violinist	عازف كمان			3.1
+drummer	قارع طبل			3.68
+song	أغنية			5.26
+melody	لحن			3.81
+toy	لعبة			4.3
+puppet	دمية متحركة			3.8
+teddy bear	دب محشو			3.82
+yoyo	يويو			2.59
+spinner	دوامة			3.36
+block	مكعب لعب			4.88
+domino	قطعة دومينو			3.23
+game die	حجر نرد			4.98
+swing	أرجوحة			4.34
+slide	زحليقة			4.3
+seesaw	أرجوحة توازن			2.47
+trampoline	ترامبولين			3.14
+carousel	دوامة خيل			3.21
+rollercoaster	أفعوانية			3.15
+sandbox	صندوق رمل			3.02
+juggler	بهلوان كرات			2.55
+acrobat	بهلوان			2.72
+tennis	تنس			4.35
+volleyball	كرة طائرة			3.85
+baseball	بيسبول			4.54
+rugby	رغبي			4.4
+hockey	هوكي			4.42
+golf	غولف			4.56
+badminton	ريشة طائرة			3.28
+bowling	بولينغ			4.05
+archery	رماية بالقوس			3.25
+racket	مضرب			3.33
+baseball bat	عصا بيسبول			4.1
+puck	قرص هوكي			3.63
+goal	مرمى			5.06
+hoop	طوق			3.41
+net	شبكة			4.76
+whistle	صفارة			3.88
+scoreboard	لوحة نتائج			3.21
+jersey	قميص رياضي			4.66
+cleat	حذاء مسنن			2.37
+ski	زلاجة			4.13
+snowboard	لوح تزلج ثلجي			3.01
+skate	حذاء تزلج			3.74
+rollerblade	حذاء بعجلات			1.82
+dumbbell	ثقل يدوي			2.63
+treadmill	جهاز مشي			3.35
+mat	حصيرة			3.84
+baton	عصا تتابع			3.64
+hurdle	حاجز			3.41
+race	سباق			5.08
+marathon	ماراثون			4.16
+tournament	بطولة			4.56
+match	مباراة			5.13
+team	فريق			5.67
+player	لاعب			5.19
+winner	فائز			4.8
+crowd	حشد			4.7
+audience	جمهور			4.73
+tool	أداة			4.56
+screwdriver	مفك			3.13
+wrench	مفتاح ربط			3.37
+spanner	مفتاح صواميل			2.58
+chisel	إزميل			2.96
+axe	فأس			3.79
+pliers	كماشة			2.9
+clamp	مشبك			3.45
+toolbox	صندوق أدوات			2.99
+bolt	مسمار لولبي			4.04
+washer	حلقة معدنية			3.34
+rivet	برشام			2.69
+nail	مسمار			4.21
+hook	خطاف			4.37
+gear	ترس			4.46
+pulley	بكرة			2.92
+lever	رافعة يدوية			3.64
+machine	آلة	machine|washing machine	آلة|غسالة	4.9
+generator	مولد			3.94
+pump	مضخة			4.28
+compressor	ضاغط			3.38
+conveyor	سير ناقل			3.28
+crane	رافعة			3.92
+bulldozer	جرافة			2.88
+excavator	حفارة			2.7
+forklift	رافعة شوكية			2.87
+plow	محراث			3.21
+rake	مشط زراعي			3.38
+hoe	معزقة			3.25
+sickle	منجل			3.15
+scythe	منجل طويل			2.78
+wheelbarrow	عربة حديقة			2.66
+hose	خرطوم			3.73
+sprinkler	رشاش ماء			3.05
+watering can	مرش ماء			3.57
+lawnmower	جزازة عشب			2.7
+chainsaw	منشار آلي			3.2
+sleeping bag	كيس نوم			4.36
+binoculars	منظار مزدوج			3.1
+cooler	مبرد طعام			3.96
+thermos	حافظة حرارة			2.65
+barrel	برميل			4.17
+crate	صندوق خشبي			3.47
+pallet	منصة تحميل			3.12
+sack	كيس كبير			3.91
+parcel	طرد			3.67
+package	عبوة			4.46
+bundle	حزمة			3.93
+roll	لفافة			4.75
+stack	رصة			4.05
+pile	كومة			4.14
+string	خيط رفيع			4.4
+cord	حبل قصير			3.98
+knot	عقدة			3.72
+loop	حلقة			4.29
+mesh	نسيج شبكي			3.75
+rod	قضيب			4.14
+pole	عمود طويل			4.23
+stick	عصا			4.76
+flag	علم			4.58
+banner	راية			4.12
+badge	شارة			4.02
+logo	شعار			4.28
+shield	درع			4.3
+symbol	رمز			4.31
+emblem	شعار نبالة			3.58
+token	قطعة رمزية			3.82
+dragon	تنين			4.41
+unicorn	وحيد القرن الخرافي			3.54
+monster	وحش			4.49
+fairy	جنية			4.08
+giant	عملاق			4.62
+dwarf	قزم			3.75
+elf	جني			3.65
+mermaid	حورية بحر			3.47
+vampire	مصاص دماء			4.03
+werewolf	مستذئب			3.33
+ghost	شبح			4.42
+angel	ملاك			4.45
+demon	شيطان			4.06
+witch	ساحرة			4.11
+wizard	ساحر خرافي			3.93
+genie	مارد			3.41
+zombie	زومبي			3.94
+mummy	مومياء			3.57
+alien	كائن فضائي			4.29
+pirate	قرصان			3.96
+cowboy	راعي بقر			3.85
+superhero	بطل خارق			3.85
+villain	شرير			3.88
+ninja	نينجا			3.87
+samurai	ساموراي			3.65
+adventurer	مغامر			3.18
+explorer	مستكشف			3.85
+wedding	زفاف			4.83
+party	حفلة			5.49
+birthday	عيد ميلاد			4.76
+picnic	نزهة			3.8
+holiday	عطلة			4.66
+gift	هدية			4.78
+confetti	قصاصات ملونة			3.03
+firework	لعبة نارية			2.96
+bouquet	باقة			3.41
+cross	صليب			5.0
+crescent	هلال			3.57
+triangle	مثلث			3.93
+circle	دائرة			4.55
+rectangle	مستطيل			3.24
+oval	شكل بيضاوي			3.98
+cube	مكعب			3.82
+sphere	كرة مجسمة			3.91
+cone	مخروط			3.83
+cylinder	أسطوانة			3.99
+spiral	لولب			3.85
+rhombus	معين			2.12
+arrow	سهم			4.13
+dot	نقطة			4.05
+line	خط			5.49
+stripe	شريط			3.51
+spot	بقعة			4.89
+pattern	نمط			4.56
+grid	شبكة مربعات			4.18
+atom	ذرة كيميائية			3.72
+molecule	جزيء			3.67
+proton	بروتون			3.42
+neutron	نيوترون			3.44
+electron	إلكترون			3.82
+particle	جسيم			3.9
+nucleus	نواة			3.59
+protein	بروتين			4.53
+vitamin	فيتامين			4.01
+enzyme	إنزيم			3.82
+liquid	سائل			4.39
+solid	جسم صلب			4.73
+bubble	فقاعة			4.16
+droplet	قطرة			2.74
+foam	رغوة			3.78
+acid	حمض			4.45
+chemical	مادة كيميائية			4.57
+solution	محلول			4.84
+mixture	خليط			4.18
+fabric	نسيج			4.08
+rug	بساط			3.72
+tapestry	نسيج جداري			3.24
+embroidery	تطريز			3.24
+patchwork	نسيج مرقع			3.1
+braid	ضفيرة			3.24
+tassel	شرابة			2.69
+fringe	هدب			3.86
+buttonhole	عروة زر			2.18
+sawdust	نشارة خشب			2.85
+plywood	خشب رقائقي			3.29
+cardboard	ورق مقوى			3.66
+paper bag	كيس ورقي			4.61
+wax	شمع			3.92
+resin	راتنج			3.61
+tar	قطران			3.63
+asphalt	أسفلت			3.53
+plasterboard	لوح جبس			2.07
+garbage	قمامة			4.18
+rubbish	نفايات			3.87
+litter	مخلفات			3.71
+scrap	خردة			3.9
+junk	متاع تالف			4.03
+sewage	مياه صرف			3.55
+compost	سماد عضوي			3.21
+fertilizer	سماد			3.42
+manure	روث			3.2
+pesticide	مبيد			3.25
+winery	مصنع نبيذ			3.3
+brewery	مصنع جعة			3.66
+dairy	معمل ألبان			4.09
+slaughterhouse	مسلخ			2.94
+fishery	مصيدة أسماك			3.22
+plantation	مزرعة محاصيل			3.72
+ranch	مزرعة ماشية			4.03
+mantis	سرعوف			3.11
+tarantula	رتيلاء			2.72
+leech	علقة			3.17
+millipede	ألفية الأرجل			1.88
+grub	يرقة خنفساء			3.12
+maggot	يرقة ذبابة			2.78
+silkworm	دودة قز			2.4
+firefly	يراعة			3.13
+bumblebee	نحلة طنانة			2.92
+puffin	ببغاء البحر			2.66
+emu	إيمو			3.05
+buzzard	حوام			2.83
+swift	سمامة			4.15
+wagtail	ذعرة			2.02
+meerkat	ميركات			2.49
+aardvark	خنزير الأرض			2.39
+panther	نمر أسود			3.65
+kumquat	برتقال ذهبي			1.86
+pomelo	بوملي			1.79
+durian	دوريان			2.58
+dragonfruit	فاكهة التنين			1.49
+jackfruit	جاك فروت			2.2
+starfruit	فاكهة النجمة			1.42
+gooseberry	عنب الثعلب			2.53
+currant	كشمش			2.51
+boysenberry	توت بويزن			1.73
+scallop	محار مروحي			2.75
+cuttlefish	سيبيا			2.53
+halibut	هلبوت			2.71
+haddock	حدوق			2.83
+krill	كريل			2.63
+plankton	عوالق			3.05
+crepe	كريب			2.87
+sundae	مثلجات بالصلصة			2.76
+truffle	كمأة			3.06
+mousse	حلوى رغوية			2.96
+custard	كاسترد			3.17
+popsicle	مثلجة بعصا			2.82
+porthole	كوة سفينة			2.28
+turnstile	بوابة دوارة			2.39
+gateway	مدخل رئيسي			3.83
+drawbridge	جسر متحرك			2.61
+moat	خندق			3.12
+pavilion	جناح عرض			3.62
+gazebo	كشك حديقة			2.71
+hedge	سياج نباتي			3.74
+hair	شعرة	hair|hairbrush|hairdryer|wig|hairpin	شعرة|فرشاة شعر|مجفف شعر|شعر مستعار|دبوس شعر	5.08
+handlebar	مقود دراجة			2.53
+doormat	ممسحة باب			2.65
+doorstep	عتبة باب			3.5
+birdhouse	بيت طائر			2.32
+birdcage	قفص طيور			2.45
+sandcastle	قلعة رملية			2.27
+lampshade	غطاء مصباح			2.27
+base	قاعدة			5.05
+board	لوح			5.24
+snowball	كرة ثلج			3.18
+snowmobile	عربة ثلجية			2.75
+sunglasses	نظارة شمسية			3.72
+backyard	فناء خلفي			3.87
+bookcase	خزانة كتب			2.78
+bookshelf	رف كتب			2.92
+bookshop	مكتبة بيع			3.11
+bookend	مسند كتب			2.13
+bookworm	دودة كتب			2.58
+matchbox	علبة ثقاب			2.67
+wallpaper	ورق حائط			3.69
+seashell	صدفة بحرية			2.39
+seaside	شاطئ بحري			3.58
+seashore	ساحل البحر			2.92
+sandstorm	عاصفة رملية			2.73
+sandpaper	ورق صنفرة			2.73
+driftwood	خشب طاف			2.72
+firewood	حطب			3.16
+drift	كومة ثلج			3.82
+ice cube	مكعب ثلج			3.79
+doorframe	إطار باب			2.03
+windowpane	لوح زجاج نافذة			2.04
+mantel	رف مدفأة			2.91
+lampstand	حامل مصباح			1.41
+candlestick	شمعدان			2.79
+keyhole	ثقب مفتاح			2.83
+keychain	سلسلة مفاتيح			2.76
+landmark	معلم بارز			3.89
+clocktower	برج ساعة			1.93
+footpath	ممر مشاة			2.99
+footbridge	جسر مشاة			2.63
+rooftop	سطح منزل			3.55
+treehouse	بيت شجرة			2.91
+hilltop	قمة تل			3.08
+pool	حوض سباحة			4.67
+light	ضوء			5.33
+skatepark	ساحة تزلج			2.46
+surf	موج متكسر			3.86
+deckchair	كرسي شاطئ			1.77
+doorstop	مصد باب			2.16
+yam	يام			3.04
+parsnip	جزر أبيض			2.41
+chard	سلق			2.71
+kale	كرنب أجعد			3.38
+horseradish	فجل حار			2.68
+rhubarb	راوند			2.97
+chive	ثوم معمر			2.21
+anise	يانسون			2.65
+fennel	شمر			2.96
+sesame	سمسم			3.46
+quinoa	كينوا			3.01
+sorghum	ذرة رفيعة			2.83
+tapioca	تابيوكا			2.62
+tofu	توفو			3.29
+tahini	طحينة			2.31
+pesto	بيستو			2.88
+salsa	صلصة حارة			3.53
+couscous	كسكس			2.6
+risotto	ريزوتو			2.87
+gnocchi	نوكي			2.53
+ramen	رامن			3.35
+nacho	ناتشو			3.02
+quiche	كيش			2.62
+fondue	فوندو			2.59
+gelato	جيلاتو			2.78
+macaroon	بسكويت اللوز			2.05
+churro	تشورو			2.18
+tiramisu	تيراميسو			2.46
+baklava	بقلاوة			2.36
+nougat	نوجا			2.57
+marzipan	مرصبان			2.46
+macadamia	مكاديميا			2.53
+marmalade	مربى حمضيات			2.89
+molasses	دبس			3.0
+kefir	كفير			2.13
+mozzarella	موزاريلا			3.1
+cheddar	شيدر			3.29
+parmesan	بارميزان			3.17
+feta	فيتا			2.79
+ricotta	ريكوتا			2.68
+salami	سلامي			2.88
+schnitzel	شنيتزل			2.39
+barracuda	باراكودا			2.78
+pufferfish	سمكة منتفخة			1.98
+marlin	مرلين			3.01
+flounder	سمك مفلطح			2.78
+anemone	شقائق النعمان			2.56
+biologist	عالم أحياء			3.35
+physicist	عالم فيزياء			3.42
+geologist	عالم جيولوجيا			3.21
+astronomer	عالم فلك			3.16
+historian	مؤرخ			3.9
+archaeologist	عالم آثار			3.12
+botanist	عالم نبات			2.89
+zoologist	عالم حيوان			2.51
+linguist	لغوي			2.87
+surveyor	مساح			3.36

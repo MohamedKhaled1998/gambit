@@ -22,6 +22,8 @@ export const ar: Dictionary = {
 
     "shell.seriesScore": "نتيجة السلسلة {score}",
 
+    "home.credits": "شكر وتقدير",
+    "home.murmurCredit": "اخترنا للعبة «الهمس» كلمات إنجليزية من wordfreq لروب سبير والمساهمين معه وأضفنا ترجماتها العربية. تتاح البيانات الأصلية وقائمة الكلمات باللغتين بموجب رخصة CC BY-SA 4.0.",
     "home.phase": "أهلًا وسهلًا",
     "home.kickerDuel": "حفلة تنكرية لاثنين",
     "home.kickerSalon": "حفلة تنكرية لثلاثة إلى ثمانية",

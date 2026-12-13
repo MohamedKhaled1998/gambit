@@ -8,3 +8,4 @@ coverage/
 /.sandcastle-*.md
 .env
 .env.*
+/.venv/
