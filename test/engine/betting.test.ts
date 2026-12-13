@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MASKED_HAND_SETTINGS as S } from "../../src/engine/masked-hand/deal";
 import {
   actBetting, bettingDeadline, bettingPresence, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
-} from "../../src/engine/masked-hand/betting";
+} from "../../src/engine/betting";
 
+const S = { minimumBet: [1, 2], raises: 4, turnMs: 20_000 };
 const seats = ["ana", "ben"];
 const open = (stacks = { ana: 59, ben: 59 }, first = "ana", now = 0) => openBetting(S, seats, stacks, first, () => true, now);
 const act = (s: BettingState, guest: string, action: BettingAction, now = 0) => {
@@ -16,7 +16,7 @@ const reason = (s: BettingState, guest: string, action: BettingAction) => {
   return r.ok ? null : r.reason;
 };
 
-describe("the Masked Hand's betting", () => {
+describe("the shared betting", () => {
   it("fixes the cap at the smaller stack after the ante", () => {
     expect(open({ ana: 59, ben: 20 }).cap).toBe(20);
   });

@@ -10,7 +10,7 @@ import {
 } from "./accusation";
 import {
   actBetting, bettingDeadline, bettingPresence, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
-} from "./betting";
+} from "../betting";
 import { dealCards, targetFor } from "./deal";
 
 export type MaskedHandAct = BettingAction | { type: "accuse"; accusation: Accusation | null };
@@ -268,7 +268,7 @@ function step(s: MaskedHandState, at: number): void {
     s.announced = null;
     openDeal(s, at);
   } else if (s.step === "dealt") {
-    s.betting = openBetting(s.def, s.atTable, stacksAfterAnte(s), s.first, (g) => s.here[g]!, at);
+    s.betting = openBetting({ minimumBet: s.def.minimumBet, raises: s.def.raises, turnMs: Math.round(s.def.turnSeconds * 1000) }, s.atTable, stacksAfterAnte(s), s.first, (g) => s.here[g]!, at);
     afterBetting(s, at);
   } else if (s.step === "turned") {
     s.betting = openRound(s.betting!, at);

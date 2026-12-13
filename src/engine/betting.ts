@@ -1,6 +1,12 @@
-import type { GuestId } from "../../shared/types";
-import { nextInTurn, startTurn, turnDeadline, turnExpired, turnPresence, type Turn } from "../turn-order";
-import type { MaskedHandSettings } from "./deal";
+import type { GuestId } from "../shared/types";
+import { nextInTurn, startTurn, turnDeadline, turnExpired, turnPresence, type Turn } from "./turn-order";
+
+/** What a match type sets for its betting: the minimum bet of each round, how many raises a round allows, and how long a turn lasts. The ante is the caller's, taken before betting opens. */
+export interface BettingOptions {
+  minimumBet: readonly number[];
+  raises: number;
+  turnMs: number;
+}
 
 /** What a guest may do on their turn: bet or raise to a round total, call, or fold. There is no checking. */
 export type BettingAction = { type: "bet"; to: number } | { type: "call" } | { type: "fold" };
@@ -41,7 +47,6 @@ export interface BettingState {
   winner?: GuestId;
 }
 
-const ms = (seconds: number) => Math.round(seconds * 1000);
 const current = (s: BettingState) => Math.max(0, ...s.inDeal.map((g) => s.bets[g]!));
 
 /** Who acts first in a Deal: the drawn first seat on the first Deal, then the next seat in turn for each Deal, skipping guests not in. */
@@ -53,7 +58,7 @@ export function firstToAct(seats: readonly GuestId[], start: GuestId, dealIndex:
 
 /** Opens the first betting round of a Deal. `stacks` are what each guest has after the ante. */
 export function openBetting(
-  settings: MaskedHandSettings,
+  options: BettingOptions,
   seats: readonly GuestId[],
   stacks: Record<GuestId, number>,
   first: GuestId,
@@ -65,9 +70,9 @@ export function openBetting(
     seats: [...seats],
     inDeal: [...seats],
     cap: Math.min(...seats.map((g) => stacks[g]!)),
-    minimumBet: settings.minimumBet,
-    maxRaises: settings.raises,
-    turnMs: ms(settings.turnSeconds),
+    minimumBet: [...options.minimumBet],
+    maxRaises: options.raises,
+    turnMs: options.turnMs,
     round: 0,
     bets: { ...zero },
     committed: { ...zero },
