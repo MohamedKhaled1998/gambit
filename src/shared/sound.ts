@@ -29,6 +29,14 @@ export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {
   "murmur-echo": { kind: "public", onScreen: false },
   /** The Murmur: one shared cue when beat 2 opens and right Hunches are marked. */
   "murmur-reveal": { kind: "public", onScreen: false },
+  /** The Brim: a chip clack as a bet goes in; the bets are in front of every guest, so it tells nothing hidden. */
+  "brim-chip": { kind: "public", onScreen: false },
+  /** The Brim: a card snap as cards are dealt, turned up or poured, all of them face up or dealt face down. */
+  "brim-card": { kind: "public", onScreen: false },
+  /** The Brim: a swish as a guest folds. */
+  "brim-fold": { kind: "public", onScreen: false },
+  /** The Brim: a rattle of chips as the pot is paid. */
+  "brim-payout": { kind: "public", onScreen: false },
 };
 
 /** The Host's phone is always the Speaker; another guest with the switch on is In person; the rest are remote. */
@@ -95,6 +103,19 @@ export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
     const echoLanded = after.keeping === before.keeping && after.veil === before.veil && before.echoIndex === null && after.echoIndex !== null;
     if (echoLanded) cues.push("murmur-echo");
     if (after.step === "reveal2" && before.step !== "reveal2") cues.push("murmur-reveal");
+    return cues;
+  }
+  if (before?.type === "brim" && after?.type === "brim") {
+    const cues: CueId[] = [];
+    const sameDeal = before.deal === after.deal;
+    const ups = (v: typeof before) => Object.values(v.up).reduce((n, cards) => n + cards.length, 0);
+    const bets = (v: typeof before) => Object.values(v.bets).reduce((n, b) => n + b, 0);
+    if (sameDeal && bets(after) > bets(before)) cues.push("brim-chip");
+    if (!sameDeal || ups(after) > ups(before)) cues.push("brim-card");
+    // A Duel's fold ends the Deal at once, so the next Deal opening from a betting turn is that fold.
+    if (sameDeal ? after.folded.length > before.folded.length : before.step === "betting") cues.push("brim-fold");
+    // The pot is paid as the showdown opens, or at once when a fold ends a Deal; a Brimming Table showing a guest go out has paid it already.
+    if (sameDeal ? after.step === "showdown" && before.step !== "showdown" : before.step !== "showdown" && before.step !== "announced") cues.push("brim-payout");
     return cues;
   }
   return [];

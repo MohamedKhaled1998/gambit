@@ -15,6 +15,9 @@
 //     --pageant parade|search|reveal   The Pageant or The Cavalcade (--match): seat at a Procession step
 //     --pageant-procession N         seat at Procession N (1–3; default 1, requires --pageant)
 //     --step STEP           The Murmur (--match the-murmur): choosing | search | hunch | reveal1 | reveal2 (default: choosing)
+//     --brim pick|bet|refill   The Brim (--match the-brim, or the-brimming-table): seat at the Pick, at the browser's own betting turn, or at a
+//                           Refill. The scripted guests (and the browser's seat, for bet and refill) have picked and bet; mind the clocks: the Pick
+//                           is 15 s, a betting turn 20 s, a Refill 10 s, so open the link at once
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -40,6 +43,7 @@ const { values: opt } = parseArgs({
     pageant: { type: "string" },
     "pageant-procession": { type: "string", default: "1" },
     step: { type: "string" },
+    brim: { type: "string" },
     browser: { type: "string", default: "last" },
     base: { type: "string", default: "http://localhost:8787" },
   },
@@ -49,11 +53,14 @@ if (!STEPS.includes(opt.to)) throw new Error(`--to must be one of ${STEPS.join("
 if (opt.pageant && (!["parade", "search", "reveal"].includes(opt.pageant) || opt.to !== "play" || !["the-pageant", "the-cavalcade"].includes(opt.match))) {
   throw new Error("--pageant requires --to play and --match the-pageant or the-cavalcade, and must be parade, search or reveal");
 }
+if (opt.brim && (!["pick", "bet", "refill"].includes(opt.brim) || opt.to !== "play" || !["the-brim", "the-brimming-table"].includes(opt.match))) {
+  throw new Error("--brim requires --to play and --match the-brim or the-brimming-table, and must be pick, bet or refill");
+}
 const procession = Number(opt["pageant-procession"]);
 if (![1, 2, 3].includes(procession) || (procession !== 1 && !opt.pageant)) {
   throw new Error("--pageant-procession requires --pageant and must be 1 to 3");
 }
-const kind = opt.kind ?? (opt.match === "the-cavalcade" || opt.match === "the-murmur" ? "salon" : "duel");
+const kind = opt.kind ?? (opt.match === "the-cavalcade" || opt.match === "the-murmur" || opt.match === "the-brimming-table" ? "salon" : "duel");
 const salon = kind === "salon";
 const count = Number(opt.guests ?? (salon ? 4 : 2));
 const NAMES = ["Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"].slice(0, count);
@@ -238,6 +245,41 @@ if (reach("play") && opt.step && murmurView()) {
         await waitForMurmur(() => murmurView()?.step === "reveal1" || murmurView()?.step === "reveal2");
         if (targetStep === "reveal2") await waitForMurmur(() => murmurView()?.step === "reveal2", 4000);
       }
+    }
+  }
+}
+
+// The Brim: the Pick (the browser's seat unpicked), a betting turn (the browser's seat to act), or a Refill (the browser's seat unsealed).
+const brimView = () => (host.view?.match?.view?.type === "brim" ? host.view.match.view : null);
+const waitForBrim = async (pred, timeoutMs = 30000) => {
+  const start = Date.now();
+  while (!pred() && Date.now() - start < timeoutMs) await sleep(100);
+  if (!pred()) throw new Error(`The Brim never reached the step; it is at "${brimView()?.step}"`);
+};
+const seatOf = (guest) => guests.find((g) => g.view?.you === guest);
+if (reach("play") && opt.brim && brimView()) {
+  // The Deal and brim are shown for 3 s, then the Pick opens.
+  await waitForBrim(() => brimView()?.step === "picking");
+  if (opt.brim !== "pick") {
+    // Everyone picks their first card, the browser's seat too (it takes the seat over afterwards).
+    guests.forEach((g) => g.act({ type: "pick", card: 0 }));
+    await waitForBrim(() => brimView()?.step === "betting");
+    // Scripted guests bet to 2 and call until it is the browser's turn (or, for a Refill, until the round is level).
+    const mineTurn = () => brimView()?.turn?.guest === browser.view?.you;
+    // Round a table of any size: the first to act bets 2, then each guest in turn calls it.
+    const actNext = async () => {
+      const guest = brimView().turn.guest;
+      const open = Math.max(...Object.values(brimView().bets)) > 0;
+      seatOf(guest).act(open ? { type: "call" } : { type: "bet", to: 2 });
+      await waitForBrim(() => brimView()?.step !== "betting" || brimView()?.turn?.guest !== guest);
+    };
+    if (opt.brim === "bet") {
+      while (!mineTurn()) await actNext();
+    } else {
+      while (brimView()?.step === "betting") await actNext();
+      // Scripted guests pour; the browser's seat stays unsealed.
+      guests.filter((g) => g !== browser).forEach((g) => g.act({ type: "refill", choice: "pour" }));
+      await sleep(300);
     }
   }
 }

@@ -109,12 +109,40 @@ export function stopSpeaking(): void {
 /** The notes of each cue, by id. */
 const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880], "pageant-search": [392], "murmur-echo": [523.25], "murmur-reveal": [587.33, 783.99] };
 
+/** The Brim's cues are placeholder noise bursts (a chip clack, a card snap, a fold swish, a rattle of chips); sampled sounds replace them later. */
+const NOISE: Record<CueId, { bursts: number; gap: number; seconds: number; hz: number; q: number; gain: number; type: BiquadFilterType }> = {
+  "brim-chip": { bursts: 3, gap: 0.05, seconds: 0.035, hz: 3400, q: 6, gain: 0.9, type: "bandpass" },
+  "brim-card": { bursts: 1, gap: 0, seconds: 0.06, hz: 1700, q: 1.5, gain: 0.6, type: "bandpass" },
+  "brim-fold": { bursts: 2, gap: 0.12, seconds: 0.24, hz: 2000, q: 0.7, gain: 0.3, type: "lowpass" },
+  "brim-payout": { bursts: 8, gap: 0.04, seconds: 0.035, hz: 3600, q: 6, gain: 0.7, type: "bandpass" },
+};
+
 /** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */
 export function playCue(cue: CueId, role: SoundRole): void {
   const kind = CUES[cue]?.kind;
   const volume = kind ? cueVolume(role, kind) : 0;
   const c = awake();
   if (!c || !master || volume === 0) return;
+  const noise = NOISE[cue];
+  if (noise) {
+    for (let i = 0; i < noise.bursts; i++) {
+      const len = Math.max(1, Math.floor(c.sampleRate * noise.seconds));
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let k = 0; k < len; k++) data[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, noise.type === "lowpass" ? 1.5 : 4);
+      const src = c.createBufferSource();
+      const filter = c.createBiquadFilter();
+      const g = c.createGain();
+      src.buffer = buf;
+      filter.type = noise.type;
+      filter.frequency.value = noise.hz * (0.8 + Math.random() * 0.4);
+      filter.Q.value = noise.q;
+      g.gain.value = noise.gain * volume;
+      src.connect(filter).connect(g).connect(master!);
+      src.start(c.currentTime + i * noise.gap);
+    }
+    return;
+  }
   (TONES[cue] ?? []).forEach((hz, i) => {
     const osc = c.createOscillator();
     const g = c.createGain();

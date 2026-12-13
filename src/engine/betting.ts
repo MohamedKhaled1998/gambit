@@ -1,6 +1,12 @@
-import type { GuestId } from "../../shared/types";
-import { nextInTurn, startTurn, turnDeadline, turnExpired, turnPresence, type Turn } from "../turn-order";
-import type { MaskedHandSettings } from "./deal";
+import type { GuestId } from "../shared/types";
+import { nextInTurn, startTurn, turnDeadline, turnExpired, turnPresence, type Turn } from "./turn-order";
+
+/** What a match type sets for its betting: the minimum bet of each round, how many raises a round allows, and how long a turn lasts. The ante is the caller's, taken before betting opens. */
+export interface BettingOptions {
+  minimumBet: readonly number[];
+  raises: number;
+  turnMs: number;
+}
 
 /** What a guest may do on their turn: bet or raise to a round total, call, or fold. There is no checking. */
 export type BettingAction = { type: "bet"; to: number } | { type: "call" } | { type: "fold" };
@@ -41,7 +47,6 @@ export interface BettingState {
   winner?: GuestId;
 }
 
-const ms = (seconds: number) => Math.round(seconds * 1000);
 const current = (s: BettingState) => Math.max(0, ...s.inDeal.map((g) => s.bets[g]!));
 
 /** Who acts first in a Deal: the drawn first seat on the first Deal, then the next seat in turn for each Deal, skipping guests not in. */
@@ -53,7 +58,7 @@ export function firstToAct(seats: readonly GuestId[], start: GuestId, dealIndex:
 
 /** Opens the first betting round of a Deal. `stacks` are what each guest has after the ante. */
 export function openBetting(
-  settings: MaskedHandSettings,
+  options: BettingOptions,
   seats: readonly GuestId[],
   stacks: Record<GuestId, number>,
   first: GuestId,
@@ -65,9 +70,9 @@ export function openBetting(
     seats: [...seats],
     inDeal: [...seats],
     cap: Math.min(...seats.map((g) => stacks[g]!)),
-    minimumBet: settings.minimumBet,
-    maxRaises: settings.raises,
-    turnMs: ms(settings.turnSeconds),
+    minimumBet: [...options.minimumBet],
+    maxRaises: options.raises,
+    turnMs: options.turnMs,
     round: 0,
     bets: { ...zero },
     committed: { ...zero },
@@ -85,7 +90,7 @@ export function openBetting(
 export function openRound(state: BettingState, now: number): BettingState {
   if (state.status !== "round over") return state;
   const committed = { ...state.committed };
-  for (const g of state.inDeal) committed[g] = committed[g]! + state.bets[g]!;
+  for (const g of state.seats) committed[g] = committed[g]! + state.bets[g]!;
   const bets = Object.fromEntries(state.seats.map((g) => [g, 0]));
   return beginRound({ ...state, round: state.round + 1, committed, bets, raises: 0, acted: [], status: "betting" }, now);
 }
@@ -162,4 +167,21 @@ export function bettingPresence(state: BettingState, guest: GuestId, here: boole
 /** What a guest has put in across the Deal's betting so far, the open round included (the ante is not counted). */
 export function putIn(state: BettingState, guest: GuestId): number {
   return state.committed[guest]! + state.bets[guest]!;
+}
+
+/**
+ * A guest drops out of the Deal at once, whoever's turn it is, because they left the game: what they put in stays in the pot.
+ * Their turn passes on if it was theirs; otherwise the turn stays where it was, and the round ends if the guests still in are all level.
+ */
+export function foldAtOnce(state: BettingState, guest: GuestId, now: number): BettingState {
+  if (!state.inDeal.includes(guest) || state.status === "won") return state;
+  if (state.status === "betting" && state.turn?.guest === guest) return fold(state, guest, now);
+  const inDeal = state.inDeal.filter((g) => g !== guest);
+  const next = { ...state, inDeal, acted: state.acted.filter((g) => g !== guest) };
+  if (inDeal.length === 1) return { ...next, status: "won", winner: inDeal[0]!, turn: null };
+  if (state.status === "betting") {
+    const level = current(next);
+    if (inDeal.every((g) => next.acted.includes(g) && next.bets[g] === level)) return { ...next, status: "round over", turn: null };
+  }
+  return next;
 }

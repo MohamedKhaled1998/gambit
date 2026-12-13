@@ -428,6 +428,119 @@ export interface MaskedHandPastDeal {
   accusations: Record<GuestId, MaskedHandAccusation | null>;
 }
 
+/** A Brim match's settings: data, so a variant (other deck, brim range, Deals, timings) changes only these. */
+export interface BrimSettings {
+  /** The deck: each card value and how many copies of it. */
+  deck: { value: number; copies: number }[];
+  /** The brim of a Deal is drawn uniformly from this range, both ends included. */
+  brim: { min: number; max: number };
+  /** Cards dealt face down to each guest. */
+  cardsDealt: number;
+  startingChips: number;
+  ante: number;
+  /** The minimum bet of each betting round. */
+  minimumBet: number[];
+  raises: number;
+  deals: number;
+  dealShownSeconds: number;
+  pickSeconds: number;
+  turnSeconds: number;
+  refillSeconds: number;
+  showdownSeconds: number;
+  /** A Brimming Table: how long a guest going out shows, in seconds. */
+  outShownSeconds?: number;
+}
+
+/** The Brim's match definition: the common fields plus its own settings. */
+export interface BrimDef extends MatchDef, BrimSettings {
+  type: "brim";
+}
+
+/**
+ * The Brim as a guest sees it. Their own face-down cards, every guest's face-up cards once the Pick has revealed them, the brim, stacks and bets.
+ * Never a rival's face-down cards or a Pick before its reveal.
+ */
+/** A step of a Brim Deal. */
+export type BrimStep = "dealt" | "picking" | "betting" | "refilling" | "showdown" | "announced" | "ended";
+
+/** What a guest may choose in a Refill: pour a card face up, or settle. */
+export type RefillChoice = "pour" | "settle";
+
+export interface BrimView {
+  type: "brim";
+  /** The Deal now up, or for an ended match the Deals played. */
+  deal: number;
+  deals: number;
+  step: BrimStep;
+  brim: number;
+  /** The guest's own goblet: cards still face down (all three until the Pick is revealed) and cards face up, with the goblet's total and whether it has spilled. */
+  mine: { down: number[]; up: number[]; total: number; spilled: boolean };
+  /** Every guest's face-up cards: none until the Pick is revealed. */
+  up: Record<GuestId, number[]>;
+  /** How many cards each guest still holds face down (a count only), and how many are left in the deck. */
+  downs: Record<GuestId, number>;
+  deck: number;
+  /** The betting round now open or last played: 1 (minimum bet 1) or 2 (minimum 2). */
+  betRound: 1 | 2;
+  stacks: Record<GuestId, number>;
+  pot: number;
+  cap: number;
+  /** What each guest may still bet on top of what they have in. */
+  room: number;
+  bets: Record<GuestId, number>;
+  folded: GuestId[];
+  /** How many raises a betting round allows. */
+  raises: number;
+  raisesLeft: number;
+  turn: { guest: GuestId; deadline: number } | null;
+  first: GuestId;
+  /** The Pick's or a Refill's ready count while it is open. */
+  ready: { ready: number; of: number } | null;
+  /** Whether this guest has made their Pick or Refill choice (the choice itself stays hidden until it is revealed). */
+  sealed: boolean;
+  /** Guests who have settled this Deal: a settle is public once its Refill has revealed. */
+  settled: GuestId[];
+  /** At the showdown, every goblet still in, shown whole; otherwise null. A folded goblet is never shown. */
+  showdown: Record<GuestId, { down: number[]; up: number[]; total: number; spilled: boolean }> | null;
+  /** At the showdown, who takes the pot (two guests when it splits); empty otherwise. */
+  winners: GuestId[];
+  /** Guests who can't pay the ante: out, with no comeback (a Brimming Table only), in the order they went out. */
+  out: GuestId[];
+  /** Guests the announcement now up is showing going out; null otherwise. */
+  announced: GuestId[] | null;
+  /** Guests who are away; they are still dealt in, and take each step's worst result. */
+  absent: GuestId[];
+  deadline: number | null;
+}
+
+/** The Brim's unmasking: for every Deal the brim, both goblets whole (folded ones included), each total, who spilled, and who took the pot or how it split. */
+export interface BrimUnmasking {
+  type: "brim";
+  deals: {
+    deal: number;
+    brim: number;
+    /** Each goblet as it lay: the cards that stayed face down, the cards turned up (the Pick first, then the pours), the total, and whether it spilled. */
+    goblets: Record<GuestId, { down: number[]; up: number[]; total: number; spilled: boolean }>;
+    folded: GuestId[];
+    /** Whether the goblets were shown at a showdown; false when a fold ended the Deal. */
+    showdown: boolean;
+    /** Who took the pot; two guests when it split. */
+    winners: GuestId[];
+    /** What each guest was paid from the pot. */
+    payouts: Record<GuestId, number>;
+    pot: number;
+  }[];
+  chips: Record<GuestId, number>;
+  /** The match's winner; null for a tie, and for a Brimming Table. */
+  winner: GuestId | null;
+  /** What decided it: a guest who couldn't pay the ante, more chips after the last Deal, or equal chips (a tie, replayed). */
+  why: "ante" | "chips" | "level";
+  /** A Brimming Table: the guests who went out and the Deal each went out after, in the order they went. Empty for a Duel. */
+  out: { guest: GuestId; deal: number }[];
+  /** A Brimming Table: the guests who left, in the order they went. Empty for a Duel. */
+  left: GuestId[];
+}
+
 /** The Masked Hand as a guest sees it: their own hidden cards, the table as it turns, bets and the pot. Never the other's hidden cards or Accusation before their reveal. */
 export interface MaskedHandView {
   type: "maskedHand";
@@ -843,6 +956,10 @@ export type Action =
   | { type: "bet"; guest: GuestId; to: number }
   | { type: "call"; guest: GuestId }
   | { type: "fold"; guest: GuestId }
+  /** The Brim: turns one of your three dealt cards face up, by its place in the deal from 0; hidden until every guest has picked. */
+  | { type: "pick"; guest: GuestId; card: number }
+  /** The Brim: pours another card or settles for this Refill; hidden until every guest in has chosen. */
+  | { type: "refill"; guest: GuestId; choice: "pour" | "settle" }
   /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
   | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
   /** The Murmur's Password choice from the three dealt, Keeper only. */
@@ -921,6 +1038,8 @@ export type Rejection =
   | "a raise must beat the current bet"
   | "no raises left"
   | "no such hand"
+  | "no such card"
+  | "no such choice"
   | "you have left"
   | "not enough guests remain"
   | "the Host cancels the game in the Foyer"
@@ -1184,7 +1303,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | MurmurView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView | null;
   /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
   tied: FinishedMatchView | null;
 }
@@ -1267,7 +1386,7 @@ export interface PageantUnmasking {
 }
 
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | BrimUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
@@ -1277,9 +1396,11 @@ export interface FinishedMatchView {
   result: MatchResult;
   /** The match's Ranking, places from the top. */
   ranking: Ranking;
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | MurmurView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
+  /** The Brim's unmasking: every Deal's goblets, folded ones included. Absent for other matches. */
+  brim?: BrimUnmasking;
   /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
   vigil?: VigilUnmasking;
   /** The Lanterns' unmasking: both Garlands and every Showing, which its view alone never carries. Absent for other matches. */
@@ -1338,6 +1459,8 @@ export type ClientAction =
   | { type: "bet"; to: number }
   | { type: "call" }
   | { type: "fold" }
+  | { type: "pick"; card: number }
+  | { type: "refill"; choice: "pour" | "settle" }
   | { type: "accuse"; accusation: MaskedHandAccusation | null }
   | { type: "choose"; password: string }
   | { type: "murmur"; word: string }
@@ -1354,7 +1477,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "murmur", "hunch", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "pick", "refill", "accuse", "murmur", "hunch", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

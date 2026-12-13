@@ -83,6 +83,23 @@ describe("the Masked Table's Deal", () => {
     expect(view(s, "ana").turn!.guest).toBe("cleo");
   });
 
+  it("leaves the bet of a guest who bets in round 1 and then folds in the pot", () => {
+    let s = toBetting(start(3));
+    s = act(s, { type: "bet", to: 2 }, "ana");
+    s = act(s, { type: "bet", to: 3 }, "ben");
+    s = act(s, { type: "call" }, "cleo");
+    s = act(s, { type: "fold" }, "ana"); // ana's 2 stays in
+    s = tick(s); // round 2 opens with ben and cleo in
+    expect(view(s, "ben").folded).toEqual(["ana"]);
+    expect(view(s, "ben").pot).toBe(3 + 2 + 3 + 3);
+    const turn = view(s, "ben").turn!.guest;
+    s = act(s, { type: "bet", to: view(s, "ben").table.length === 2 ? 1 : 2 }, turn);
+    s = act(s, { type: "fold" }, turn === "ben" ? "cleo" : "ben");
+    const winner = turn;
+    expect(s.chips.ana).toBe(60 - 1 - 2);
+    expect(s.chips[winner]).toBe(60 - 1 - 3 - 2 + (3 + 2 + 3 + 3 + 2));
+  });
+
   it("gives the whole pot to the last guest in when all the others fold, with no Accusations", () => {
     let s = toBetting(start(3));
     s = act(s, { type: "bet", to: 3 }, "ana");

@@ -11,6 +11,7 @@ import { ExplainerPlayer } from "./explainer";
 import { WeaveScreen } from "./weave";
 import { FigurePatterns, QuadrilleScreen } from "./quadrille";
 import { VigilScreen, VigilUnmasked } from "./vigil";
+import { BrimScreen, BrimUnmasked } from "./brim";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { PageantScoreStrip, PageantScreen, PageantUnmasked, usePageantFlags } from "./pageant";
 import { LanternsScreen, LanternsUnmasked } from "./lanterns";
@@ -753,6 +754,7 @@ function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; 
         : v.type === "lanterns" ? (match.lanterns ? <LanternsUnmasked unmasking={match.lanterns} view={v} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
         : v.type === "murmur" ? (match.murmur ? <MurmurUnmasked unmasking={match.murmur} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
+        : v.type === "brim" ? (match.brim ? <BrimUnmasked unmasking={match.brim} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -934,7 +936,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   const { t, matchName } = useI18n();
   const v = view.match.view;
   const demo = isOnlooker(view);
-  if (view.kind === "salon" && v?.type !== "maskedHand" && v?.type !== "vigil" && v?.type !== "pageant" && v?.type !== "murmur") {
+  if (view.kind === "salon" && v?.type !== "maskedHand" && v?.type !== "vigil" && v?.type !== "pageant" && v?.type !== "murmur" && v?.type !== "brim") {
     // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
     return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{matchName(view.match.matchId, view.match.name)}</p> : <p className="muted center">{t("salon.underWay", { name: matchName(view.match.matchId, view.match.name) })}</p>}</SalonTable>;
   }
@@ -947,6 +949,8 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "pageant") return <PageantScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} paused={Boolean(view.paused)} act={act} demo={demo} />;
   if (v.type === "lanterns") return <LanternsScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
   if (v.type === "murmur") return <MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
+  // The Brim's is a one-screen match too: it sits directly in the stage and marks itself watched.
+  if (v.type === "brim") return <BrimScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
@@ -975,6 +979,7 @@ function headerFor(view: InGame, i18n: I18n): { phase: string; deadline: number 
     return { phase: matchName(m.matchId, m.name), deadline: null };
   }
   if (v.type === "weave") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
+  if (v.type === "brim") return { phase: t("phase.deal", { deal: v.deal, deals: v.deals }), deadline: v.turn?.deadline ?? v.deadline, lowMs: v.step === "picking" || v.step === "betting" || v.step === "refilling" ? 5_000 : 0 };
   if (v.type === "murmur") {
     return {
       phase: murmurHeaderPhase(v, view.guests, viewpoint(view), isOnlooker(view), matchName(m.matchId, m.name), i18n),

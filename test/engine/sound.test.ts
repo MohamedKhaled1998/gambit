@@ -5,7 +5,7 @@ import { LIBRARY } from "../../src/content/library";
 import { MEDIA_BASE_URL, explainerAudioUrl, explainerVideoUrl } from "../../src/shared/media";
 import { CUES, IN_PERSON_CUE_VOLUME, cueVolume, explainerAudioRoute, cuesBetween, introAudible, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
 import type { GameState, GuestView, MurmurView } from "../../src/shared/types";
-import { must } from "./sim";
+import { foyerWith, intoPlay, must } from "./sim";
 
 function seated(): GameState {
   let s = newGame(11);
@@ -133,6 +133,37 @@ describe("sound routing", () => {
     expect(cuesBetween(echoView, reveal1View)).toEqual([]);
     expect(cuesBetween(reveal1View, reveal2View)).toEqual(["murmur-reveal"]);
     expect(cuesBetween(reveal2View, reveal2View)).toEqual([]);
+  });
+});
+
+describe("The Brim's cues", () => {
+  const T = 5_000;
+  const only = () => must(must(foyerWith(2, 3), { type: "setAllowedMatches", guest: "g0", matches: ["the-brim"] }, 0), { type: "start", guest: "g0" }, 1_000);
+  const seeing = (s: GameState) => view(s, "g1");
+
+  it("snaps a card when the Pick turns up, clacks chips for a bet, swishes for a fold and rattles when the pot is paid", () => {
+    const dealt = must(intoPlay(only(), T), { type: "tick" }, T + 3_000);
+    const first = (view(dealt, "g0") as Extract<GuestView, { phase: "match" }>).match.view as { first: string };
+    const other = first.first === "g0" ? "g1" : "g0";
+    const picked = must(dealt, { type: "pick", guest: first.first, card: 0 }, T + 4_000);
+    expect(cuesBetween(seeing(dealt), seeing(picked))).toEqual([]);
+    const revealed = must(picked, { type: "pick", guest: other, card: 0 }, T + 4_100);
+    expect(cuesBetween(seeing(picked), seeing(revealed))).toEqual(["brim-card"]);
+    const bet = must(revealed, { type: "bet", guest: first.first, to: 2 }, T + 5_000);
+    expect(cuesBetween(seeing(revealed), seeing(bet))).toEqual(["brim-chip"]);
+    const folded = must(bet, { type: "fold", guest: other }, T + 6_000);
+    expect(cuesBetween(seeing(bet), seeing(folded))).toEqual(["brim-card", "brim-fold", "brim-payout"]);
+  });
+
+  it("makes no payout rattle when a Brimming Table's out announcement gives way to the next Deal", () => {
+    const wrap = (v: object) => ({ phase: "match", match: { view: { type: "brim", up: {}, bets: {}, folded: [], ...v } } }) as unknown as GuestView;
+    const announced = wrap({ deal: 1, step: "announced" });
+    expect(cuesBetween(announced, wrap({ deal: 2, step: "dealt" }))).toEqual(["brim-card"]);
+    expect(cuesBetween(wrap({ deal: 1, step: "showdown" }), announced)).toEqual([]);
+  });
+
+  it("is public: every cue is the same whoever's phone plays it", () => {
+    for (const id of ["brim-chip", "brim-card", "brim-fold", "brim-payout"]) expect(CUES[id]!.kind).toBe("public");
   });
 });
 

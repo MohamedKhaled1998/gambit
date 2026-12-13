@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MASKED_HAND_SETTINGS as S } from "../../src/engine/masked-hand/deal";
 import {
-  actBetting, bettingDeadline, bettingPresence, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
-} from "../../src/engine/masked-hand/betting";
+  actBetting, bettingDeadline, bettingPresence, firstToAct, foldAtOnce, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
+} from "../../src/engine/betting";
 
+const S = { minimumBet: [1, 2], raises: 4, turnMs: 20_000 };
 const seats = ["ana", "ben"];
 const open = (stacks = { ana: 59, ben: 59 }, first = "ana", now = 0) => openBetting(S, seats, stacks, first, () => true, now);
 const act = (s: BettingState, guest: string, action: BettingAction, now = 0) => {
@@ -16,7 +16,7 @@ const reason = (s: BettingState, guest: string, action: BettingAction) => {
   return r.ok ? null : r.reason;
 };
 
-describe("the Masked Hand's betting", () => {
+describe("the shared betting", () => {
   it("fixes the cap at the smaller stack after the ante", () => {
     expect(open({ ana: 59, ben: 20 }).cap).toBe(20);
   });
@@ -160,6 +160,44 @@ describe("the Masked Hand's betting", () => {
     s = act(s, "b", { type: "fold" });
     expect(s.turn?.guest).toBe("c");
     s = act(s, "c", { type: "call" });
+    expect(s.status).toBe("round over");
+  });
+});
+
+describe("the shared betting, round a table of three", () => {
+  const table = ["ana", "ben", "cy"];
+  const openThree = () => openBetting(S, table, { ana: 59, ben: 59, cy: 59 }, "ana", () => true, 0);
+
+  it("keeps what a guest bet before folding in the pot when the next round opens", () => {
+    let s = act(openThree(), "ana", { type: "bet", to: 1 });
+    s = act(s, "ben", { type: "bet", to: 3 });
+    s = act(s, "cy", { type: "call" });
+    s = act(s, "ana", { type: "fold" });
+    expect(s.status).toBe("round over");
+    s = openRound(s, 0);
+    expect(putIn(s, "ana")).toBe(1);
+    expect(putIn(s, "ben")).toBe(3);
+  });
+
+  it("drops a guest out of turn at once, their bets staying in, and leaves the turn where it was", () => {
+    let s = act(openThree(), "ana", { type: "bet", to: 2 });
+    s = foldAtOnce(s, "ana", 5);
+    expect(s.inDeal).toEqual(["ben", "cy"]);
+    expect(s.turn?.guest).toBe("ben");
+    expect(putIn(s, "ana")).toBe(2);
+  });
+
+  it("passes on the turn of a guest dropped on their own turn, and ends in a win when one is left", () => {
+    let s = foldAtOnce(openThree(), "ana", 5);
+    expect(s.turn).toMatchObject({ guest: "ben", endsAt: 5 + 20_000 });
+    s = foldAtOnce(s, "cy", 6);
+    expect(s).toMatchObject({ status: "won", winner: "ben", turn: null });
+  });
+
+  it("ends a round at once when the guests still in are level and have all acted", () => {
+    let s = act(openThree(), "ana", { type: "bet", to: 1 });
+    s = act(s, "ben", { type: "call" });
+    s = foldAtOnce(s, "cy", 3);
     expect(s.status).toBe("round over");
   });
 });

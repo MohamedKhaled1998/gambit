@@ -7,6 +7,8 @@ import { THE_QUADRILLE } from "../../src/content/quadrille";
 import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "../../src/content/vigil";
 import { THE_WEAVE } from "../../src/content/weave";
 import { THE_MURMUR } from "../../src/content/murmur";
+import { THE_BRIM, THE_BRIMMING_TABLE } from "../../src/content/brim";
+import { BrimVideo, BrimmingTableVideo } from "./BrimVideo";
 import { CipherVideo } from "./CipherVideo";
 import { CavalcadeVideo, PageantVideo } from "./PageantVideo";
 import { LanternsVideo } from "./LanternsVideo";
@@ -107,6 +109,22 @@ export const RemotionRoot = () => {
         id="murmur"
         component={MurmurVideo}
         durationInFrames={THE_MURMUR.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="brim"
+        component={BrimVideo}
+        durationInFrames={THE_BRIM.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="brimming-table"
+        component={BrimmingTableVideo}
+        durationInFrames={THE_BRIMMING_TABLE.explainer.durationSeconds * FPS}
         fps={FPS}
         width={1280}
         height={720}
