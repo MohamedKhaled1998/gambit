@@ -460,6 +460,50 @@ export interface MaskedHandUnmasking {
   why: "ante" | "chips" | "level";
 }
 
+/** One entry of The Murmur's bilingual vocabulary, shared by English and Arabic devices. */
+export interface MurmurWord {
+  id: string;
+  en: string;
+  ar: string;
+}
+
+/** A Murmur match's settings: data, so a variant changes only these; never embeds the Nearness table. */
+export interface MurmurSettings {
+  /** Passwords dealt from the Password bank to each Keeper at the start of the match. */
+  dealtCount: number;
+  /** Seconds the Keeper gets to choose one of their dealt Passwords. */
+  chooseSeconds: number;
+  /** Maximum Veils per Keeping. */
+  veils: number;
+  /** Nearness percentage at or over which a Murmur becomes the Echo and clears the bar. */
+  bar: number;
+  /** Maximum Murmurs the Keeper may make in one Veil. */
+  murmursPerVeil: number;
+  /** Seconds for the Keeper's search in each Veil. */
+  searchSeconds: number;
+  /** Seconds for Listeners to seal their Hunches in each Veil. */
+  guessSeconds: number;
+  /** Beat 1 of the reveal: every Hunch shown as a word before any is marked right. */
+  revealBeat1Seconds: number;
+  /** Beat 2 of the reveal: right Hunches marked and Roses awarded. */
+  revealBeat2Seconds: number;
+  /** Seconds the Password stays shown at the end of a Keeping. */
+  shownSeconds: number;
+  /** Roses the Keeper takes for clearing the bar unnamed in Veil 1, 2, 3…. */
+  keeperRoses: number[];
+  /** Roses a Listener takes for a right Hunch in Veil 1, 2, 3…. */
+  listenerRoses: number[];
+  /** Vocabulary word ids allowed for Murmurs and Hunches (no Nearness data). */
+  vocabulary: string[];
+  /** Password bank ids that Keepings may deal from (no Nearness data or banned lists). */
+  passwordBank: string[];
+}
+
+/** The Murmur's match definition: the common fields plus its own settings, without the Nearness table. */
+export interface MurmurDef extends MatchDef, MurmurSettings {
+  type: "murmur";
+}
+
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
