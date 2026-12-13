@@ -9,7 +9,7 @@ const EN: CaptionCue[] = [
   { startSeconds: 16, endSeconds: 22, text: "A move lifts top blocks onto another Plinth, or flips top blocks in place." },
   { startSeconds: 22, endSeconds: 29, text: "For each Commission, pledge one to nine moves. The first Pledge starts the thirty-second Undercut, where only a strictly lower Pledge counts." },
   { startSeconds: 29, endSeconds: 39, text: "Suppose the Commission is twenty-five, four high. One stack tops times three, plus seven; another holds two, plus two. One guest pledges three; the other undercuts with two." },
-  { startSeconds: 39, endSeconds: 49, text: "The lowest Pledge is the Mason, building live with Undo and Done: lift times three, plus seven onto two, plus two, then flip the top three to make twenty-five." },
+  { startSeconds: 39, endSeconds: 49, text: "The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three to make twenty-five." },
   { startSeconds: 49, endSeconds: 58, text: "Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to three Laurels wins, or most after eight builds; ties replay." },
 ];
 
@@ -42,7 +42,7 @@ export const THE_FOLLY: FollyDef = {
       "A valid tower is one whole stack: a Capstone on top, only Bricks below, matching the Commission's height and number (× before + and −).",
       "A move lifts the top 1+ blocks onto another stack or empty Plinth, or flips the top 2+ in place. Only the Mason moves blocks.",
       "Pledge 1 to 9 moves. The first Pledge starts the 30 s Undercut, where only a strictly lower Pledge counts. One Pledge each.",
-      "The lowest Pledge makes you the Mason, who builds live on the real board with Undo and Reset, then taps Done.",
+      "The lowest Pledge makes you the Mason, who builds live on the real board with Undo and Reset, then taps Submit tower.",
     ],
     win: [
       "A standing tower in at most your Pledge wins +1 Laurel; falling short loses −1. A Pledge made in the Undercut wins or loses ±2.",
@@ -71,7 +71,7 @@ const FOLLIES_EN: CaptionCue[] = [
   { startSeconds: 16, endSeconds: 22, text: EN[3]!.text },
   { startSeconds: 22, endSeconds: 30, text: "Three to six guests round one table pledge one to nine moves. The first Pledge starts the thirty-second Undercut, ending once everyone here has pledged or lowest is one." },
   { startSeconds: 30, endSeconds: 40, text: "Suppose the Commission is twenty-five, four high. One guest pledges four; another undercuts with three, and a third with two. The fourth lets it stand." },
-  { startSeconds: 40, endSeconds: 50, text: "The lowest Pledge is the Mason, building live with Undo and Done: lift times three, plus seven onto two, plus two, then flip the top three. An absent Mason gets a five-second Grace." },
+  { startSeconds: 40, endSeconds: 50, text: "The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three. An absent Mason gets a five-second Grace." },
   { startSeconds: 50, endSeconds: 60, text: "Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to five Laurels wins, or ten builds end it, ranked by Laurels then towers stood." },
 ];
 
@@ -102,7 +102,7 @@ export const THE_FOLLIES: FollyDef = {
       THE_FOLLY.rulesCard.play[1]!,
       THE_FOLLY.rulesCard.play[2]!,
       "Pledge 1 to 9 moves. The first Pledge starts the 30 s Undercut, where any unpledged guest may pledge strictly lower. One Pledge each.",
-      "The lowest Pledge makes its guest the Mason, who builds live on the real board with Undo and Reset, then taps Done.",
+      "The lowest Pledge makes its guest the Mason, who builds live on the real board with Undo and Reset, then taps Submit tower.",
     ],
     win: [
       THE_FOLLY.rulesCard.win[0]!,

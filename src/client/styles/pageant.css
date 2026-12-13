@@ -64,6 +64,13 @@
   color: var(--paper);
 }
 
+.pageant-cell > .pageant-flag {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+}
+
 .pageant-cell[aria-pressed="true"], .pageant-cell.is-marked {
   border-color: var(--leaf);
   box-shadow: inset 0 0 0 1px var(--leaf);
@@ -173,6 +180,8 @@
 .pageant-unmasked > * { margin-block: .5rem; }
 .pageant-status { margin: 0; text-align: center; font-size: .8rem; }
 .pageant-decision { color: var(--leaf); }
+.pageant-empty-confirm { text-align: center; }
+.pageant-empty-confirm .row button { width: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .pageant-glide, .pageant-pulse { animation: none; }

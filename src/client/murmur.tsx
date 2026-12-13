@@ -681,8 +681,7 @@ export function MurmurScreen({
                           body = word(view.myHunch);
                         }
                       } else {
-                        cls = "sealed";
-                        body = <span className="murmur-seal sm" aria-label={t("murmur.hunchSealed")}>✦</span>;
+                        body = <span className="muted">{t("murmur.hunchHidden")}</span>;
                       }
                     } else {
                       const hunchId = view.hunches?.[g.id] ?? null;

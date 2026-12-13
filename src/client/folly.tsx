@@ -589,7 +589,8 @@ export function FollyScreen({
                   {t("folly.reset")}
                 </button>
               </div>
-              <button type="button" className="primary" onClick={() => act({ type: "done" })}>
+              <p id="folly-submit-note" className="folly-note">{t("folly.submitNote")}</p>
+              <button type="button" className="primary" aria-describedby="folly-submit-note" onClick={() => act({ type: "done" })}>
                 {t("folly.done")}
               </button>
             </>

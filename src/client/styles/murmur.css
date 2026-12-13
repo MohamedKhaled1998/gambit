@@ -90,7 +90,6 @@
   flex: none;
 }
 .murmur-seal.big { width: 24px; height: 24px; font-size: .85rem; }
-.murmur-seal.sm { width: 17px; height: 17px; font-size: .58rem; }
 
 /* Rose stakes */
 .murmur-stakes { display: flex; justify-content: center; gap: 6px; padding: 1px 0 2px; flex: none; }
@@ -235,7 +234,6 @@
 .murmur-hunch-who { display: block; font-size: .64rem; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .murmur-hunch-word { font: 600 var(--text-sm)/1.25 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .murmur-hunch.mine { border-color: var(--leaf); }
-.murmur-hunch.sealed { background: #24100e; border-color: #9e2a2466; }
 .murmur-hunch.right { background: #d6a82328; border-color: var(--gold); }
 .murmur-hunch-mark { font: 700 .72rem/1 var(--sans); color: var(--gold); white-space: nowrap; }
 

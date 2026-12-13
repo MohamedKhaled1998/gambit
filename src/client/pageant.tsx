@@ -56,8 +56,31 @@ export function PageantScoreStrip({ totals, guests }: { totals: Totals; guests: 
 function Search({ search, act, demo }: { search: NonNullable<PageantView["search"]>; act: Act; demo: boolean }) {
   const { t } = useI18n();
   const [pulse, setPulse] = useState(0);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
+  const sealButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const restoreSealFocus = useRef(false);
   const canMark = !demo && !search.sealed;
+  const asking = canMark && confirmEmpty && search.marks.length === 0;
+  useEffect(() => {
+    if (asking) cancelButton.current?.focus();
+    else if (restoreSealFocus.current) {
+      restoreSealFocus.current = false;
+      sealButton.current?.focus();
+    }
+  }, [asking]);
+
+  const seal = () => {
+    setConfirmEmpty(false);
+    navigator.vibrate?.(18);
+    act({ type: "seal" });
+  };
+  const keepLooking = () => {
+    restoreSealFocus.current = true;
+    setConfirmEmpty(false);
+  };
   const pick = (cell: number) => {
+    setConfirmEmpty(false);
     if (search.marks.includes(cell)) act({ type: "unmark", cell });
     else if (search.marks.length === search.trueCount) {
       setPulse((n) => n + 1);
@@ -85,9 +108,17 @@ function Search({ search, act, demo }: { search: NonNullable<PageantView["search
       })}
     </div>}
     {demo ? <p className="pageant-status" role="status">{ready}</p> : <DockSlot>
-      <button type="button" className="primary" disabled={search.sealed} onClick={() => { navigator.vibrate?.(18); act({ type: "seal" }); }}>
+      {asking ? <div className="confirm-dialog pageant-empty-confirm" role="group" aria-label={t("pageant.sealEmpty")}
+        onKeyDown={(event) => { if (event.key === "Escape") keepLooking(); }}>
+        <p>{t("pageant.sealEmpty")}</p>
+        <div className="row">
+          <button ref={cancelButton} type="button" className="secondary" onClick={keepLooking}>{t("pageant.keepLooking")}</button>
+          <button type="button" className="primary" onClick={seal}>{t("pageant.sealEmptyConfirm")}</button>
+        </div>
+      </div> : <button ref={sealButton} type="button" className="primary" disabled={search.sealed}
+        onClick={() => { if (search.marks.length === 0) setConfirmEmpty(true); else seal(); }}>
         {search.sealed ? ready : t("pageant.seal")}
-      </button>
+      </button>}
       {!search.sealed && <p className="pageant-status" role="status">{ready}</p>}
     </DockSlot>}
   </>;
