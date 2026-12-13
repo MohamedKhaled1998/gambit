@@ -20,3 +20,7 @@ Therefore:
 - `MurmurState` grows by at most 18 rows (~165 KB for 6 guests), small enough for Durable Object SQLite state while keeping the full ~9.6 MB table out of state and off clients.
 - Engine tests can inject or swap a `MurmurTable` around `start` to prove a running match is isolated from subsequent table changes.
 - Replays from stored initial state and action logs remain exact across deploys.
+
+## Note (2026-12-13): the Worker bundles a packed copy
+
+Bundled as JSON, the table made the Worker 11.2 MB (3.3 MB compressed, over the Workers Free plan's 3 MB) and slowed every cold start. `nearness.json` stays the source of truth, but the Worker now bundles `nearness-table.ts`, which `npm run build:nearness` packs from it: one 16-bit Nearness per Password and word, in tenths of a percent, as one base64 string (2.2 MB, 1.1 MB compressed). The engine decodes a Password's row only when a match deals it, so this decision stands as written; a test fails if the packed copy and `nearness.json` disagree.

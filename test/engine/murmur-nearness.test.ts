@@ -3,6 +3,7 @@ import vocabularyRaw from "../../src/content/murmur/vocabulary.json?raw";
 import passwordsRaw from "../../src/content/murmur/passwords.json?raw";
 import nearnessRaw from "../../src/content/murmur/nearness.json?raw";
 import { createMurmur, isBanned, murmur, nearnessOf } from "../../src/engine/murmur/murmur";
+import { bundledTable } from "../../src/engine/murmur/table";
 import type { MurmurDef, MurmurWord } from "../../src/shared/types";
 
 const VOCABULARY = [
@@ -146,5 +147,16 @@ describe("The Murmur's dealt Nearness state", () => {
     expect(nearnessOf(state, samplePw, nearestWord)).toBe(nearestPct);
     expect(nearnessOf(state, samplePw, samplePw)).toBeNull();
     expect(isBanned(state, samplePw, samplePw)).toBe(true);
+  });
+});
+
+describe("the Nearness table the Worker bundles", () => {
+  it("packs exactly the Nearness of nearness.json, for every Password and word (npm run build:nearness)", () => {
+    const source = JSON.parse(nearnessRaw) as Record<string, [string, number][]>;
+    const table = bundledTable();
+    expect(Object.keys(table.nearness)).toEqual(Object.keys(source));
+    for (const [password, row] of Object.entries(source)) {
+      expect(new Map(table.nearness[password]), password).toEqual(new Map(row));
+    }
   });
 });
