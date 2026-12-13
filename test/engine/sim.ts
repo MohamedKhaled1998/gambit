@@ -60,7 +60,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "brim" ? playBrim(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : type === "murmur" ? playMurmur(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "brim" ? playBrim(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : type === "murmur" ? playMurmur(s, result, now) : type === "folly" ? playFolly(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -206,4 +206,41 @@ function playMurmur(state: GameState, result: "g0" | "g1" | "tie", now: number):
     named: false,
   }));
   return must({ ...state, match: m }, { type: "tick" }, now);
+}
+
+/** The Folly / The Follies: for a tie, skip three Commissions on the clock; for a winner, undercut when possible and build using the house's way until the match ends. */
+function playFolly(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  let s = state;
+  let t = now;
+  if (result === "tie") {
+    while (s.phase === "match" && !s.match?.intro) {
+      t = s.deadline!;
+      s = must(s, { type: "tick" }, t);
+    }
+    return s;
+  }
+  const other = s.guests.find((g) => g.id !== result && !(s.left ?? []).includes(g.id) && !s.absent.includes(g.id))?.id ?? (result === "g0" ? "g1" : "g0");
+  while (s.phase === "match" && !s.match?.intro) {
+    const house = (s.match!.state as { house: import("../../src/shared/types").FollyMove[] }).house;
+    if (house.length < 9 && other !== result) {
+      s = must(s, { type: "pledge", guest: other, moves: Math.min(9, house.length + 1) }, t + 100);
+      s = must(s, { type: "pledge", guest: result, moves: house.length }, t + 200);
+      t += 200;
+    } else {
+      s = must(s, { type: "pledge", guest: result, moves: house.length }, t + 100);
+      t += 100;
+    }
+    if ((s.match!.state as { step: string }).step === "undercut") {
+      t = s.deadline!;
+      s = must(s, { type: "tick" }, t);
+    }
+    for (const m of house) {
+      t += 100;
+      s = must(s, { ...m, guest: result }, t);
+    }
+    s = must(s, { type: "done", guest: result }, t + 100);
+    t = s.deadline!;
+    s = must(s, { type: "tick" }, t);
+  }
+  return s;
 }

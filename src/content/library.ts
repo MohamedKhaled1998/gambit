@@ -7,6 +7,7 @@ import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "./vigil";
 import { THE_WEAVE } from "./weave";
 import { THE_MURMUR } from "./murmur";
 import { THE_BRIM, THE_BRIMMING_TABLE } from "./brim";
+import { THE_FOLLIES, THE_FOLLY } from "./folly";
 import { MATCH_TRANSLATIONS } from "./translations";
 
 /** The Cipher: each guest builds a secret equation of nine tiles, then they guess each other's. */
@@ -68,4 +69,4 @@ export const THE_CIPHER: CipherDef = {
 };
 
 /** Every match the game can draw. */
-export const LIBRARY: readonly MatchDef[] = [THE_CIPHER, THE_WEAVE, THE_QUADRILLE, THE_VIGIL, THE_MASKED_HAND, THE_MASKED_TABLE, THE_CANDLELIT_VIGIL, THE_LANTERNS, THE_PAGEANT, THE_CAVALCADE, THE_MURMUR, THE_BRIM, THE_BRIMMING_TABLE];
+export const LIBRARY: readonly MatchDef[] = [THE_CIPHER, THE_WEAVE, THE_QUADRILLE, THE_VIGIL, THE_MASKED_HAND, THE_MASKED_TABLE, THE_CANDLELIT_VIGIL, THE_LANTERNS, THE_PAGEANT, THE_CAVALCADE, THE_MURMUR, THE_BRIM, THE_BRIMMING_TABLE, THE_FOLLY, THE_FOLLIES];

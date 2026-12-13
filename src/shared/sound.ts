@@ -37,6 +37,12 @@ export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {
   "brim-fold": { kind: "public", onScreen: false },
   /** The Brim: a rattle of chips as the pot is paid. */
   "brim-payout": { kind: "public", onScreen: false },
+  /** The Folly: a soft clack as blocks drop onto a Plinth. */
+  "folly-drop": { kind: "public", onScreen: false },
+  /** The Folly: a turn as a group flips in place. */
+  "folly-flip": { kind: "public", onScreen: false },
+  /** The Folly: a sting when the Undercut opens or a guest undercuts. */
+  "folly-undercut": { kind: "public", onScreen: false },
 };
 
 /** The Host's phone is always the Speaker; another guest with the switch on is In person; the rest are remote. */
@@ -116,6 +122,16 @@ export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
     if (sameDeal ? after.folded.length > before.folded.length : before.step === "betting") cues.push("brim-fold");
     // The pot is paid as the showdown opens, or at once when a fold ends a Deal; a Brimming Table showing a guest go out has paid it already.
     if (sameDeal ? after.step === "showdown" && before.step !== "showdown" : before.step !== "showdown" && before.step !== "announced") cues.push("brim-payout");
+    return cues;
+  }
+  if (before?.type === "folly" && after?.type === "folly" && before.commissionNumber === after.commissionNumber) {
+    const cues: CueId[] = [];
+    const undercuts = (v: typeof before) => Object.values(v.pledges).filter((p) => p.undercut).length;
+    if ((before.step === "opening" && after.step === "undercut") || undercuts(after) > undercuts(before)) cues.push("folly-undercut");
+    if (before.step === "build" && after.step === "build" && after.moves.length > before.moves.length) {
+      const last = after.moves[after.moves.length - 1]!;
+      cues.push(last.type === "flip" ? "folly-flip" : "folly-drop");
+    }
     return cues;
   }
   return [];

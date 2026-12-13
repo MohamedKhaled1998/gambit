@@ -107,14 +107,16 @@ export function stopSpeaking(): void {
 }
 
 /** The notes of each cue, by id. */
-const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880], "pageant-search": [392], "murmur-echo": [523.25], "murmur-reveal": [587.33, 783.99] };
+const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880], "pageant-search": [392], "murmur-echo": [523.25], "murmur-reveal": [587.33, 783.99], "folly-undercut": [587.33, 440, 659.25] };
 
-/** The Brim's cues are placeholder noise bursts (a chip clack, a card snap, a fold swish, a rattle of chips); sampled sounds replace them later. */
+/** The Brim's and The Folly's cues are placeholder noise bursts (clacks, snaps, turns, swishes); sampled sounds replace them later. */
 const NOISE: Record<CueId, { bursts: number; gap: number; seconds: number; hz: number; q: number; gain: number; type: BiquadFilterType }> = {
   "brim-chip": { bursts: 3, gap: 0.05, seconds: 0.035, hz: 3400, q: 6, gain: 0.9, type: "bandpass" },
   "brim-card": { bursts: 1, gap: 0, seconds: 0.06, hz: 1700, q: 1.5, gain: 0.6, type: "bandpass" },
   "brim-fold": { bursts: 2, gap: 0.12, seconds: 0.24, hz: 2000, q: 0.7, gain: 0.3, type: "lowpass" },
   "brim-payout": { bursts: 8, gap: 0.04, seconds: 0.035, hz: 3600, q: 6, gain: 0.7, type: "bandpass" },
+  "folly-drop": { bursts: 1, gap: 0, seconds: 0.045, hz: 1400, q: 3.5, gain: 0.55, type: "bandpass" },
+  "folly-flip": { bursts: 2, gap: 0.06, seconds: 0.06, hz: 2200, q: 1.5, gain: 0.45, type: "bandpass" },
 };
 
 /** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */

@@ -8,9 +8,11 @@ import { THE_CANDLELIT_VIGIL, THE_VIGIL } from "../../src/content/vigil";
 import { THE_WEAVE } from "../../src/content/weave";
 import { THE_MURMUR } from "../../src/content/murmur";
 import { THE_BRIM, THE_BRIMMING_TABLE } from "../../src/content/brim";
+import { THE_FOLLIES, THE_FOLLY } from "../../src/content/folly";
 import { BrimVideo, BrimmingTableVideo } from "./BrimVideo";
 import { CipherVideo } from "./CipherVideo";
 import { CavalcadeVideo, PageantVideo } from "./PageantVideo";
+import { FolliesVideo, FollyVideo } from "./FollyVideo";
 import { LanternsVideo } from "./LanternsVideo";
 import { MaskedHandVideo } from "./MaskedHandVideo";
 import { MaskedTableVideo } from "./MaskedTableVideo";
@@ -125,6 +127,22 @@ export const RemotionRoot = () => {
         id="brimming-table"
         component={BrimmingTableVideo}
         durationInFrames={THE_BRIMMING_TABLE.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="folly"
+        component={FollyVideo}
+        durationInFrames={THE_FOLLY.explainer.durationSeconds * FPS}
+        fps={FPS}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="follies"
+        component={FolliesVideo}
+        durationInFrames={THE_FOLLIES.explainer.durationSeconds * FPS}
         fps={FPS}
         width={1280}
         height={720}

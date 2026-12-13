@@ -616,6 +616,143 @@ export interface MaskedHandUnmasking {
   why: "ante" | "chips" | "level";
 }
 
+/** An operator on a Folly Brick: `+`, `−`, or `×`. */
+export type FollyOp = "+" | "−" | "×";
+
+/** One of the 16 blocks on a Folly board, keeping a stable `id` across moves. */
+export type FollyBlock =
+  | { id: string; kind: "capstone"; n: number }
+  | { id: string; kind: "brick"; op: FollyOp; n: number };
+
+/** A stack of blocks on one Plinth, ordered top-down (index 0 is the top block). */
+export type FollyStack = FollyBlock[];
+
+/** The four Plinths of a Folly board, each holding a top-down stack (empty for an empty Plinth). */
+export type FollyBoard = FollyStack[];
+
+/** A move on the Folly board: lift the top `count` blocks onto another Plinth, or flip the top `count` in place. */
+export type FollyMove =
+  | { type: "lift"; from: number; to: number; count: number }
+  | { type: "flip"; plinth: number; count: number };
+
+/** A Commission's goal: a valid tower of this exact `number` and `height`. */
+export interface FollyCommission {
+  number: number;
+  height: number;
+}
+
+/** A walk-length range `[min, max]` starting from 1-based Commission `fromCommission`. */
+export interface FollyWalkRange {
+  fromCommission: number;
+  min: number;
+  max: number;
+}
+
+/** A Folly match's settings: data, so a variant (other starting boards, walk lengths, timings, Laurels) changes only these. */
+export interface FollySettings {
+  boards: FollyBoard[];
+  walkLengths: FollyWalkRange[];
+  minHeight: number;
+  minValue: number;
+  maxFallbackLength: number;
+  attemptsPerLength: number;
+  pledge: { min: number; max: number };
+  openSeconds: number;
+  undercutSeconds: number;
+  buildSeconds: number;
+  resultSeconds: number;
+  laurelsToWin: number;
+  maxBuiltCommissions: number;
+  maxSkippedInARow: number;
+}
+
+/** The Folly's match definition: the common fields plus its own settings. */
+export interface FollyDef extends MatchDef, FollySettings {
+  type: "folly";
+}
+
+/** The steps of a Folly Commission and match. */
+export type FollyStep = "opening" | "undercut" | "build" | "result" | "done";
+
+/** Actions a guest may send in The Folly and The Follies. */
+export type FollyAction =
+  | { type: "pledge"; moves: number }
+  | { type: "lift"; from: number; to: number; count: number }
+  | { type: "flip"; plinth: number; count: number }
+  | { type: "undo" }
+  | { type: "reset" }
+  | { type: "done" };
+
+/** A guest's public Pledge in the current Commission. */
+export interface FollyPledgeView {
+  moves: number;
+  undercut: boolean;
+}
+
+/** A finished Commission's outcome shown for `resultSeconds` before the next Commission opens. */
+export interface FollyBuildResultView {
+  mason: GuestId;
+  pledge: number;
+  undercut: boolean;
+  moves: number;
+  stood: boolean;
+  delta: number;
+}
+
+/** What every guest and onlooker sees of a Folly match; never holds the house's way. */
+export interface FollyView {
+  type: "folly";
+  step: FollyStep;
+  /** 1-based Commission number so far (0 only if no Commission could be made on start). */
+  commissionNumber: number;
+  commission: FollyCommission | null;
+  board: FollyBoard;
+  pledges: Record<GuestId, FollyPledgeView>;
+  /** Current lowest Pledge in this Commission; null before any Pledge is made. */
+  lowest: (FollyPledgeView & { guest: GuestId }) | null;
+  /** The Mason during build and result; null in Pledge windows and when done. */
+  mason: GuestId | null;
+  /** Standing moves made in the current build (kept during result). */
+  moves: FollyMove[];
+  movesUsed: number;
+  movesAllowed: number | null;
+  laurels: Record<GuestId, number>;
+  stoodCount: Record<GuestId, number>;
+  builtCount: number;
+  maxBuiltCommissions: number;
+  laurelsToWin: number;
+  consecutiveSkips: number;
+  maxSkippedInARow: number;
+  lastResult: FollyBuildResultView | null;
+  absent: GuestId[];
+  left: GuestId[];
+  deadline: number | null;
+}
+
+/** One Commission in the Folly unmasking, including its hidden house's way. */
+export interface FollyUnmaskingCommission {
+  commissionNumber: number;
+  commission: FollyCommission;
+  startBoard: FollyBoard;
+  pledges: { guest: GuestId; moves: number; undercut: boolean }[];
+  mason: GuestId | null;
+  moves: FollyMove[];
+  stood: boolean | null;
+  laurelDelta: number;
+  skipped: boolean;
+  house: FollyMove[];
+}
+
+/** The Folly's unmasking: the final board, every Commission's Pledges, Mason, moves, result, and the house's way. */
+export interface FollyUnmasking {
+  type: "folly";
+  board: FollyBoard;
+  laurels: Record<GuestId, number>;
+  stoodCount: Record<GuestId, number>;
+  commissions: FollyUnmaskingCommission[];
+  winner: GuestId | null;
+}
+
 /** One entry of The Murmur's bilingual vocabulary, shared by English and Arabic devices. */
 export interface MurmurWord {
   id: string;
@@ -968,6 +1105,7 @@ export type Action =
   | { type: "murmur"; guest: GuestId; word: string }
   /** The Murmur's sealed Hunch: a vocabulary word id, Listener only. */
   | { type: "hunch"; guest: GuestId; word: string }
+  | (FollyAction & { guest: GuestId })
   | { type: "endGame"; guest: GuestId }
   /** Pauses an active match, explainer video intro, think time, or break; Host only. */
   | { type: "pause"; guest: GuestId }
@@ -1062,7 +1200,18 @@ export type Rejection =
   | "that word isn't in the vocabulary"
   | "that's the Password itself"
   | "that word is on the banned list"
-  | "that word has already been murmured";
+  | "that word has already been murmured"
+  | "no such Plinth"
+  | "that Plinth is empty"
+  | "can't lift onto the same Plinth"
+  | "a lift takes at least 1 block"
+  | "a flip takes at least 2 blocks"
+  | "not enough blocks on that Plinth"
+  | "that Pledge is out of range"
+  | "an Undercut must be lower than the lowest Pledge"
+  | "only the Mason can do that"
+  | "no moves left in your Pledge"
+  | "no moves have been made";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -1303,7 +1452,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView | FollyView | null;
   /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
   tied: FinishedMatchView | null;
 }
@@ -1386,7 +1535,7 @@ export interface PageantUnmasking {
 }
 
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | BrimUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | BrimUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking | FollyUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
@@ -1396,7 +1545,7 @@ export interface FinishedMatchView {
   result: MatchResult;
   /** The match's Ranking, places from the top. */
   ranking: Ranking;
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | BrimView | LanternsView | PageantView | MurmurView | FollyView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
   /** The Brim's unmasking: every Deal's goblets, folded ones included. Absent for other matches. */
@@ -1408,6 +1557,8 @@ export interface FinishedMatchView {
   pageant?: PageantUnmasking;
   /** The Murmur's unmasking: every Keeping's Password, Murmurs, Hunches, Roses and five nearest words. Absent for other matches. */
   murmur?: MurmurUnmasking;
+  /** The Folly's unmasking: every Commission's Pledges, Mason, moves, result and the house's way. Absent for other matches. */
+  folly?: FollyUnmasking;
 }
 
 export type GuestView =
@@ -1465,6 +1616,7 @@ export type ClientAction =
   | { type: "choose"; password: string }
   | { type: "murmur"; word: string }
   | { type: "hunch"; word: string }
+  | FollyAction
   | { type: "endGame" }
   | { type: "pause" }
   | { type: "resume" }
@@ -1477,7 +1629,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "pick", "refill", "accuse", "murmur", "hunch", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "pick", "refill", "accuse", "murmur", "hunch", "pledge", "lift", "flip", "undo", "reset", "done", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {
