@@ -28,9 +28,10 @@ describe("The Quadrille in the library", () => {
       let s = started(seed);
       const names = [match(s).name];
       s = playMatch(s, "g0", 2_000);
-      s = must(s, { type: "tick" }, s.deadline!);
+      const nextAt = s.deadline!;
+      s = must(s, { type: "tick" }, nextAt);
       names.push(match(s).name);
-      s = playMatch(s, "g1", 50_000);
+      s = playMatch(s, "g1", nextAt + 1_000);
       s = must(s, { type: "tick" }, s.deadline!);
       names.push(match(s).name);
       expect(new Set(names).size, `seed ${seed}: ${names}`).toBe(3);

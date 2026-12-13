@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { pageant, type PageantState } from "../../src/engine/pageant/pageant";
 import { PAGEANT_PROCESSIONS } from "../../src/engine/pageant/data";
@@ -107,5 +108,129 @@ describe("The Pageant's Parades and Search", () => {
     expect(view(anaSealed).step).toBe("search");
     const reveal = pageant.tick(anaSealed, deadline);
     expect(view(reveal).reveal?.guests[1]).toEqual({ guest: "ben", marks: [], sightings: 0, sealTimeMs: 40_000 });
+  });
+});
+
+function playProcession(state: PageantState, trueMarks: number, decoys: number, seals: [number, number]) {
+  let search = state;
+  while (view(search).step !== "search") {
+    search = pageant.tick(search, pageant.nextDeadline(search)!);
+  }
+  const endsAt = pageant.nextDeadline(search)!;
+  const answer = view(pageant.tick(search, endsAt)).reveal!;
+  const startsAt = endsAt - PAGEANT_PROCESSIONS[view(search).procession]!.searchMs;
+  const trueCells = answer.trueFlags.map(({ cell }) => cell);
+  const decoyCells = answer.grid.flatMap((_flag, cell) => trueCells.includes(cell) ? [] : [cell]);
+  for (const cell of [...trueCells.slice(0, trueMarks), ...decoyCells.slice(0, decoys)]) {
+    search = act(search, { type: "mark", cell }, "ana", startsAt);
+  }
+  const entries: [string, number][] = [["ana", seals[0]], ["ben", seals[1]]];
+  entries.sort((a, b) => a[1] - b[1]);
+  for (const [guest, ms] of entries) search = act(search, { type: "seal" }, guest, startsAt + ms);
+  return search;
+}
+
+function firstParade(state: PageantState) {
+  const sequence = [];
+  for (let flag = view(state).flag; flag?.parade === 0; flag = view(state).flag) {
+    sequence.push(flag.code);
+    state = pageant.tick(state, pageant.nextDeadline(state)!);
+  }
+  return sequence;
+}
+
+describe("The Pageant's Ranking", () => {
+  it("ends after the reveal when the lead exceeds the Sightings still available", () => {
+    const first = playProcession(start(), 3, 0, [2_000, 1_000]);
+    const second = playProcession(pageant.tick(first, pageant.nextDeadline(first)!), 3, 1, [2_000, 1_000]);
+    expect(view(second).totals).toEqual([
+      { guest: "ana", sightings: 6, sealTimeMs: 4_000 },
+      { guest: "ben", sightings: 0, sealTimeMs: 2_000 },
+    ]);
+    expect(pageant.result(second)).toBeNull();
+    expect(pageant.unmasking(second)).toBeNull();
+    const done = pageant.tick(second, pageant.nextDeadline(second)!);
+    expect(pageant.result(done)).toEqual([["ana"], ["ben"]]);
+    expect(pageant.unmasking(done)).toEqual({
+      type: "pageant",
+      processions: [
+        { ...view(first).reveal, sequence: firstParade(start()) },
+        { ...view(second).reveal, sequence: firstParade(pageant.tick(first, pageant.nextDeadline(first)!)) },
+      ],
+      totals: view(done).totals,
+      decidedBy: "sightings",
+    });
+  });
+
+  it("continues when the lead is exactly the Sightings still available", () => {
+    const first = playProcession(start(), 3, 0, [2_000, 1_000]);
+    const second = playProcession(pageant.tick(first, pageant.nextDeadline(first)!), 2, 0, [2_000, 1_000]);
+    const third = pageant.tick(second, pageant.nextDeadline(second)!);
+    expect(view(third)).toMatchObject({ procession: 2, step: "parade" });
+    expect(pageant.result(third)).toBeNull();
+  });
+
+  it("orders equal Sightings by the sum of the server-rounded seal times", () => {
+    const first = playProcession(start(), 0, 1, [800, 1_049]);
+    const second = playProcession(pageant.tick(first, pageant.nextDeadline(first)!), 0, 0, [1_049, 900]);
+    const third = playProcession(pageant.tick(second, pageant.nextDeadline(second)!), 0, 0, [1_051, 900]);
+    const done = pageant.tick(third, pageant.nextDeadline(third)!);
+    expect(view(done).totals).toEqual([
+      { guest: "ana", sightings: 0, sealTimeMs: 2_900 },
+      { guest: "ben", sightings: 0, sealTimeMs: 2_800 },
+    ]);
+    expect(pageant.result(done)).toEqual([["ben"], ["ana"]]);
+    expect(pageant.unmasking(done)).toMatchObject({ decidedBy: "sealTime" });
+  });
+});
+
+describe("The Pageant's hidden information", () => {
+  it("keeps a guest's marks and seal time hidden and publishes only the anonymous sealed count", () => {
+    fc.assert(fc.property(
+      fc.integer(),
+      fc.uniqueArray(fc.integer({ min: 0, max: 11 }), { minLength: 1, maxLength: 3 }),
+      fc.integer({ min: 100, max: 39_800 }),
+      fc.boolean(),
+      (seed, marks, time, swapGuests) => {
+        const [guest, rival] = swapGuests ? ["ben", "ana"] : ["ana", "ben"];
+        const search = pageant.tick(pageant.start(def, ["ana", "ben"], seed, 0).state, searchAt);
+        const marked = marks.reduce((state, cell) => act(state, { type: "mark", cell }, guest), search);
+        const sealed = act(marked, { type: "seal" }, guest, searchAt + time);
+        const laterSeal = act(search, { type: "seal" }, guest, searchAt + time + 100);
+        const otherSeal = act(search, { type: "seal" }, rival, searchAt + time);
+        for (const observer of [rival, "onlooker"]) {
+          const before = view(search, observer);
+          expect(view(marked, observer)).toEqual(before);
+          expect(view(sealed, observer)).toEqual({
+            ...before,
+            search: { ...before.search, ready: { ready: 1, of: 2 } },
+          });
+          expect(view(laterSeal, observer)).toEqual(view(sealed, observer));
+        }
+        expect(view(otherSeal, "onlooker")).toEqual(view(sealed, "onlooker"));
+      },
+    ));
+  });
+
+  it("keeps the true flags and unshown sequence out of every view before the reveal", () => {
+    fc.assert(fc.property(fc.integer(), fc.integer({ min: 0, max: 5 }), (seed, shown) => {
+      const first = pageant.start(def, ["ana", "ben"], seed, 0).state;
+      const parade = pageant.tick(first, shown * 1_200);
+      const original = first.processions[0]!;
+      const sequence = [...original.sequence];
+      [sequence[6], sequence[7]] = [sequence[7]!, sequence[6]!];
+      const decoy = original.grid.find((code) => !original.trueFlags.includes(code))!;
+      const hiddenChanges = [
+        { ...original, sequence },
+        { ...original, trueFlags: [decoy, ...original.trueFlags.slice(1)] },
+      ];
+      for (const changed of hiddenChanges) {
+        const variant = { ...parade, processions: [changed, ...first.processions.slice(1)] };
+        for (const observer of ["ana", "ben", "onlooker"]) {
+          expect(view(variant, observer)).toEqual(view(parade, observer));
+          expect(view(pageant.tick(variant, searchAt), observer)).toEqual(view(pageant.tick(parade, searchAt), observer));
+        }
+      }
+    }));
   });
 });

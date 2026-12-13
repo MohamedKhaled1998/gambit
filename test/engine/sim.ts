@@ -60,7 +60,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -137,4 +137,19 @@ function playLanterns(state: GameState, result: "g0" | "g1" | "tie", now: number
   l.outcome = result === "tie" ? { tie: true } : { winner: result };
   l.deadline = null;
   return must({ ...state, match: m }, { type: "tick" }, now);
+}
+
+/** The Pageant's guests mark nothing, giving the quicker seal the win or waiting out each Search for a tie. */
+function playPageant(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  let s = state;
+  for (let seen = viewFor(s, "g0"); seen?.phase === "match" && seen.match.view?.type === "pageant"; seen = viewFor(s, "g0")) {
+    if (seen.match.view.step === "search" && result !== "tie") {
+      const other = result === "g0" ? "g1" : "g0";
+      s = must(s, { type: "seal", guest: result }, now + 100);
+      s = must(s, { type: "seal", guest: other }, now + 200);
+    }
+    now = s.deadline!;
+    s = must(s, { type: "tick" }, now);
+  }
+  return s;
 }

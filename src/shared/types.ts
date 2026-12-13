@@ -1106,8 +1106,17 @@ export interface LanternsUnmasking {
   winner: GuestId | null;
 }
 
+/** The Pageant's unmasking: flags in Parade order, the Search reveals and the match totals. */
+export interface PageantUnmasking {
+  type: "pageant";
+  /** Only the Processions played, in order. */
+  processions: (PageantReveal & { sequence: FlagCode[] })[];
+  totals: PageantView["totals"];
+  decidedBy: "sightings" | "sealTime" | "tie";
+}
+
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking | PageantUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
@@ -1124,6 +1133,7 @@ export interface FinishedMatchView {
   vigil?: VigilUnmasking;
   /** The Lanterns' unmasking: both Garlands and every Showing, which its view alone never carries. Absent for other matches. */
   lanterns?: LanternsUnmasking;
+  pageant?: PageantUnmasking;
 }
 
 export type GuestView =

@@ -29,6 +29,7 @@ import {
   type VigilView,
   type LanternsUnmasking,
   type LanternsView,
+  type PageantUnmasking,
   type PageantView,
   type Intro,
   type IntroView,
@@ -762,7 +763,8 @@ function finishedView(state: GameState, match: MatchRun, guest: GuestId): Finish
   const unmasking = match.def.type === "vigil" ? (run.type.unmasking(run.state) as VigilUnmasking | null) : null;
   const hand = match.def.type === "maskedHand" ? (run.type.unmasking(run.state) as MaskedHandUnmasking | null) : null;
   const lanterns = match.def.type === "lanterns" ? (run.type.unmasking(run.state) as LanternsUnmasking | null) : null;
-  return { matchId: match.def.id, name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }), ...(lanterns && { lanterns }) };
+  const pageant = match.def.type === "pageant" ? (run.type.unmasking(run.state) as PageantUnmasking | null) : null;
+  return { matchId: match.def.id, name: match.def.name, result, ranking: ranking.map((p) => [...p]), view: run.type.viewFor(run.state, guest) as CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView, ...(unmasking && { vigil: unmasking }), ...(hand && { maskedHand: hand }), ...(lanterns && { lanterns }), ...(pageant && { pageant }) };
 }
 
 function introView(state: GameState, intro: Intro, guest: GuestId): IntroView {

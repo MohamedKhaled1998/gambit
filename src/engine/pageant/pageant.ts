@@ -1,4 +1,4 @@
-import type { GuestId, PageantAction, PageantDef, PageantReveal, PageantView } from "../../shared/types";
+import type { GuestId, PageantAction, PageantDef, PageantReveal, PageantUnmasking, PageantView } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { rankingOf } from "../ranking";
 import { openSealed, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
@@ -60,7 +60,7 @@ function onDeadline(state: PageantState, at: number): PageantState {
       return reveal(state, phase.marks, tickSealed(phase.seals, at), at);
     case "reveal": {
       const next = state.procession + 1;
-      return next < state.processions.length
+      return next < state.processions.length && !hasUncatchableLead(state, next)
         ? { ...state, procession: next, phase: parade(state.processions[next]!, 0, 0, at) }
         : { ...state, phase: { step: "done" } };
     }
@@ -100,6 +100,20 @@ function totalsOf(state: PageantState): PageantView["totals"] {
     }
     return { guest, sightings, sealTimeMs };
   });
+}
+
+function hasUncatchableLead(state: PageantState, next: number): boolean {
+  if (state.def.kind !== "duel") return false;
+  const [first, second] = totalsOf(state);
+  const sightingsLeft = state.processions.slice(next)
+    .reduce((sum, { settings }) => sum + settings.trueFlagCount, 0);
+  return Math.abs(first!.sightings - second!.sightings) > sightingsLeft;
+}
+
+function rankTotals(state: PageantState, totals: PageantView["totals"]) {
+  return rankingOf(state.guests,
+    Object.fromEntries(totals.map(({ guest, sightings }) => [guest, sightings])),
+    [Object.fromEntries(totals.map(({ guest, sealTimeMs }) => [guest, -sealTimeMs]))]);
 }
 
 const NO_STEP = { ok: false, reason: "no such step is running" } as const;
@@ -182,7 +196,19 @@ export const pageant = {
     };
   },
 
-  unmasking: () => null,
+  unmasking(state): PageantUnmasking | null {
+    if (state.phase.step !== "done") return null;
+    const totals = totalsOf(state);
+    const [first] = rankTotals(state, totals);
+    const winner = totals.find(({ guest }) => guest === first![0])!;
+    const tiedOnSightings = totals.some(({ guest, sightings }) => guest !== winner.guest && sightings === winner.sightings);
+    return {
+      type: "pageant",
+      processions: state.record.map((reveal, index) => ({ ...reveal, sequence: [...state.processions[index]!.sequence] })),
+      totals,
+      decidedBy: first!.length > 1 ? "tie" : tiedOnSightings ? "sealTime" : "sightings",
+    };
+  },
   presence: (state, _guest, _here, _now) => state,
   leave: (state, _guest, _now) => state,
 
@@ -203,9 +229,6 @@ export const pageant = {
 
   result(state) {
     if (state.phase.step !== "done") return null;
-    const totals = totalsOf(state);
-    return rankingOf(state.guests,
-      Object.fromEntries(totals.map(({ guest, sightings }) => [guest, sightings])),
-      [Object.fromEntries(totals.map(({ guest, sealTimeMs }) => [guest, -sealTimeMs]))]);
+    return rankTotals(state, totalsOf(state));
   },
 } satisfies MatchType<PageantDef, PageantState, PageantAction>;
