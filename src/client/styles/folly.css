@@ -30,13 +30,13 @@
 .folly-col { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-height: 0; overflow: visible; cursor: pointer; border-radius: 6px; }
 .folly-col.over { background: linear-gradient(transparent, #ffffff12); }
 .folly-col.over .folly-floor { border-top-color: #fff; color: #fff; box-shadow: 0 -8px 14px -6px #fff8; opacity: 1; }
-.folly-floor { height: 22px; margin-top: 2px; border-top: 3px solid var(--leaf); text-align: center; font: 700 .9rem var(--sans); color: var(--leaf); line-height: 18px; opacity: .85; flex: none; }
+.folly-floor { height: 22px; margin-top: 2px; border-top: 3px solid var(--folly-floor, #f8e6a0); text-align: center; font: 700 .9rem var(--sans); color: var(--folly-floor, #f8e6a0); line-height: 18px; flex: none; }
 
 .folly-blk { position: relative; display: grid; place-items: center; height: var(--bh, 36px); font: 800 clamp(11px, calc(var(--bh, 36px) * .48), 22px) var(--sans); letter-spacing: -.01em; color: #fff; border-radius: 5px; border: 1px solid #00000059; box-shadow: inset 0 -4px 0 #0000004d, inset 0 2px 0 #ffffff40, 0 2px 3px #0008; cursor: grab; user-select: none; touch-action: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease), opacity .15s; }
-.folly-blk.c { background: #26306b; color: #f3d77e; }
-.folly-blk.p { background: #138a8a; }
-.folly-blk.m { background: #b3303f; }
-.folly-blk.x { background: #d4901c; }
+.folly-blk.c { background: var(--folly-c-bg, #2c3f99); color: var(--folly-c-fg, #f3d77e); }
+.folly-blk.p { background: var(--folly-p-bg, #149696); color: var(--folly-p-fg, #12121a); }
+.folly-blk.m { background: var(--folly-m-bg, #aa223b); color: var(--folly-m-fg, #ffffff); }
+.folly-blk.x { background: var(--folly-x-bg, #db7b06); color: var(--folly-x-fg, #12121a); }
 .folly-blk.sel { transform: translateY(-6px); box-shadow: inset 0 -4px 0 #0000004d, 0 0 0 2px #fff, 0 8px 14px #000a; z-index: 2; }
 .folly-blk.lifting { opacity: .2; }
 .folly-blk.moved { animation: folly-settle .5s var(--ease); }
@@ -74,7 +74,7 @@
 .folly-unmask-heading { margin: 6px 0 0; font: 600 .7rem var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); }
 .folly-mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; height: 156px; margin: 4px 0; }
 .folly-mini .folly-col { cursor: default; }
-.folly-mini .folly-blk { height: 16px; font-size: 10px; cursor: default; }
+.folly-mini .folly-blk { height: 16px; font-size: 11px; cursor: default; box-shadow: inset 0 -2px 0 #0000004d, inset 0 1px 0 #ffffff40, 0 1px 2px #0008; }
 .folly-mini .folly-floor { height: 12px; font-size: .65rem; line-height: 10px; border-top-width: 2px; }
 .folly-unmask-list { display: flex; flex-direction: column; gap: 6px; }
 .folly-hist { width: 100%; text-align: start; padding: 7px 9px; border: 1px solid #c9a24a33; border-radius: 8px; background: #ffffff06; color: var(--paper); display: flex; flex-direction: column; gap: 3px; cursor: pointer; min-height: 0; }

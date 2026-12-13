@@ -1,20 +1,18 @@
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { FOLLY_PALETTE, follyBlockLabel, follyBlockRole } from "../../src/shared/folly-palette";
+import type { FollyBlock } from "../../src/shared/types";
 import { BeatFade, MaskMark, MasqueradeStage, TimerBadge } from "./components/Stage";
 import { FONTS, PALETTE } from "./theme";
 
-type BlockSpec = { kind: "c"; n: number } | { kind: "p" | "m" | "x"; n: number };
+const cap = (n: number): FollyBlock => ({ id: `c${n}`, kind: "capstone", n });
+const brick = (kind: "p" | "m" | "x", n: number): FollyBlock => ({
+  id: `${kind}${n}`,
+  kind: "brick",
+  op: kind === "p" ? "+" : kind === "m" ? "−" : "×",
+  n,
+});
 
-const JEWEL: Record<BlockSpec["kind"], { bg: string; fg: string; sign: string }> = {
-  c: { bg: "#26306b", fg: "#f3d77e", sign: "" },
-  p: { bg: "#138a8a", fg: "#ffffff", sign: "+" },
-  m: { bg: "#b3303f", fg: "#ffffff", sign: "−" },
-  x: { bg: "#d4901c", fg: "#ffffff", sign: "×" },
-};
-
-const cap = (n: number): BlockSpec => ({ kind: "c", n });
-const brick = (kind: "p" | "m" | "x", n: number): BlockSpec => ({ kind, n });
-
-const START_BOARD: BlockSpec[][] = [
+const START_BOARD: FollyBlock[][] = [
   [cap(4), brick("x", 3), brick("p", 6), brick("m", 2)],
   [brick("m", 5), cap(7), brick("x", 2), brick("p", 3)],
   [brick("p", 2), brick("x", 5), cap(2), brick("m", 4)],
@@ -29,14 +27,14 @@ function JewelBlock({
   dim = false,
   rotateX = 0,
 }: {
-  block: BlockSpec;
+  block: FollyBlock;
   width?: number;
   height?: number;
   highlight?: boolean;
   dim?: boolean;
   rotateX?: number;
 }) {
-  const style = JEWEL[block.kind];
+  const style = FOLLY_PALETTE[follyBlockRole(block)];
   return (
     <div
       style={{
@@ -60,8 +58,7 @@ function JewelBlock({
         direction: "ltr",
       }}
     >
-      {style.sign}
-      {block.n}
+      {follyBlockLabel(block)}
     </div>
   );
 }
@@ -73,7 +70,7 @@ function PlinthStack({
   highlightTop = 0,
   rotateTop = 0,
 }: {
-  blocks: BlockSpec[];
+  blocks: FollyBlock[];
   width?: number;
   blockHeight?: number;
   highlightTop?: number;
@@ -96,12 +93,12 @@ function PlinthStack({
           width: width + 10,
           height: 26,
           marginTop: 2,
-          borderTop: `3.5px solid ${PALETTE.leaf}`,
+          borderTop: `3.5px solid ${FOLLY_PALETTE.floor.bg}`,
           textAlign: "center",
           fontFamily: FONTS.sans,
           fontWeight: 700,
           fontSize: 18,
-          color: PALETTE.leaf,
+          color: FOLLY_PALETTE.floor.fg,
           lineHeight: "24px",
         }}
       >
@@ -149,7 +146,7 @@ function BeatBoard() {
             const enter = interpolate(frame, [s * 14, s * 14 + 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
             return (
               <div key={s} style={{ opacity: enter, transform: `translateY(${(1 - enter) * 28}px)` }}>
-                <PlinthStack blocks={stack} width={116} blockHeight={48} highlightTop={frame > 100 && stack[0]?.kind === "c" ? 1 : 0} />
+                <PlinthStack blocks={stack} width={116} blockHeight={48} highlightTop={frame > 100 && stack[0]?.kind === "capstone" ? 1 : 0} />
               </div>
             );
           })}

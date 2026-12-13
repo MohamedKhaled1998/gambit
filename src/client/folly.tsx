@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { applyMove, isCommissionMet } from "../engine/folly/board";
+import { FOLLY_CSS_VARS, follyBlockCssClass, follyBlockLabel } from "../shared/folly-palette";
 import { signedIsolated } from "../shared/signed";
 import type { ClientAction, FollyBlock, FollyBoard, FollyMove, FollyUnmasking, FollyView, PublicGuest } from "../shared/types";
 import { useI18n, type I18n } from "./i18n";
@@ -10,17 +11,6 @@ type Act = (action: ClientAction) => void;
 
 const tap = () => { try { navigator.vibrate?.(12); } catch { /* no haptics here */ } };
 const buzz = () => { try { navigator.vibrate?.([30, 40, 30]); } catch { /* no haptics here */ } };
-
-function blockClass(block: FollyBlock): string {
-  if (block.kind === "capstone") return "c";
-  if (block.op === "+") return "p";
-  if (block.op === "−") return "m";
-  return "x";
-}
-
-function blockLabel(block: FollyBlock): string {
-  return block.kind === "capstone" ? String(block.n) : `${block.op}${block.n}`;
-}
 
 function moveDescription(move: FollyMove, t: I18n["t"]): string {
   return move.type === "lift"
@@ -60,7 +50,7 @@ interface DragState {
 function FollyMiniBoard({ board, moved }: { board: FollyBoard; moved?: { plinth: number; count: number; flip: boolean } | null }) {
   const { t } = useI18n();
   return (
-    <div className="folly-mini" dir="ltr" role="group" aria-label={t("folly.boardAria")}>
+    <div className="folly-mini" style={FOLLY_CSS_VARS as CSSProperties} dir="ltr" role="group" aria-label={t("folly.boardAria")}>
       {board.map((stack, s) => (
         <div key={s} className="folly-col">
           {stack.map((blk, i) => {
@@ -68,10 +58,10 @@ function FollyMiniBoard({ board, moved }: { board: FollyBoard; moved?: { plinth:
             return (
               <div
                 key={blk.id}
-                className={`folly-blk ${blockClass(blk)}${isMoved ? (moved.flip ? " flipped" : " moved") : ""}`}
+                className={`folly-blk ${follyBlockCssClass(blk)}${isMoved ? (moved.flip ? " flipped" : " moved") : ""}`}
                 dir="ltr"
               >
-                {blockLabel(blk)}
+                {follyBlockLabel(blk)}
               </div>
             );
           })}
@@ -406,7 +396,7 @@ export function FollyScreen({
       <div
         ref={boardRef}
         className={`folly-board${!isMason ? " locked" : ""}`}
-        style={{ "--bh": `${blockHeight}px` } as CSSProperties}
+        style={{ ...FOLLY_CSS_VARS, "--bh": `${blockHeight}px` } as CSSProperties}
         dir="ltr"
         role="group"
         aria-label={t("folly.boardAria")}
@@ -429,11 +419,11 @@ export function FollyScreen({
                 return (
                   <div
                     key={movedAnim && isMoved ? `${blk.id}-${movedAnim.key}` : blk.id}
-                    className={`folly-blk ${blockClass(blk)}${isSel ? " sel" : ""}${isLifting ? " lifting" : ""}${isMoved ? (movedAnim.flip ? " flipped" : " moved") : ""}`}
+                    className={`folly-blk ${follyBlockCssClass(blk)}${isSel ? " sel" : ""}${isLifting ? " lifting" : ""}${isMoved ? (movedAnim.flip ? " flipped" : " moved") : ""}`}
                     dir="ltr"
                     onPointerDown={(e) => handleBlockPointerDown(e, s, i)}
                   >
-                    {blockLabel(blk)}
+                    {follyBlockLabel(blk)}
                     {showFlipPill && (
                       <button
                         type="button"
@@ -469,16 +459,16 @@ export function FollyScreen({
         <div
           className="folly-ghost"
           dir="ltr"
-          style={{ left: `${drag.x}px`, top: `${drag.y}px`, width: `${drag.width}px` }}
+          style={{ ...FOLLY_CSS_VARS, left: `${drag.x}px`, top: `${drag.y}px`, width: `${drag.width}px` } as CSSProperties}
           aria-hidden="true"
         >
           {drag.blocks.map((blk) => (
             <div
               key={blk.id}
-              className={`folly-blk ${blockClass(blk)}`}
+              className={`folly-blk ${follyBlockCssClass(blk)}`}
               style={{ height: `${drag.blockHeight}px` }}
             >
-              {blockLabel(blk)}
+              {follyBlockLabel(blk)}
             </div>
           ))}
         </div>
