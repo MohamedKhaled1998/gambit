@@ -3,7 +3,7 @@
 // seat, then stays connected so the scripted guests stay present (Ctrl+C to stop).
 //
 //   node scripts/seat.mjs [options]
-//     --kind duel|salon     kind of game (default duel, or salon with --match the-cavalcade)
+//     --kind duel|salon     kind of game (default duel, or salon with --match the-cavalcade / the-follies / etc.)
 //     --guests N            guests seated, the browser's seat included (default 2 for a Duel, 4 for a Salon)
 //     --match ID            the one match the series may draw, e.g. the-cipher, the-candlelit-vigil (default: any)
 //     --to STEP             foyer | intro (explainer playing) | think | play (default play)
@@ -18,8 +18,8 @@
 //     --brim pick|bet|refill   The Brim (--match the-brim, or the-brimming-table): seat at the Pick, at the browser's own betting turn, or at a
 //                           Refill. The scripted guests (and the browser's seat, for bet and refill) have picked and bet; mind the clocks: the Pick
 //                           is 15 s, a betting turn 20 s, a Refill 10 s, so open the link at once
-//     --folly opening|undercut|build  The Folly (--match the-folly): seat in the opening window, the Undercut (another guest pledged 6),
-//                           or a build with the browser's seat as the Mason (pledged 4 in the Undercut)
+//     --folly opening|undercut|build  The Folly or The Follies (--match the-folly or the-follies): seat in the opening window,
+//                           the Undercut (another guest pledged 6), or a build with the browser's seat as the Mason (pledged 4 in the Undercut)
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -301,10 +301,22 @@ const waitForFolly = async (pred, timeoutMs = 10000) => {
 if (reach("play") && follyStep && follyView()) {
   await waitForFolly(() => follyView()?.step === "opening");
   if (follyStep !== "opening") {
-    const rival = guests.find((g) => g !== browser) ?? host;
-    rival.act({ type: "pledge", moves: 6 });
-    await waitForFolly(() => follyView()?.step === "undercut");
-    if (follyStep === "build") {
+    const rivals = guests.filter((g) => g !== browser);
+    const rival = rivals[0] ?? host;
+    if (follyStep === "undercut") {
+      rival.act({ type: "pledge", moves: 6 });
+      await waitForFolly(() => follyView()?.step === "undercut");
+    } else if (follyStep === "build") {
+      if (guests.length <= 2) {
+        rival.act({ type: "pledge", moves: 6 });
+        await waitForFolly(() => follyView()?.step === "undercut");
+      } else {
+        for (let i = 0; i < rivals.length; i++) {
+          rivals[i].act({ type: "pledge", moves: 9 - i });
+          if (i === 0) await waitForFolly(() => follyView()?.step === "undercut");
+          else await sleep(50);
+        }
+      }
       browser.act({ type: "pledge", moves: 4 });
       await waitForFolly(() => follyView()?.step === "build" && follyView()?.mason === browser.view?.you);
     }

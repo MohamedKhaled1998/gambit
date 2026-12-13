@@ -208,7 +208,7 @@ function playMurmur(state: GameState, result: "g0" | "g1" | "tie", now: number):
   return must({ ...state, match: m }, { type: "tick" }, now);
 }
 
-/** The Folly: for a tie, skip three Commissions on the clock; for a winner, undercut on Commission 1 (+2) then build Commission 2 (+1) using the house's way. */
+/** The Folly / The Follies: for a tie, skip three Commissions on the clock; for a winner, undercut when possible and build using the house's way until the match ends. */
 function playFolly(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   let s = state;
   let t = now;
@@ -219,28 +219,28 @@ function playFolly(state: GameState, result: "g0" | "g1" | "tie", now: number): 
     }
     return s;
   }
-  const other = result === "g0" ? "g1" : "g0";
-  // Commission 1: other pledges high, winner undercuts with house length (+2 Laurels).
-  const house1 = (s.match!.state as { house: import("../../src/shared/types").FollyMove[] }).house;
-  s = must(s, { type: "pledge", guest: other, moves: Math.min(9, house1.length + 1) }, t + 100);
-  s = must(s, { type: "pledge", guest: result, moves: house1.length }, t + 200);
-  t += 200;
-  for (const m of house1) {
-    t += 100;
-    s = must(s, { ...m, guest: result }, t);
+  const other = s.guests.find((g) => g.id !== result && !(s.left ?? []).includes(g.id) && !s.absent.includes(g.id))?.id ?? (result === "g0" ? "g1" : "g0");
+  while (s.phase === "match" && !s.match?.intro) {
+    const house = (s.match!.state as { house: import("../../src/shared/types").FollyMove[] }).house;
+    if (house.length < 9 && other !== result) {
+      s = must(s, { type: "pledge", guest: other, moves: Math.min(9, house.length + 1) }, t + 100);
+      s = must(s, { type: "pledge", guest: result, moves: house.length }, t + 200);
+      t += 200;
+    } else {
+      s = must(s, { type: "pledge", guest: result, moves: house.length }, t + 100);
+      t += 100;
+    }
+    if ((s.match!.state as { step: string }).step === "undercut") {
+      t = s.deadline!;
+      s = must(s, { type: "tick" }, t);
+    }
+    for (const m of house) {
+      t += 100;
+      s = must(s, { ...m, guest: result }, t);
+    }
+    s = must(s, { type: "done", guest: result }, t + 100);
+    t = s.deadline!;
+    s = must(s, { type: "tick" }, t);
   }
-  s = must(s, { type: "done", guest: result }, t + 100);
-  t = s.deadline!;
-  s = must(s, { type: "tick" }, t);
-  // Commission 2: winner pledges alone, waits out Undercut, builds house way (+1 -> 3 Laurels).
-  const house2 = (s.match!.state as { house: import("../../src/shared/types").FollyMove[] }).house;
-  s = must(s, { type: "pledge", guest: result, moves: house2.length }, t + 100);
-  t = s.deadline!;
-  s = must(s, { type: "tick" }, t);
-  for (const m of house2) {
-    t += 100;
-    s = must(s, { ...m, guest: result }, t);
-  }
-  s = must(s, { type: "done", guest: result }, t + 100);
-  return must(s, { type: "tick" }, s.deadline!);
+  return s;
 }

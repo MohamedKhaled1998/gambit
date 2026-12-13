@@ -17,7 +17,7 @@ import type {
 } from "../../shared/types";
 import type { MatchType } from "../match-type";
 import { duelGuests, duelRanking, rankingOf } from "../ranking";
-import { startTurn, turnDeadline, type Turn } from "../turn-order";
+import { startTurn, turnDeadline, turnPresence, type Turn } from "../turn-order";
 import { applyMove, isCommissionMet } from "./board";
 import { drawStartingBoard } from "./boards";
 import { makeCommission } from "./commission";
@@ -143,13 +143,15 @@ export const folly: FollyEngine = {
       commissionNumber: state.commissionNumber,
       commission: state.commission ? { ...state.commission } : null,
       board: cloneBoard(state.board),
-      pledges: Object.fromEntries(Object.entries(state.pledges).map(([g, p]) => [g, { ...p }])),
+      pledges: Object.fromEntries(
+        state.guests.filter((g) => g in state.pledges).map((g) => [g, { ...state.pledges[g]! }]),
+      ),
       lowest: state.lowest ? { ...state.lowest } : null,
       mason: state.mason,
       moves: state.standingMoves.map((m) => ({ ...m })),
       movesUsed: state.standingMoves.length,
       movesAllowed: state.masonPledge,
-      laurels: { ...state.laurels },
+      laurels: Object.fromEntries(state.guests.map((g) => [g, state.laurels[g] ?? 0])),
       stoodCount: { ...state.stoodCount },
       builtCount: state.builtCount,
       maxBuiltCommissions: state.def.maxBuiltCommissions,
@@ -169,7 +171,7 @@ export const folly: FollyEngine = {
     return {
       type: "folly",
       board: cloneBoard(state.board),
-      laurels: { ...state.laurels },
+      laurels: Object.fromEntries(state.guests.map((g) => [g, state.laurels[g] ?? 0])),
       stoodCount: { ...state.stoodCount },
       commissions: state.history.map((entry) => ({
         ...entry,
@@ -183,8 +185,36 @@ export const folly: FollyEngine = {
     };
   },
 
-  presence: (state) => state,
-  leave: (state) => state,
+  presence(state, guest, here, now) {
+    if (state.def.kind !== "salon" || state.step === "done" || !state.guests.includes(guest)) return state;
+    if (state.left.includes(guest) && here) return state;
+    const ticked = folly.tick(state, now);
+    if (ticked.step === "done") return ticked;
+    const next = ticked === state ? structuredClone(state) : ticked;
+    next.here = { ...next.here, [guest]: here };
+    if (next.step === "undercut" && allEligiblePledged(next)) {
+      startBuild(next, now);
+    } else if (next.step === "build" && next.turn && next.turn.guest === guest) {
+      next.turn = turnPresence(next.turn, here, now);
+      next.deadline = turnDeadline(next.turn);
+    }
+    return next;
+  },
+
+  leave(state, guest, now) {
+    if (state.def.kind !== "salon" || state.step === "done" || !state.guests.includes(guest) || state.left.includes(guest)) return state;
+    const ticked = folly.tick(state, now);
+    if (ticked.step === "done" || ticked.left.includes(guest)) return ticked;
+    const next = ticked === state ? structuredClone(state) : ticked;
+    next.left = [...next.left, guest];
+    next.here = { ...next.here, [guest]: false };
+    if (next.step === "undercut" && allEligiblePledged(next)) {
+      startBuild(next, now);
+    } else if (next.step === "build" && next.mason === guest) {
+      abandonBuild(next, now);
+    }
+    return next;
+  },
 
   resume(state, _now, pausedForMs) {
     if (state.step === "done" || pausedForMs <= 0) return state;
@@ -271,6 +301,10 @@ function startBuild(state: FollyState, at: number): void {
   state.standingMoves = [];
   state.consecutiveSkips = 0;
   if (state.def.kind === "salon") {
+    if (state.left.includes(lowest.guest)) {
+      abandonBuild(state, at);
+      return;
+    }
     state.turn = startTurn(lowest.guest, state.here[lowest.guest] !== false, at, ms(state.def.buildSeconds));
     state.deadline = turnDeadline(state.turn);
   } else {
@@ -350,6 +384,44 @@ function applyBuildAction(
   next.board = applied.board;
   next.standingMoves.push(move);
   return { ok: true, state: next };
+}
+
+function abandonBuild(state: FollyState, at: number): void {
+  const mason = state.mason!;
+  const pledge = state.masonPledge!;
+  const undercut = state.masonUndercut;
+  state.builtCount += 1;
+  state.consecutiveSkips = 0;
+
+  state.history.push({
+    commissionNumber: state.commissionNumber,
+    commission: { ...state.commission! },
+    startBoard: cloneBoard(state.commissionStartBoard),
+    pledges: state.pledgeOrder.map((g) => ({ guest: g, ...state.pledges[g]! })),
+    mason,
+    moves: state.standingMoves.map((m) => ({ ...m })),
+    stood: false,
+    laurelDelta: 0,
+    skipped: false,
+    house: state.house.map((m) => ({ ...m })),
+  });
+
+  state.lastResult = {
+    mason,
+    pledge,
+    undercut,
+    moves: state.standingMoves.length,
+    stood: false,
+    delta: 0,
+  };
+  state.turn = null;
+  const someoneWon = state.guests.some((g) => (state.laurels[g] ?? 0) >= state.def.laurelsToWin);
+  if (someoneWon || state.builtCount >= state.def.maxBuiltCommissions) {
+    finishMatch(state);
+    return;
+  }
+  state.step = "result";
+  state.deadline = at + ms(state.def.resultSeconds);
 }
 
 function finishBuild(state: FollyState, at: number): void {
