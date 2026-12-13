@@ -860,6 +860,11 @@ export const en = {
     "a lift takes at least 1 block": "A lift takes at least 1 block.",
     "a flip takes at least 2 blocks": "A flip takes at least 2 blocks.",
     "not enough blocks on that Plinth": "There aren't that many blocks on that Plinth.",
+    "that Pledge is out of range": "That Pledge is out of range.",
+    "an Undercut must be lower than the lowest Pledge": "An Undercut must be fewer moves than the lowest Pledge.",
+    "only the Mason can do that": "Only the Mason can do that.",
+    "no moves left in your Pledge": "You have used every move of your Pledge.",
+    "no moves have been made": "No moves have been made yet.",
   } as const satisfies Record<Rejection, string>,
 
   /** What the server says that isn't a rules rejection. */
