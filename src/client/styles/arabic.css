@@ -1,6 +1,6 @@
 /* Arabic: letters join, so no letter spacing and no fake italics; the clock, scores and counts stay in Western digits. */
 :lang(ar) *:not(.foyer-code):not(.entrance-code-input) { letter-spacing: 0 !important; }
-:lang(ar) .kicker, :lang(ar) .caption, :lang(ar) .explainer-caption, :lang(ar) .watch-band, :lang(ar) .banner, :lang(ar) .coin { font-style: normal; }
+:lang(ar) .kicker, :lang(ar) .caption, :lang(ar) .explainer-caption, :lang(ar) .watch-band, :lang(ar) .banner, :lang(ar) .coin, :lang(ar) .folly-kick { font-style: normal; }
 :lang(ar) { text-transform: none; }
 /* Mirror the corner glow with the page. */
 [dir="rtl"] body::before { transform: translateZ(0) scaleX(-1); }

@@ -18,6 +18,8 @@
 //     --brim pick|bet|refill   The Brim (--match the-brim, or the-brimming-table): seat at the Pick, at the browser's own betting turn, or at a
 //                           Refill. The scripted guests (and the browser's seat, for bet and refill) have picked and bet; mind the clocks: the Pick
 //                           is 15 s, a betting turn 20 s, a Refill 10 s, so open the link at once
+//     --folly opening|undercut|build  The Folly (--match the-folly): seat in the opening window, the Undercut (another guest pledged 6),
+//                           or a build with the browser's seat as the Mason (pledged 4 in the Undercut)
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -44,6 +46,7 @@ const { values: opt } = parseArgs({
     "pageant-procession": { type: "string", default: "1" },
     step: { type: "string" },
     brim: { type: "string" },
+    folly: { type: "string" },
     browser: { type: "string", default: "last" },
     base: { type: "string", default: "http://localhost:8787" },
   },
@@ -56,11 +59,15 @@ if (opt.pageant && (!["parade", "search", "reveal"].includes(opt.pageant) || opt
 if (opt.brim && (!["pick", "bet", "refill"].includes(opt.brim) || opt.to !== "play" || !["the-brim", "the-brimming-table"].includes(opt.match))) {
   throw new Error("--brim requires --to play and --match the-brim or the-brimming-table, and must be pick, bet or refill");
 }
+const follyStep = opt.folly ?? (opt.match === "the-folly" || opt.match === "the-follies" ? opt.step : undefined);
+if (follyStep && (!["opening", "undercut", "build"].includes(follyStep) || opt.to !== "play" || !["the-folly", "the-follies"].includes(opt.match))) {
+  throw new Error("--folly requires --to play and --match the-folly or the-follies, and must be opening, undercut or build");
+}
 const procession = Number(opt["pageant-procession"]);
 if (![1, 2, 3].includes(procession) || (procession !== 1 && !opt.pageant)) {
   throw new Error("--pageant-procession requires --pageant and must be 1 to 3");
 }
-const kind = opt.kind ?? (opt.match === "the-cavalcade" || opt.match === "the-murmur" || opt.match === "the-brimming-table" ? "salon" : "duel");
+const kind = opt.kind ?? (opt.match === "the-cavalcade" || opt.match === "the-murmur" || opt.match === "the-brimming-table" || opt.match === "the-follies" ? "salon" : "duel");
 const salon = kind === "salon";
 const count = Number(opt.guests ?? (salon ? 4 : 2));
 const NAMES = ["Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"].slice(0, count);
@@ -280,6 +287,26 @@ if (reach("play") && opt.brim && brimView()) {
       // Scripted guests pour; the browser's seat stays unsealed.
       guests.filter((g) => g !== browser).forEach((g) => g.act({ type: "refill", choice: "pour" }));
       await sleep(300);
+    }
+  }
+}
+
+// The Folly: opening window (default), Undercut (another guest pledged 6), or build with the browser's seat as the Mason.
+const follyView = () => (host.view?.match?.view?.type === "folly" ? host.view.match.view : null);
+const waitForFolly = async (pred, timeoutMs = 10000) => {
+  const start = Date.now();
+  while (!pred() && Date.now() - start < timeoutMs) await sleep(100);
+  if (!pred()) throw new Error(`The Folly never reached the step; it is at "${follyView()?.step}"`);
+};
+if (reach("play") && follyStep && follyView()) {
+  await waitForFolly(() => follyView()?.step === "opening");
+  if (follyStep !== "opening") {
+    const rival = guests.find((g) => g !== browser) ?? host;
+    rival.act({ type: "pledge", moves: 6 });
+    await waitForFolly(() => follyView()?.step === "undercut");
+    if (follyStep === "build") {
+      browser.act({ type: "pledge", moves: 4 });
+      await waitForFolly(() => follyView()?.step === "build" && follyView()?.mason === browser.view?.you);
     }
   }
 }
