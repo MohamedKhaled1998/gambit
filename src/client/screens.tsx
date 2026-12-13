@@ -751,7 +751,6 @@ function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; 
         : v.type === "pageant" ? (match.pageant ? <PageantUnmasked unmasking={match.pageant} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "lanterns" ? (match.lanterns ? <LanternsUnmasked unmasking={match.lanterns} view={v} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
-        : v.type === "pageant" ? null
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -945,7 +944,6 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   // The Lanterns' screen is a one-screen match, so it sits directly in the stage and marks itself watched.
   if (v.type === "pageant") return <PageantScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} paused={Boolean(view.paused)} act={act} demo={demo} />;
   if (v.type === "lanterns") return <LanternsScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
-  if (v.type === "pageant") return null;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />

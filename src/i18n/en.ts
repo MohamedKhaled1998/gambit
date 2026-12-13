@@ -766,28 +766,5 @@ type PluralForm = "_zero" | "_one" | "_two" | "_few" | "_many";
 export type Dictionary = {
   [S in Exclude<keyof typeof en, "ui">]: { [K in keyof (typeof en)[S]]: string };
 } & {
-  ui: {
-    "pageant.search": "Search",
-    "pageant.reveal": "Reveal",
-    "pageant.sightings": "Sightings",
-    "pageant.score": "{name} · {n} Sightings",
-    "pageant.flag": "Flag {n}",
-    "pageant.tray": "Marks tray",
-    "pageant.clear": "Clear slot {n}",
-    "pageant.seal": "Seal",
-    "pageant.sealed": "Sealed · {ready} of {of}",
-    "pageant.correct": "True flag marked",
-    "pageant.wrong": "Decoy marked",
-    "pageant.missed": "True flag missed",
-    "pageant.guest": "Guest",
-    "pageant.time": "Seal time",
-    "pageant.total": "Match total",
-    "pageant.seconds": "{n} s",
-    "pageant.sequence": "Flags in Parade order",
-    "pageant.marks": "Whose marks to show",
-    "pageant.processions": "Processions",
-    "pageant.procession": "Procession {n}",
-    "pageant.decided.sightings": "Decided by Sightings",
-    "pageant.decided.sealTime": "Decided by total seal time",
-    "pageant.decided.tie": "Tied on Sightings and total seal time", [K in Exclude<keyof typeof en.ui, `${string}${PluralForm}`>]: string } & Record<string, string>;
+  ui: { [K in Exclude<keyof typeof en.ui, `${string}${PluralForm}`>]: string } & Record<string, string>;
 };
