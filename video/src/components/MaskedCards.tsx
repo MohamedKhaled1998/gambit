@@ -2,6 +2,9 @@ import { interpolate } from "remotion";
 import { FONTS, PALETTE } from "../theme";
 import { LockGlyph } from "./Stage";
 
+/** A card's number as read: a true minus sign, not a hyphen, for the -1. */
+const signed = (n: number): string => (n < 0 ? "\u2212" + -n : String(n));
+
 export type HandRankId =
   | "four-of-a-kind"
   | "full-house"
@@ -41,6 +44,8 @@ export function PlayingCard({
   flipProgress?: number;
 }) {
   const height = Math.round(width * 1.38);
+  /** The Brim's -1 has a face of its own: light ink on a dark card, a large minus sign and a downward chevron in the other corners. */
+  const neg = value !== undefined && value < 0;
   const clampedFlip = Math.max(0, Math.min(1, flipProgress));
   const showBack = hidden || clampedFlip < 0.5;
   const scaleX = clampedFlip < 1 ? Math.max(0.06, Math.abs(Math.cos(clampedFlip * Math.PI))) : 1;
@@ -54,8 +59,10 @@ export function PlayingCard({
         borderRadius: Math.max(5, Math.round(width * 0.11)),
         background: showBack
           ? "repeating-linear-gradient(45deg, #3a2240, #3a2240 5px, #26162c 5px, #26162c 10px)"
-          : PALETTE.paper,
-        color: showBack ? PALETTE.leaf : PALETTE.ink,
+          : neg
+            ? "linear-gradient(160deg, #2a2c3c, #12121a)"
+            : PALETTE.paper,
+        color: showBack ? PALETTE.leaf : neg ? "#f4ead2" : PALETTE.ink,
         border: accused
           ? `2px solid ${PALETTE.red}`
           : highlight
@@ -93,10 +100,25 @@ export function PlayingCard({
                 opacity: 0.72,
               }}
             >
-              {value}
+              {value !== undefined && signed(value)}
             </span>
           )}
-          <span style={{ fontSize: Math.round(width * 0.5), lineHeight: 1 }}>{value}</span>
+          <span style={{ fontSize: Math.round(width * 0.5), lineHeight: 1 }}>
+            {neg ? (
+              <>
+                <span style={{ fontSize: "1.15em" }}>{"\u2212"}</span>
+                {-value}
+              </>
+            ) : (
+              value
+            )}
+          </span>
+          {neg && width >= 48 && (
+            <>
+              <Chevron width={width} top />
+              <Chevron width={width} />
+            </>
+          )}
           {width >= 48 && (
             <span
               style={{
@@ -109,12 +131,34 @@ export function PlayingCard({
                 transform: "rotate(180deg)",
               }}
             >
-              {value}
+              {value !== undefined && signed(value)}
             </span>
           )}
         </>
       )}
     </div>
+  );
+}
+
+/** A small downward chevron in a card's corner, the -1's second mark beside its colour. */
+function Chevron({ width, top = false }: { width: number; top?: boolean }) {
+  const size = Math.round(width * 0.16);
+  const edge = Math.round(width * 0.11);
+  const stroke = Math.max(2, Math.round(width * 0.05));
+  return (
+    <span
+      style={{
+        position: "absolute",
+        width: size,
+        height: size,
+        boxSizing: "border-box",
+        border: "solid currentColor",
+        borderWidth: "0 " + stroke + "px " + stroke + "px 0",
+        transform: "rotate(45deg)",
+        opacity: 0.85,
+        ...(top ? { top: edge, right: edge } : { bottom: edge, left: edge }),
+      }}
+    />
   );
 }
 

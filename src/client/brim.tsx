@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BRIM_SETTINGS } from "../engine/brim/deal";
 import type { BrimUnmasking, BrimView, ClientAction, GuestId, PublicGuest } from "../shared/types";
+import { signed, signedIsolated } from "../shared/signed";
 import { MaskIcon } from "./mask";
 import { DockSlot } from "./shell";
 import { useI18n, type I18n } from "./i18n";
@@ -11,7 +12,7 @@ type Act = (action: ClientAction) => void;
 const tap = () => { try { navigator.vibrate?.(15); } catch { /* no haptics here */ } };
 
 /** A card's number as read: a minus sign, not a hyphen, for the −1. */
-export const cardText = (value: number) => (value < 0 ? `−${-value}` : String(value));
+export const cardText = signed;
 
 /**
  * One card of a goblet: a back when `value` is null, otherwise its face. It flips when a back turns up, and (given a `from`) is dealt in
@@ -31,12 +32,13 @@ export function BrimCard({ value, width, from, delay = 0, className = "", childr
   }, [value]);
   const style = { "--w": `${width}px`, ...(from ? { "--dx": from.dx, "--dy": from.dy, animationDelay: `${delay}ms` } : {}) } as CSSProperties;
   return (
-    <span className={`brim-card${value === null ? " back" : ""}${value !== null && value < 0 ? " neg" : ""}${from ? " deal" : ""}${flipping ? " flip" : ""} ${className}`} style={style} role="img" aria-label={value === null ? t("mh.hiddenCard") : t("mh.card", { n: cardText(value) })}>
+    <span className={`brim-card${value === null ? " back" : ""}${value !== null && value < 0 ? " neg" : ""}${from ? " deal" : ""}${flipping ? " flip" : ""} ${className}`} style={style} role="img" aria-label={value === null ? t("mh.hiddenCard") : t("mh.card", { n: signedIsolated(value) })}>
       {value !== null && (
         <>
-          <span className="brim-ix">{cardText(value)}</span>
-          <span className="brim-num">{cardText(value)}</span>
-          <span className="brim-ix b">{cardText(value)}</span>
+          <span className="brim-ix" dir="ltr">{cardText(value)}</span>
+          <span className="brim-num" dir="ltr">{value < 0 ? <><span className="brim-minus">−</span>{-value}</> : value}</span>
+          <span className="brim-ix b" dir="ltr">{cardText(value)}</span>
+          {value < 0 && <><i className="brim-chev" aria-hidden="true" /><i className="brim-chev b" aria-hidden="true" /></>}
         </>
       )}
       {children}
@@ -245,7 +247,7 @@ function Goblet({ view, guest, i, n, w, firstSeat }: { view: BrimView; guest: Pu
           {pours.map((v, k) => <BrimCard key={`${base}-p${k}`} value={v} width={w} from={from} />)}
         </div>
       )}
-      {sd && <span className={`brim-badge${sd.spilled ? " spill" : ""}`}>{sd.spilled ? `${sd.total} · ${t("brim.spilled")}` : sd.total}</span>}
+      {sd && <span className={`brim-badge${sd.spilled ? " spill" : ""}`}>{sd.spilled ? `${signedIsolated(sd.total)} · ${t("brim.spilled")}` : signedIsolated(sd.total)}</span>}
     </div>
   );
 }
@@ -349,7 +351,7 @@ export function BrimScreen({ view, guests, you, act, demo = false }: { view: Bri
             ))}
           </div>
           <div className="brim-meter" role="status">
-            <span>{t("brim.meter", { n: total, brim: view.brim })}</span>
+            <span>{t("brim.meter", { n: signedIsolated(total), brim: view.brim })}</span>
             {total > view.brim ? <b className="spill"> · {t("brim.meterSpilled")}</b> : total === view.brim ? <b> · {t("brim.meterFull")}</b> : null}
           </div>
         </div>
@@ -430,7 +432,7 @@ export function BrimUnmasked({ unmasking, guests, you, demo = false }: { unmaski
                   {gob.down.map((v, k) => <BrimCard key={`d${k}`} value={v} width={26} />)}
                   {gob.up.map((v, k) => <BrimCard key={`u${k}`} value={v} width={26} />)}
                 </span>
-                <span className={`brim-unmask-total${gob.spilled ? " spill" : ""}`}>{gob.total}{gob.spilled ? ` · ${t("brim.spilled")}` : ""}</span>
+                <span className={`brim-unmask-total${gob.spilled ? " spill" : ""}`}>{signedIsolated(gob.total)}{gob.spilled ? ` · ${t("brim.spilled")}` : ""}</span>
                 {d.folded.includes(id) && <span className="brim-tag">{t("brim.unmask.folded")}</span>}
               </div>
             ))}
