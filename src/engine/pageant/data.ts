@@ -56,6 +56,7 @@ export const LOOKALIKE_GROUPS: readonly LookalikeGroup[] = [
   { kind: "shape", flags: ["CN", "VN"] },
   { kind: "shape", flags: ["CU", "CZ"] },
   { kind: "shape", flags: ["EC", "VE"] },
+  { kind: "shape", flags: ["CA", "PE"] },
   { kind: "shape", flags: ["IT", "MX"] },
   { kind: "shape", flags: ["ML", "SN", "CM"] },
   { kind: "shape", flags: ["GN", "SN", "GH"] },

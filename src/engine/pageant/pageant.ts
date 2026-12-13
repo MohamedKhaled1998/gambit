@@ -13,6 +13,8 @@ type Phase =
   | { step: "reveal"; deadline: number }
   | { step: "done" };
 
+type ProcessionResult = Omit<PageantReveal, "gridColumns">;
+
 export interface PageantState {
   def: PageantDef;
   guests: GuestId[];
@@ -21,7 +23,7 @@ export interface PageantState {
   processions: readonly Procession[];
   procession: number;
   phase: Phase;
-  record: PageantReveal[];
+  record: ProcessionResult[];
 }
 
 function current(state: PageantState): Procession {
@@ -75,7 +77,7 @@ function reveal(state: PageantState, marks: Record<GuestId, number[]>, seals: Se
   const { grid, trueFlags, settings } = current(state);
   const sealTimes = sealedResult(seals);
   const truth = new Set(trueFlags);
-  const result: PageantReveal = {
+  const result: ProcessionResult = {
     grid: [...grid],
     trueFlags: grid.flatMap((code, cell) => truth.has(code) ? [{ cell, code, name: FLAG_BANK[code].names }] : []),
     guests: state.guests.map((guest) => {
@@ -193,12 +195,13 @@ export const pageant = {
       } : null,
       search: phase.step === "search" ? {
         grid: [...procession.grid],
+        gridColumns: procession.settings.gridColumns,
         trueCount: procession.settings.trueFlagCount,
         marks: own && Object.hasOwn(phase.marks, guest) ? [...phase.marks[guest]!] : [],
         sealed: own && Object.hasOwn(phase.seals.acts, guest),
         ready: sealedReady(phase.seals),
       } : null,
-      reveal: phase.step === "reveal" ? state.record.at(-1)! : null,
+      reveal: phase.step === "reveal" ? { ...state.record.at(-1)!, gridColumns: procession.settings.gridColumns } : null,
       totals: totalsOf(state),
     };
   },
@@ -212,7 +215,10 @@ export const pageant = {
       guest !== winner.guest && !state.left?.includes(guest) && sightings === winner.sightings);
     return {
       type: "pageant",
-      processions: state.record.map((reveal, index) => ({ ...reveal, sequence: [...state.processions[index]!.sequence] })),
+      processions: state.record.map((reveal, index) => {
+        const procession = state.processions[index]!;
+        return { ...reveal, gridColumns: procession.settings.gridColumns, sequence: [...procession.sequence] };
+      }),
       totals,
       decidedBy: first!.length > 1 ? "tie" : tiedOnSightings ? "sealTime" : "sightings",
     };

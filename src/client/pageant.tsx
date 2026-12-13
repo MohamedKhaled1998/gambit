@@ -67,7 +67,7 @@ function Search({ search, act, demo }: { search: NonNullable<PageantView["search
   };
   const ready = t("pageant.sealed", search.ready);
   return <>
-    <div className="pageant-grid" role="group" aria-label={t("pageant.search")}>
+    <div className="pageant-grid" style={{ "--pageant-grid-columns": search.gridColumns } as CSSProperties} role="group" aria-label={t("pageant.search")}>
       {search.grid.map((code, cell) => {
         const marked = search.marks.includes(cell);
         const face = <><Flag code={code} />{marked && <span className="pageant-badge" aria-hidden="true">✓</span>}</>;
@@ -96,7 +96,7 @@ function Search({ search, act, demo }: { search: NonNullable<PageantView["search
 function RevealGrid({ reveal, selected }: { reveal: PageantReveal; selected: string | undefined }) {
   const { t, locale } = useI18n();
   const marks = reveal.guests.find((g) => g.guest === selected)?.marks ?? [];
-  return <div className="pageant-grid pageant-revealed">
+  return <div className="pageant-grid pageant-revealed" style={{ "--pageant-grid-columns": reveal.gridColumns } as CSSProperties}>
     {reveal.grid.map((code, cell) => {
       const truth = reveal.trueFlags.find((entry) => entry.cell === cell);
       const marked = marks.includes(cell);

@@ -52,6 +52,12 @@ describe("The Pageant's lookalikes", () => {
 });
 
 describe("The Pageant's flags and the broadcast example", () => {
+  it("counts Canada's flag and the Peruvian decoy in the Explainer as shape lookalikes", () => {
+    expect(LOOKALIKE_GROUPS).toContainEqual({
+      kind: "shape", flags: expect.arrayContaining(["CA", "PE"]),
+    });
+  });
+
   it("uses no broadcast flags or hue-only pairs in the Explainer's worked example", () => {
     const exampleFlags = new Set<string>([...PAGEANT_EXAMPLE.sequence, ...PAGEANT_EXAMPLE.grid]);
     expect([...new Set([...SHOW_SEQUENCE, ...SHOW_GRID])].filter((flag) => exampleFlags.has(flag))).toEqual([]);
@@ -75,4 +81,3 @@ describe("The Pageant's flags and the broadcast example", () => {
     }
   }, 30_000);
 });
-

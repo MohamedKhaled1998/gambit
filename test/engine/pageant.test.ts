@@ -36,6 +36,23 @@ function act(state: PageantState, action: PageantAction, guest = "ana", now = se
 }
 
 describe("The Pageant's Parades and Search", () => {
+  it("keeps each Procession's configured columns through Search, reveal and unmasking", () => {
+    const gridColumns = [3, 8, 5];
+    const processions = def.processions.map((settings, index) => ({ ...settings, gridColumns: gridColumns[index]! }));
+    let { state } = pageant.start({ ...def, processions }, ["ana", "ben"], seed, 0);
+    for (const [index, columns] of gridColumns.entries()) {
+      while (view(state).step !== "search") state = pageant.tick(state, pageant.nextDeadline(state)!);
+      const search = view(state, "onlooker").search!;
+      expect(search.gridColumns).toBe(columns);
+      state = pageant.tick(state, pageant.nextDeadline(state)!);
+      expect(view(state, "onlooker")).toMatchObject({
+        step: "reveal", procession: index, reveal: { grid: search.grid, gridColumns: columns },
+      });
+      state = pageant.tick(state, pageant.nextDeadline(state)!);
+    }
+    expect(pageant.unmasking(state)?.processions.map((reveal) => reveal.gridColumns)).toEqual(gridColumns);
+  });
+
   it("shows one flag at a time, with exact pauses and a gap before the Search", () => {
     const first = start();
     const flag = view(first).flag;

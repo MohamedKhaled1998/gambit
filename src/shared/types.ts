@@ -139,6 +139,7 @@ export interface PageantGuestResult {
 
 export interface PageantReveal {
   grid: FlagCode[];
+  gridColumns: number;
   trueFlags: { cell: number; code: FlagCode; name: Record<Locale, string> }[];
   guests: (PageantGuestResult & { marks: number[] })[];
 }
@@ -152,6 +153,7 @@ export interface PageantView {
   flag: { code: FlagCode; parade: number; index: number; startsAt: number; durationMs: number } | null;
   search: {
     grid: FlagCode[];
+    gridColumns: number;
     trueCount: number;
     marks: number[];
     sealed: boolean;
