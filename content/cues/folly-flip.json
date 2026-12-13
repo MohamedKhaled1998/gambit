@@ -1,0 +1,8 @@
+{
+  "prompt": "A small wooden tile lifted, turned over and set back down on a wooden table: a light scrape, then a soft hollow knock. Close, dry.",
+  "seconds": 0.8,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:30:45.950Z"
+}

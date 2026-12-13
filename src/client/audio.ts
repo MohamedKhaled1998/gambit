@@ -38,6 +38,7 @@ export function unlockOnFirstTap(): void {
     master.connect(ctx.destination);
     ctx.onstatechange = notify;
     void ctx.resume();
+    loadSampledCues(ctx);
     notify();
     // A silent media element moves iOS from the ringer channel to the media channel, which the silent switch spares.
     // It must hold real samples: a looped clip of zero length restarts endlessly and freezes the page in Chrome.
@@ -106,10 +107,25 @@ export function stopSpeaking(): void {
   speaking.clear();
 }
 
-/** The notes of each cue, by id. */
+const cueUrl = (id: CueId): string => `/cues/${id}.${canOpus() ? "opus" : "m4a"}`;
+/** The sampled cues, decoded once audio unlocks; a cue missing here plays its synthesized stand-in. */
+const sampled = new Map<CueId, AudioBuffer>();
+function loadSampledCues(c: AudioContext): void {
+  void fetch("/cues/cues.json")
+    .then((r) => (r.ok ? (r.json() as Promise<CueId[]>) : []))
+    .then((ids) => Promise.all(ids.map((id) =>
+      fetch(cueUrl(id))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("missing"))))
+        .then((b) => c.decodeAudioData(b))
+        .then((buf) => { sampled.set(id, buf); })
+        .catch(() => {}))))
+    .catch(() => {});
+}
+
+/** The notes of each synthesized cue, by id. */
 const TONES: Record<CueId, number[]> = { "vigil-result": [523.25, 659.25], "lanterns-show": [440], "lanterns-reveal": [587.33, 880], "pageant-search": [392], "murmur-echo": [523.25], "murmur-reveal": [587.33, 783.99], "folly-undercut": [587.33, 440, 659.25] };
 
-/** The Brim's and The Folly's cues are placeholder noise bursts (clacks, snaps, turns, swishes); sampled sounds replace them later. */
+/** Stand-ins for The Brim's and The Folly's sampled cues (clacks, snaps, turns, swishes) until their files load. */
 const NOISE: Record<CueId, { bursts: number; gap: number; seconds: number; hz: number; q: number; gain: number; type: BiquadFilterType }> = {
   "brim-chip": { bursts: 3, gap: 0.05, seconds: 0.035, hz: 3400, q: 6, gain: 0.9, type: "bandpass" },
   "brim-card": { bursts: 1, gap: 0, seconds: 0.06, hz: 1700, q: 1.5, gain: 0.6, type: "bandpass" },
@@ -119,12 +135,25 @@ const NOISE: Record<CueId, { bursts: number; gap: number; seconds: number; hz: n
   "folly-flip": { bursts: 2, gap: 0.06, seconds: 0.06, hz: 2200, q: 1.5, gain: 0.45, type: "bandpass" },
 };
 
-/** Plays a cue at this role's volume; a cue the role mutes, or a visual one, makes no sound. */
+/** Sampled cues are levelled to a -3 dBFS peak; this sits them under talk and the music. */
+const SAMPLED_GAIN = 0.6;
+
+/** Plays a cue at this role's volume, from its sampled file once loaded, else its synthesized stand-in; a cue the role mutes, or a visual one, makes no sound. */
 export function playCue(cue: CueId, role: SoundRole): void {
   const kind = CUES[cue]?.kind;
   const volume = kind ? cueVolume(role, kind) : 0;
   const c = awake();
   if (!c || !master || volume === 0) return;
+  const sample = sampled.get(cue);
+  if (sample) {
+    const src = c.createBufferSource();
+    const g = c.createGain();
+    src.buffer = sample;
+    g.gain.value = SAMPLED_GAIN * volume;
+    src.connect(g).connect(master);
+    src.start();
+    return;
+  }
   const noise = NOISE[cue];
   if (noise) {
     for (let i = 0; i < noise.bursts; i++) {

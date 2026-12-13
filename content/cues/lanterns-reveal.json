@@ -1,0 +1,8 @@
+{
+  "prompt": "Two bright music-box bell notes rising, an elegant little reveal. Soft, short, no reverb tail.",
+  "seconds": 1.2,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:22:42.151Z"
+}

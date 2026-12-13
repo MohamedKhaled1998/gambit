@@ -1,0 +1,8 @@
+{
+  "prompt": "A gentle rising harp glissando, a quiet signal that a search begins. Soft and short.",
+  "seconds": 1,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:22:43.834Z"
+}

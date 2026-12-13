@@ -1,0 +1,8 @@
+{
+  "prompt": "Three clay poker chips clacking onto a felt card table, close and dry, no room sound.",
+  "seconds": 0.6,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:22:48.360Z"
+}

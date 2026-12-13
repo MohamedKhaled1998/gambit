@@ -1,0 +1,8 @@
+{
+  "prompt": "A small wooden block dropped onto a wooden board, one soft clack, dry and close.",
+  "seconds": 0.5,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:22:53.444Z"
+}

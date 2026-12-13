@@ -1,0 +1,8 @@
+{
+  "prompt": "A soft airy breathy chime with a faint distant echo, quiet and intimate, like a secret whispered in a ballroom.",
+  "seconds": 1,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:22:45.382Z"
+}

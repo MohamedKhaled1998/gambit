@@ -1,0 +1,8 @@
+{
+  "prompt": "A playing card slid off a deck and dealt onto a felt table: a soft slide then a crisp snap as it lands. Close, dry.",
+  "seconds": 0.8,
+  "model": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "output_format": "mp3_44100_128",
+  "generated": "2026-12-13T14:30:44.143Z"
+}

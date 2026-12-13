@@ -13,6 +13,7 @@
     "build:videos": "npm --prefix video run render",
     "build:narration": "node scripts/build-narration.mjs",
     "build:music": "node scripts/build-music.mjs",
+    "build:cues": "node scripts/build-cues.mjs",
     "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {
