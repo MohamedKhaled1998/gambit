@@ -1,4 +1,5 @@
 import { PAGEANT_PROCESSIONS } from "../engine/pageant/data";
+import { MATCH_TRANSLATIONS } from "./translations";
 import type { CaptionCue, PageantDef } from "../shared/types";
 
 const CUES = [
@@ -50,29 +51,7 @@ export const THE_PAGEANT: PageantDef = {
       "Search time is 40, 50 and 60 seconds. Each reveal lasts 10 seconds.",
     ],
   },
-  translations: {
-    ar: {
-      name: "الاستعراض",
-      rulesSummary: "راقب أعلامًا حقيقية تمرّ أسرع مع كل مرور، ثم اعثر على ما رأيته بين الأشباه. ثلاثة مواكب، والفوز للأكثر لمحات، ثم للأسرع ختمًا.",
-      rulesCard: {
-        goal: "اعثر على أعلام حقيقية أكثر من خصمك عبر ثلاثة مواكب.",
-        play: [
-          "راقب الأعلام نفسها وهي تمرّ علمًا علمًا، أسرع مع كل مرور.",
-          "في البحث، اضغط على العلم لتضع عليه علامة أو على خانته لإزالته. لك خانة لكل علم حقيقي.",
-          "اختم لتثبّت اختياراتك. عند انتهاء الوقت تُحتسب العلامات الباقية.",
-        ],
-        win: [
-          "لك لمحة عن كل علم حقيقي تختاره. اختيار علم خادع لا يكلّفك شيئًا.",
-          "يفوز صاحب أكثر اللمحات. وعند التساوي يفوز صاحب أقل زمن ختم إجمالي. وإن استمر التعادل تُعاد المباراة.",
-          "تنتهي المباراة مبكرًا حين يزيد الفارق على عدد الأعلام الحقيقية المتبقية.",
-        ],
-        limits: [
-          "تعرض المواكب 8 و10 و12 علمًا. عليك العثور على 3 ثم 4 ثم 5 أعلام حقيقية.",
-          "مهلة البحث 40 ثم 50 ثم 60 ثانية. ويستمرّ الكشف 10 ثوانٍ.",
-        ],
-      },
-    },
-  },
+  translations: MATCH_TRANSLATIONS["the-pageant"],
   explainer: {
     video: "pageant",
     durationSeconds: 56,
@@ -125,25 +104,7 @@ export const THE_CAVALCADE: PageantDef = {
     ],
     limits: THE_PAGEANT.rulesCard.limits,
   },
-  translations: {
-    ar: {
-      name: "استعراض الفرسان",
-      rulesSummary: "راقبوا الأعلام وهي تمرّ أمامكم، ثم اعثروا عليها بين الأشباه. الترتيب حسب اللمحات في ثلاثة مواكب، ثم حسب سرعة الختم.",
-      rulesCard: {
-        goal: "اعثر على أكبر عدد من الأعلام الحقيقية عبر المواكب الثلاثة.",
-        play: [
-          ...THE_PAGEANT.translations!.ar!.rulesCard.play,
-          "ينتهي البحث عند انقضاء المهلة أو حين يختم كل الحاضرين.",
-        ],
-        win: [
-          THE_PAGEANT.translations!.ar!.rulesCard.win[0]!,
-          "الترتيب للأكثر لمحات، ثم للأقل زمن ختم إجمالي. ومن تساووا في الاثنين يتشاركون المركز.",
-          "يأتي المغادرون بعد كل من بقي، ويتقدّم من غادر لاحقًا على من غادر قبله.",
-        ],
-        limits: THE_PAGEANT.translations!.ar!.rulesCard.limits,
-      },
-    },
-  },
+  translations: MATCH_TRANSLATIONS["the-cavalcade"],
   explainer: {
     video: "cavalcade",
     durationSeconds: 76,

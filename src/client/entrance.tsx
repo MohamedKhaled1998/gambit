@@ -37,6 +37,12 @@ export function Home({ name, setName, code, setCode, error, notice, host, join, 
           {t("home.flagNameCredit")}{" "}
           <a className="muted" href="https://cldr.unicode.org/" target="_blank" rel="noopener noreferrer">Unicode CLDR</a>
         </p>
+        <p>{t("home.murmurCredit")}</p>
+        <p>
+          <a className="muted" href="https://pypi.org/project/wordfreq/3.1.1/" target="_blank" rel="noopener noreferrer">wordfreq 3.1.1</a>
+          {" · "}
+          <a className="muted" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+        </p>
       </Sheet>
     )}>
       <section className="entrance">

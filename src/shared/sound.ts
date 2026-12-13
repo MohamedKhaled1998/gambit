@@ -25,6 +25,10 @@ export const CUES: Record<CueId, { kind: CueKind; onScreen: boolean }> = {
   "lanterns-show": { kind: "public", onScreen: false },
   /** The Lanterns: one shared cue as both Fortunes are revealed, the same whoever won the Showing. */
   "lanterns-reveal": { kind: "public", onScreen: false },
+  /** The Murmur: one soft shared cue when a Veil's Echo lands. */
+  "murmur-echo": { kind: "public", onScreen: false },
+  /** The Murmur: one shared cue when beat 2 opens and right Hunches are marked. */
+  "murmur-reveal": { kind: "public", onScreen: false },
 };
 
 /** The Host's phone is always the Speaker; another guest with the switch on is In person; the rest are remote. */
@@ -85,6 +89,13 @@ export function cuesBetween(prev: GuestView | null, next: GuestView): CueId[] {
     const shown = (v: typeof before) => v.record.reduce((n, s) => n + Object.keys(s.glows).length, 0);
     const revealed = (v: typeof before) => v.record.filter((s) => s.fortunes !== null).length;
     return [...(shown(after) > shown(before) ? ["lanterns-show"] : []), ...(revealed(after) > revealed(before) ? ["lanterns-reveal"] : [])];
+  }
+  if (before?.type === "murmur" && after?.type === "murmur") {
+    const cues: CueId[] = [];
+    const echoLanded = after.keeping === before.keeping && after.veil === before.veil && before.echoIndex === null && after.echoIndex !== null;
+    if (echoLanded) cues.push("murmur-echo");
+    if (after.step === "reveal2" && before.step !== "reveal2") cues.push("murmur-reveal");
+    return cues;
   }
   return [];
 }

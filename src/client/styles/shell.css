@@ -49,6 +49,14 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .shell-stage:last-child, .shell-stage:has(+ .shell-dock:empty) { padding-bottom: calc(var(--space-3) + var(--safe-bottom)); }
 .shell-dock button { margin: 0; }
 .shell-dock button.quiet { min-height: var(--tap); }
+.shell[data-keyboard="open"] .shell-header { padding: 3px var(--space-4); }
+.shell[data-keyboard="open"] .weave-phase { font-size: var(--text-xs); }
+.shell[data-keyboard="open"] .shell-clock { font-size: var(--text-lg); line-height: 1.05; }
+.shell[data-keyboard="open"] .shell-score { font-size: var(--text-md); }
+.shell[data-keyboard="open"] .shell-stage { padding-top: var(--space-1); overflow-y: hidden; }
+.shell[data-keyboard="open"] .caption { margin: 0 auto; padding: 0 .5rem; font-size: var(--text-sm); }
+.shell[data-keyboard="open"] .shell-dock { padding: 0 var(--space-3) var(--space-1); gap: 3px; }
+.shell[data-keyboard="open"] .shell-dock button.primary { padding-block: 4px; }
 @media (prefers-reduced-motion: reduce) { .shell-phase-body { animation: none; } }
 
 /* The menu sheet. */

@@ -124,7 +124,7 @@ Teach less, just before it applies, in full only once.
   - the rival above the stage and you below it; the stage holds the match;
   - one primary button, full width and at least 52 px tall, docked above the home bar, carrying the ready counter;
   - one menu sheet for the Rules card, the in-person switch, the Gallery and Leave (behind its confirmation);
-  - nothing scrolls during play: the screen is `100dvh` with the safe-area insets, down to 375×667, and the stage shrinks to fit; only the Rules card, the end screen's results and the Foyer's match list may scroll, inside their own panel;
+  - nothing scrolls during play: the screen is `100dvh` with the safe-area insets, down to 375×667, and the stage shrinks to fit; only the Rules card, the end screen's results and the Foyer's match list may scroll, inside their own panel. **One exception — The Murmur:** while the on-screen keyboard is up for its autocomplete field, the visible viewport shrinks and the stage reflows (the seats strip and earlier Echoes trail may collapse to one line) so the current Veil's Ladder and the field stay visible with nothing scrolling under the guest's finger;
   - phones are portrait; an iPad in landscape puts the stage's two halves side by side (the Cipher's boards; a board and its tray or Routine).
 - **Motion:** slow and inky; things blur in and out rather than slide or pop. Phases cross-fade under a header that stays put. A short haptic tap (where the device supports it) on submitting, and on each reveal.
 
@@ -149,7 +149,7 @@ See [ADR 0001](../adr/0001-durable-objects-over-colyseus.md) and [ADR 0004](../a
 - **Storage:** per-object SQLite. `game` holds the whole state as one JSON row with a `stateVersion`; `actions` is append-only, so every series can be replayed.
 - **Messages:** typed JSON envelopes. Client → server: `action`, with a client id so a resend isn't applied twice.
 - **Clock:** absolute deadlines in the state, one alarm on the earliest. An action counts only if it arrives before the deadline by server time.
-- **Content:** match definitions, Explainer scripts and generated narration are files in the repo, bundled into the Worker at deploy. A series copies a match's definition into its state when it is drawn, so a deploy never changes a running series.
+- **Content:** match definitions, Explainer scripts and generated narration are files in the repo, bundled into the Worker at deploy. A series copies a match's definition into its state when it is drawn, so a deploy never changes a running series (for The Murmur, the definition omits the Nearness table and the match state copies only its dealt Passwords' rows; see [ADR 0005](../adr/0005-murmur-copies-only-dealt-nearness-rows.md)).
 - **Library entry checks** run in CI for every match: Explainer script, rules summary, and structured Rules card (with no worked example) present, think time set, and one simulated run at every guest count the match allows (two for a Duel match).
 
 ## Before a public release

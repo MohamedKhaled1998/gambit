@@ -60,7 +60,7 @@ export function intoPlay(state: GameState, now: number): GameState {
 export function playMatch(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
   const s = intoPlay(state, now);
   const type = s.match!.def.type;
-  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : playCipher(s, result, now);
+  return type === "weave" ? playWeave(s, result, now) : type === "quadrille" ? playQuadrille(s, result, now) : type === "vigil" ? playVigil(s, result, now) : type === "maskedHand" ? playMaskedHand(s, result, now) : type === "lanterns" ? playLanterns(s, result, now) : type === "pageant" ? playPageant(s, result, now) : type === "murmur" ? playMurmur(s, result, now) : playCipher(s, result, now);
 }
 
 function playCipher(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
@@ -152,4 +152,42 @@ function playPageant(state: GameState, result: "g0" | "g1" | "tie", now: number)
     s = must(s, { type: "tick" }, now);
   }
   return s;
+}
+
+/** The Murmur's Keepings are played in murmur-keeping.test.ts and murmur-explainer.test.ts; here the match is set to the state its last Keeping leaves, and the clock settles it. */
+function playMurmur(state: GameState, result: "g0" | "g1" | "tie", now: number): GameState {
+  const m = structuredClone(state.match!);
+  const st = m.state as {
+    guests: string[];
+    dealt: Record<string, string[]>;
+    keepingIndex: number;
+    step: string;
+    password: string | null;
+    turn: unknown;
+    veils: unknown[];
+    hunchStep: unknown;
+    roses: Record<string, number>;
+    rightHunches: Record<string, number>;
+    keepings: unknown[];
+    deadline: number | null;
+  };
+  st.step = "done";
+  st.keepingIndex = st.guests.length;
+  st.password = null;
+  st.turn = null;
+  st.veils = [];
+  st.hunchStep = null;
+  st.deadline = null;
+  if (result !== "tie") {
+    st.roses[result] = (st.roses[result] ?? 0) + 3;
+    st.rightHunches[result] = (st.rightHunches[result] ?? 0) + 1;
+  }
+  st.keepings = st.guests.map((keeper) => ({
+    keeper,
+    password: st.dealt[keeper]![0]!,
+    keeperLeft: false,
+    veils: [],
+    named: false,
+  }));
+  return must({ ...state, match: m }, { type: "tick" }, now);
 }

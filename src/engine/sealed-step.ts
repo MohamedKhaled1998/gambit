@@ -51,6 +51,13 @@ export function sealedPresence<T>(s: SealedStep<T>, guest: GuestId, here: boolea
   return closeIfDone({ ...s, here: { ...s.here, [guest]: here } });
 }
 
+/** Marks a guest who left as absent and removes any pending act, closing if all remaining present guests have acted. */
+export function sealedDrop<T>(s: SealedStep<T>, guest: GuestId): SealedStep<T> {
+  if (!s.guests.includes(guest) || s.status !== "open") return s;
+  const { [guest]: _, ...acts } = s.acts;
+  return sealedPresence({ ...s, acts }, guest, false);
+}
+
 /** The ready count: present guests who have acted, of the present guests. */
 export function sealedReady<T>(s: SealedStep<T>): { ready: number; of: number } {
   const waiting = waitingOn(s);

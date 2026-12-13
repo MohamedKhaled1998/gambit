@@ -503,6 +503,142 @@ export interface MaskedHandUnmasking {
   why: "ante" | "chips" | "level";
 }
 
+/** One entry of The Murmur's bilingual vocabulary, shared by English and Arabic devices. */
+export interface MurmurWord {
+  id: string;
+  en: string;
+  ar: string;
+}
+
+/** A Murmur match's settings: data, so a variant changes only these; never embeds the Nearness table. */
+export interface MurmurSettings {
+  /** Passwords dealt from the Password bank to each Keeper at the start of the match. */
+  dealtCount: number;
+  /** Seconds the Keeper gets to choose one of their dealt Passwords. */
+  chooseSeconds: number;
+  /** Maximum Veils per Keeping. */
+  veils: number;
+  /** Nearness percentage at or over which a Murmur becomes the Echo and clears the bar. */
+  bar: number;
+  /** Maximum Murmurs the Keeper may make in one Veil. */
+  murmursPerVeil: number;
+  /** Seconds for the Keeper's search in each Veil. */
+  searchSeconds: number;
+  /** Seconds for Listeners to seal their Hunches in each Veil. */
+  hunchSeconds: number;
+  /** Beat 1 of the reveal: every Hunch shown as a word before any is marked right. */
+  revealBeat1Seconds: number;
+  /** Beat 2 of the reveal: right Hunches marked and Roses awarded. */
+  revealBeat2Seconds: number;
+  /** Seconds the Password stays shown at the end of a Keeping. */
+  shownSeconds: number;
+  /** Roses the Keeper takes for clearing the bar unnamed in Veil 1, 2, 3…. */
+  keeperRoses: number[];
+  /** Roses a Listener takes for a right Hunch in Veil 1, 2, 3…. */
+  listenerRoses: number[];
+  /** Vocabulary word ids allowed for Murmurs and Hunches (no Nearness data). */
+  vocabulary: string[];
+  /** Password bank ids that Keepings may deal from (no Nearness data or banned lists). */
+  passwordBank: string[];
+}
+
+/** One Veil summary in the earlier Echoes trail of The Murmur. */
+export interface MurmurVeilSummary {
+  veil: number;
+  /** The Echo Murmur (word + Nearness), or null if no Murmur was made in this Veil. */
+  echo: { word: string; nearness: number } | null;
+  clearedBar: boolean;
+  /** Keeper's Roses awarded in this Veil (0 if missed bar or named). */
+  keeperRoses: number;
+  /** Listeners who named the Password in this Veil. */
+  winners: GuestId[];
+}
+
+export type MurmurStep = "choose" | "search" | "hunch" | "reveal1" | "reveal2" | "shown" | "done";
+
+/** What a guest or onlooker sees of a Murmur match. */
+export interface MurmurView {
+  type: "murmur";
+  step: MurmurStep;
+  /** 1-based Keeping count so far. */
+  keeping: number;
+  /** Active Keeper in seat order; null when done. */
+  keeper: GuestId | null;
+  /** Current Veil number (1-based), or 0 while choosing or done. */
+  veil: number;
+  veils: number;
+  bar: number;
+  murmursPerVeil: number;
+  keeperRoses: number[];
+  listenerRoses: number[];
+  /** Three dealt Password choices: only for the Keeper while choosing; null otherwise. */
+  choices: string[] | null;
+  /** Chosen Password: for the Keeper once chosen, and for everyone once named at beat 2 or at the Keeping's end ("shown"). */
+  password: string | null;
+  /** Current Veil's Murmurs in the order made, each with its Nearness. */
+  murmurs: { word: string; nearness: number }[];
+  /** Index in `murmurs` of the current Veil's Echo, or null while searching / no Murmur. */
+  echoIndex: number | null;
+  clearedBar: boolean;
+  /** Completed Veils of the current Keeping (plus the current Veil once revealed at beat 2 / shown). */
+  trail: MurmurVeilSummary[];
+  /** State of each Veil's Keeper Rose stake ("upcoming", "now", "won", "lost"). */
+  stakes: ("upcoming" | "now" | "won" | "lost")[];
+  /** During Hunches ("hunch"): how many present Listeners have sealed, of present Listeners. */
+  ready: { ready: number; of: number } | null;
+  /** During Hunches: whether you have sealed a Hunch. */
+  sealed: boolean;
+  /** During Hunches: your own sealed Hunch; null before sealing, after Hunches close, or for Keeper/onlooker. */
+  myHunch: string | null;
+  /** From beat 1 ("reveal1") through "shown": every Listener's Hunch word (null if none sealed). */
+  hunches: Record<GuestId, string | null> | null;
+  /** From beat 2 ("reveal2") through "shown": Listeners who named the Password. */
+  winners: GuestId[] | null;
+  /** From beat 2 ("reveal2") through "shown": Roses awarded in this Veil by guest. */
+  veilRoses: Record<GuestId, number> | null;
+  roses: Record<GuestId, number>;
+  rightHunches: Record<GuestId, number>;
+  /** Guests marked absent right now, in seat order. */
+  absent: GuestId[];
+  /** Guests who have left the match, in leave order. */
+  left: GuestId[];
+  deadline: number | null;
+}
+
+/** One Veil in a finished Keeping's unmasking. */
+export interface MurmurUnmaskingVeil {
+  veil: number;
+  murmurs: { word: string; nearness: number }[];
+  echoIndex: number | null;
+  clearedBar: boolean;
+  hunches: Record<GuestId, { word: string | null; right: boolean }>;
+  roses: Record<GuestId, number>;
+}
+
+/** One Keeping in The Murmur's unmasking, in seat order. */
+export interface MurmurUnmaskingKeeping {
+  keeper: GuestId;
+  password: string;
+  keeperLeft: boolean;
+  named: boolean;
+  veils: MurmurUnmaskingVeil[];
+  /** The Password's five nearest words in the vocabulary, nearest first. */
+  nearest: { word: string; nearness: number }[];
+}
+
+/** The Murmur's unmasking: every Keeping in seat order, its Password, Murmurs, Hunches, Roses and five nearest words. */
+export interface MurmurUnmasking {
+  type: "murmur";
+  keepings: MurmurUnmaskingKeeping[];
+  roses: Record<GuestId, number>;
+  rightHunches: Record<GuestId, number>;
+}
+
+/** The Murmur's match definition: the common fields plus its own settings, without the Nearness table. */
+export interface MurmurDef extends MatchDef, MurmurSettings {
+  type: "murmur";
+}
+
 /** A match in play: its definition, copied in when drawn so a deploy never changes it, and its type's own state. */
 export interface MatchRun {
   def: MatchDef;
@@ -709,6 +845,12 @@ export type Action =
   | { type: "fold"; guest: GuestId }
   /** The Masked Hand's sealed Accusation: a hand rank and number, or null for none. Final once made. */
   | { type: "accuse"; guest: GuestId; accusation: MaskedHandAccusation | null }
+  /** The Murmur's Password choice from the three dealt, Keeper only. */
+  | { type: "choose"; guest: GuestId; password: string }
+  /** The Murmur's Murmur: a vocabulary word id, Keeper only. */
+  | { type: "murmur"; guest: GuestId; word: string }
+  /** The Murmur's sealed Hunch: a vocabulary word id, Listener only. */
+  | { type: "hunch"; guest: GuestId; word: string }
   | { type: "endGame"; guest: GuestId }
   /** Pauses an active match, explainer video intro, think time, or break; Host only. */
   | { type: "pause"; guest: GuestId }
@@ -794,7 +936,14 @@ export type Rejection =
   | "all slots are filled"
   | "no such Lantern"
   | "that Lantern has been shown"
-  | "it isn't your play in this Showing";
+  | "it isn't your play in this Showing"
+  | "only the Keeper can do that"
+  | "the Keeper can't seal a Hunch"
+  | "that isn't one of your dealt Passwords"
+  | "that word isn't in the vocabulary"
+  | "that's the Password itself"
+  | "that word is on the banned list"
+  | "that word has already been murmured";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 
@@ -1035,7 +1184,7 @@ export interface MatchSeen {
   /** Before play; null once it has begun. */
   intro: IntroView | null;
   /** The match type's view; null before play begins. */
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | null;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | MurmurView | null;
   /** The tied match this one replays, unmasked, while the replay's think time runs; null otherwise. */
   tied: FinishedMatchView | null;
 }
@@ -1118,7 +1267,7 @@ export interface PageantUnmasking {
 }
 
 /** What a match type draws when its match has ended. */
-export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking | PageantUnmasking;
+export type Unmasking = CipherUnmasking | WeaveUnmasking | QuadrilleUnmasking | VigilUnmasking | MaskedHandUnmasking | LanternsUnmasking | PageantUnmasking | MurmurUnmasking;
 
 /** A match that has ended, with its unmasking: the match type's view of the final state, secrets and all. */
 export interface FinishedMatchView {
@@ -1128,7 +1277,7 @@ export interface FinishedMatchView {
   result: MatchResult;
   /** The match's Ranking, places from the top. */
   ranking: Ranking;
-  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView;
+  view: CipherView | WeaveView | QuadrilleView | VigilView | MaskedHandView | LanternsView | PageantView | MurmurView;
   /** The Masked Hand's unmasking: every Deal's cards, folded hands included. Absent for other matches. */
   maskedHand?: MaskedHandUnmasking;
   /** The Vigil's unmasking: every Lot's bids and the Candles left, which its view alone never carries. Absent for other matches. */
@@ -1136,6 +1285,8 @@ export interface FinishedMatchView {
   /** The Lanterns' unmasking: both Garlands and every Showing, which its view alone never carries. Absent for other matches. */
   lanterns?: LanternsUnmasking;
   pageant?: PageantUnmasking;
+  /** The Murmur's unmasking: every Keeping's Password, Murmurs, Hunches, Roses and five nearest words. Absent for other matches. */
+  murmur?: MurmurUnmasking;
 }
 
 export type GuestView =
@@ -1188,6 +1339,9 @@ export type ClientAction =
   | { type: "call" }
   | { type: "fold" }
   | { type: "accuse"; accusation: MaskedHandAccusation | null }
+  | { type: "choose"; password: string }
+  | { type: "murmur"; word: string }
+  | { type: "hunch"; word: string }
   | { type: "endGame" }
   | { type: "pause" }
   | { type: "resume" }
@@ -1200,7 +1354,7 @@ export type ClientAction =
   | { type: "leave" }
   | { type: "rejoinLink"; target: GuestId };
 
-const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
+const CLIENT_ACTION_TYPES: readonly string[] = ["removeGuest", "switchRole", "start", "setRoomLanguage", "setSeriesLength", "setSoireeLength", "setAllowedMatches", "setInPerson", "submitSecret", "submitGuess", "setGarland", "sealGarland", "mark", "unmark", "seal", "choose", "show", "chooseFirst", "placeThreads", "callKnot", "setPaths", "giveUp", "submitRoutine", "move", "press", "release", "bet", "call", "fold", "accuse", "murmur", "hunch", "endGame", "pause", "resume", "cancelGame", "skipIntro", "ready", "rematch", "pickOneMore", "acceptOneMore", "leave", "rejoinLink"] satisfies ClientAction["type"][];
 
 /** True only for the actions a client may send; never `tick`, which only the alarm sends. */
 export function isClientAction(value: unknown): value is ClientAction {

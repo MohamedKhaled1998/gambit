@@ -14,8 +14,8 @@ import { VigilScreen, VigilUnmasked } from "./vigil";
 import { MaskedHandScreen, MaskedHandUnmasked } from "./masked-hand";
 import { PageantScoreStrip, PageantScreen, PageantUnmasked, usePageantFlags } from "./pageant";
 import { LanternsScreen, LanternsUnmasked } from "./lanterns";
+import { MurmurScreen, MurmurUnmasked, murmurHeaderPhase } from "./murmur";
 import { FIGURES } from "../content/quadrille";
-import { LIBRARY } from "../content/library";
 import { ConfirmAction, DockSlot, Shell, ShellHeader, Sheet } from "./shell";
 import { LOCALES, LOCALE_NAMES } from "../i18n";
 import { LanguageSwitch, useI18n, type I18n } from "./i18n";
@@ -752,6 +752,7 @@ function Unmasking({ view, match, now, act, replayed = false }: { view: InGame; 
         : v.type === "pageant" ? (match.pageant ? <PageantUnmasked unmasking={match.pageant} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "lanterns" ? (match.lanterns ? <LanternsUnmasked unmasking={match.lanterns} view={v} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : v.type === "maskedHand" ? (match.maskedHand ? <MaskedHandUnmasked unmasking={match.maskedHand} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} table={salon} /> : null)
+        : v.type === "murmur" ? (match.murmur ? <MurmurUnmasked unmasking={match.murmur} guests={view.guests} you={viewpoint(view)} demo={isOnlooker(view)} /> : null)
         : <TurnsPhase view={v} now={now} act={act} pair={pairOf(view)} wins={view.series?.wins ?? {}} matchNo={Math.max(1, matchNoOf(view) - (view.phase === "break" ? 1 : 0))} />}
     </section>
   );
@@ -933,7 +934,7 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   const { t, matchName } = useI18n();
   const v = view.match.view;
   const demo = isOnlooker(view);
-  if (view.kind === "salon" && v?.type !== "maskedHand" && v?.type !== "vigil" && v?.type !== "pageant") {
+  if (view.kind === "salon" && v?.type !== "maskedHand" && v?.type !== "vigil" && v?.type !== "pageant" && v?.type !== "murmur") {
     // The Salon's table: the other guests above the stage in seat order, you below it, the onlookers' table neutral.
     return <SalonTable view={view} onlooker={demo}>{v ? <p className="muted center">{matchName(view.match.matchId, view.match.name)}</p> : <p className="muted center">{t("salon.underWay", { name: matchName(view.match.matchId, view.match.name) })}</p>}</SalonTable>;
   }
@@ -942,9 +943,10 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
   if (v.type === "weave") return <div className={demo ? "watched" : undefined}><WeaveScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "vigil") return <div className={demo ? "watched" : undefined}><VigilScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} /></div>;
   if (v.type === "maskedHand") return <div className={demo ? "watched" : undefined}><MaskedHandScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} /></div>;
-  // The Lanterns' screen is a one-screen match, so it sits directly in the stage and marks itself watched.
+  // The Pageant's, The Lanterns' and The Murmur's screens are one-screen matches, so they sit directly in the stage and mark themselves watched.
   if (v.type === "pageant") return <PageantScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} paused={Boolean(view.paused)} act={act} demo={demo} />;
   if (v.type === "lanterns") return <LanternsScreen view={v} guests={view.guests} you={viewpoint(view)} now={now} act={act} demo={demo} />;
+  if (v.type === "murmur") return <MurmurScreen view={v} guests={view.guests} you={viewpoint(view)} act={act} demo={demo} />;
   const wins = view.series?.wins ?? {};
   return v.step === "secret"
     ? <SecretPhase view={v} now={now} act={act} pair={pairOf(view)} wins={wins} />
@@ -952,7 +954,8 @@ function MatchScreen({ view, now, act }: { view: Extract<GuestView, { phase: "ma
 }
 
 /** The header's phase label and the clock it runs, for the screen being shown. */
-function headerFor(view: InGame, { t, matchName }: I18n): { phase: string; deadline: number | null; lowMs?: number } {
+function headerFor(view: InGame, i18n: I18n): { phase: string; deadline: number | null; lowMs?: number } {
+  const { t, matchName } = i18n;
   if (view.phase === "break") return { phase: t("phase.break"), deadline: view.deadline, lowMs: 10_000 };
   if (view.phase === "ended") return { phase: t(view.kind === "salon" ? "phase.soiree" : "phase.series"), deadline: null };
   const m = view.match;
@@ -972,6 +975,13 @@ function headerFor(view: InGame, { t, matchName }: I18n): { phase: string; deadl
     return { phase: matchName(m.matchId, m.name), deadline: null };
   }
   if (v.type === "weave") return { phase: matchName(m.matchId, m.name), deadline: v.deadline };
+  if (v.type === "murmur") {
+    return {
+      phase: murmurHeaderPhase(v, view.guests, viewpoint(view), isOnlooker(view), matchName(m.matchId, m.name), i18n),
+      deadline: v.deadline,
+      lowMs: 5_000,
+    };
+  }
   return { phase: v.step === "secret" ? t("phase.buildSecret") : t("phase.turn", { match: matchNoOf(view), turn: v.turns.length + 1 }), deadline: v.deadline };
 }
 
@@ -1014,8 +1024,8 @@ export function Game({ view, offset, act, error, code, links }: { view: InGame; 
   const displayNow = view.paused ? view.paused.at : now;
   const notice = useSound(view, displayNow);
   const matchView = view.phase === "match" ? view.match.view : null;
-  const matchId = view.phase === "match" ? view.match.matchId : undefined;
-  usePageantFlags(LIBRARY.find((entry) => entry.id === matchId)?.type === "pageant");
+  const isPageant = view.phase === "match" && (matchView?.type === "pageant" || view.match.explainer.video === "pageant" || view.match.explainer.video === "cavalcade");
+  usePageantFlags(isPageant);
   const [menu, setMenu] = useState(false);
   const head = headerFor(view, i18n);
   const isHost = isActiveHost(view);

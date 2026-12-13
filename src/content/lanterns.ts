@@ -1,4 +1,5 @@
 import type { CaptionCue, LanternsDef } from "../shared/types";
+import { MATCH_TRANSLATIONS } from "./translations";
 
 /** The Explainer's lines, in step: each cue's English and Arabic, which the narration speaks as written. */
 const CUES: { startSeconds: number; endSeconds: number; en: string; ar: string }[] = [
@@ -69,30 +70,7 @@ export const THE_LANTERNS: LanternsDef = {
       "A Garland not sealed in time is kept if valid, otherwise drawn at random; a missed play shows your leftmost unshown Lantern.",
     ],
   },
-  translations: {
-    ar: {
-      name: "الفوانيس",
-      rulesSummary: "أخفِ في فوانيسك سبعة أنصبة صاعدة، مجموعها 30 أو أقل. واعرض واحدًا في كل عرض: لا يرى خصمك إلا وهجه؛ النصيب الأعلى يفوز، والأكثر عروضًا يفوز.",
-      rulesCard: {
-        goal: "اكسب أكثر العروض بفوانيس إكليلك المخفي، وخصمك لا يرى من كل فانوس إلا وهجه قبل أن يردّ.",
-        play: [
-          "ابنِ إكليلك في 3 دقائق: نصيب من ⁦0–9⁩ في كل فانوس من الفوانيس السبعة، لا ينزل أبدًا من اليسار إلى اليمين، ولا يتكرر أكثر من مرتين، ومجموعه 30 أو أقل.",
-          "مكان الفانوس يحدّد وهجه: خافت عند الطرفين، ثم هادئ، ثم ساطع، والأسطع في الوسط.",
-          "في كل عرض، يعرض البادئ فانوسًا لم يُعرض بعد؛ ولا يرى خصمه إلا وهجه، ثم يردّ بفانوس من فوانيسه.",
-          "يُكشف النصيبان معًا: الأعلى يفوز بالعرض، والنصيبان المتساويان تعادل.",
-          "الفائز يبدأ العرض التالي؛ وبعد التعادل ينتقل البدء إلى الضيف الآخر.",
-        ],
-        win: [
-          "الأكثر عروضًا بعد 7 عروض يفوز؛ وتنتهي المباراة مبكرًا حين يزيد الفارق على عدد العروض المتبقية.",
-          "تساوي العروض بعد 7 تعادل، وتُعاد المباراة بأكاليل جديدة.",
-        ],
-        limits: [
-          "البناء: 3 دقائق. مهلة عرض كل فانوس: 20 ثانية. العروض: 7، فيُعرض كل فانوس.",
-          "الإكليل الذي لا يُختم في وقته يبقى إن كان سليمًا، وإلا سُحب عشوائيًا؛ ومن فاتته مهلته يُعرض عنه أقصى فوانيسه يسارًا مما لم يُعرض.",
-        ],
-      },
-    },
-  },
+  translations: MATCH_TRANSLATIONS["the-lanterns"],
   explainer: {
     video: "lanterns",
     durationSeconds: 56,

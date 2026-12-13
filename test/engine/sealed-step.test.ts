@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openSealed, sealedDeadline, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed } from "../../src/engine/sealed-step";
+import { openSealed, sealedDeadline, sealedDrop, sealedPresence, sealedReady, sealedResult, submitSealed, tickSealed } from "../../src/engine/sealed-step";
 
 const guests = ["ana", "ben", "cleo"];
 const open = (here: (g: string) => boolean = () => true) => openSealed<number | null>(guests, here, null, 0, 20_000);
@@ -61,5 +61,19 @@ describe("the sealed step", () => {
   it("keeps acts hidden until the reveal", () => {
     const s = act(open(), "ana", 1);
     expect(() => sealedResult(s)).toThrow();
+  });
+
+  it("drops a guest's act and closes if all remaining present guests have acted", () => {
+    let s = act(open(), "ana", 1);
+    s = act(s, "ben", 2);
+    const dropped = sealedDrop(s, "ana");
+    expect(dropped.status).toBe("open");
+    expect(dropped.here.ana).toBe(false);
+    expect("ana" in dropped.acts).toBe(false);
+    expect(sealedReady(dropped)).toEqual({ ready: 1, of: 2 });
+
+    const closed = sealedDrop(dropped, "cleo");
+    expect(closed.status).toBe("revealed");
+    expect(sealedResult(closed)).toEqual({ ana: null, ben: 2, cleo: null });
   });
 });

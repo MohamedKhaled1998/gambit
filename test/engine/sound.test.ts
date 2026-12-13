@@ -3,8 +3,8 @@ import { newGame, viewFor } from "../../src/engine/game";
 import { NARRATOR } from "../../src/content/narrator";
 import { LIBRARY } from "../../src/content/library";
 import { MEDIA_BASE_URL, explainerAudioUrl, explainerVideoUrl } from "../../src/shared/media";
-import { IN_PERSON_CUE_VOLUME, cueVolume, explainerAudioRoute, cuesBetween, introAudible, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
-import type { GameState, GuestView } from "../../src/shared/types";
+import { CUES, IN_PERSON_CUE_VOLUME, cueVolume, explainerAudioRoute, cuesBetween, introAudible, musicAudible, narrationAudible, soundRole } from "../../src/shared/sound";
+import type { GameState, GuestView, MurmurView } from "../../src/shared/types";
 import { must } from "./sim";
 
 function seated(): GameState {
@@ -67,6 +67,72 @@ describe("sound routing", () => {
     const s = seated();
     expect(cuesBetween(null, view(s, "g0"))).toEqual([]);
     expect(cuesBetween(view(s, "g0"), view(must(s, { type: "start", guest: "g0" }), "g0"))).toEqual([]);
+  });
+
+  it("plays public Murmur cues when an Echo lands and when beat 2 opens", () => {
+    expect(CUES["murmur-echo"]).toMatchObject({ kind: "public" });
+    expect(CUES["murmur-reveal"]).toMatchObject({ kind: "public" });
+    const baseMurmur: MurmurView = {
+      type: "murmur",
+      step: "search",
+      keeping: 1,
+      keeper: "g0",
+      veil: 1,
+      veils: 3,
+      bar: 95,
+      murmursPerVeil: 6,
+      keeperRoses: [1, 2, 3],
+      listenerRoses: [3, 2, 1],
+      choices: null,
+      password: null,
+      murmurs: [{ word: "bee", nearness: 92.4 }],
+      echoIndex: null,
+      clearedBar: false,
+      trail: [],
+      stakes: ["now", "upcoming", "upcoming"],
+      ready: null,
+      sealed: false,
+      myHunch: null,
+      hunches: null,
+      winners: null,
+      veilRoses: null,
+      roses: { g0: 0, g1: 0, g2: 0 },
+      rightHunches: { g0: 0, g1: 0, g2: 0 },
+      absent: [],
+      left: [],
+      deadline: 10_000,
+    };
+    const wrap = (mv: MurmurView): GuestView => ({
+      kind: "salon",
+      seats: 8,
+      series: null,
+      you: "g1",
+      inPerson: false,
+      roomLanguage: "en",
+      host: "g0",
+      guests: [],
+      gallery: [],
+      narrator: null,
+      paused: null,
+      phase: "match",
+      match: {
+        matchId: "the-murmur",
+        name: "The Murmur",
+        rulesSummary: "",
+        rulesCard: { goal: "", play: [], win: [], limits: [] },
+        explainer: { video: "murmur", durationSeconds: 45, captions: { en: [] } },
+        intro: null,
+        view: mv,
+        tied: null,
+      },
+    });
+    const echoView = wrap({ ...baseMurmur, step: "hunch", murmurs: [{ word: "bee", nearness: 92.4 }, { word: "hive", nearness: 96.8 }], echoIndex: 1, clearedBar: true });
+    const reveal1View = wrap({ ...baseMurmur, step: "reveal1", echoIndex: 1, clearedBar: true });
+    const reveal2View = wrap({ ...baseMurmur, step: "reveal2", echoIndex: 1, clearedBar: true });
+    expect(cuesBetween(wrap(baseMurmur), echoView)).toEqual(["murmur-echo"]);
+    expect(cuesBetween(echoView, reveal1View)).toEqual([]);
+    expect(cuesBetween(reveal1View, reveal2View)).toEqual(["murmur-reveal"]);
+    expect(cuesBetween(reveal2View, reveal2View)).toEqual([]);
   });
 });
 

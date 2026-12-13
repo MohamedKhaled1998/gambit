@@ -1,10 +1,92 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MaskIcon } from "./mask";
 import { useI18n } from "./i18n";
 
 /** The shell's dock, where a screen's one primary button lives; null until the shell has mounted it. */
 const DockTarget = createContext<HTMLElement | null>(null);
+
+interface KeyboardViewportState {
+  setActive: (active: boolean) => void;
+  compact: boolean;
+}
+
+const KeyboardViewportContext = createContext<KeyboardViewportState>({
+  setActive: () => {},
+  compact: false,
+});
+
+interface ViewportMetrics {
+  height: number;
+  offsetTop: number;
+  compact: boolean;
+}
+
+function readViewportMetrics(baselineHeight: number): ViewportMetrics {
+  const vv = window.visualViewport;
+  const height = Math.round(vv?.height ?? window.innerHeight);
+  const offsetTop = Math.max(0, Math.round((vv?.pageTop ?? (window.scrollY + (vv?.offsetTop ?? 0))) || 0));
+  const compact = height <= 520 || baselineHeight - height > 100;
+  return { height, offsetTop, compact };
+}
+
+function useVisualViewport(tracking: boolean): ViewportMetrics | null {
+  const baselineRef = useRef<{ width: number; height: number } | null>(null);
+  const [metrics, setMetrics] = useState<ViewportMetrics | null>(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!tracking) {
+      setMetrics(null);
+      const updateBaseline = () => {
+        const width = Math.round(vv?.width ?? window.innerWidth);
+        const height = Math.round(vv?.height ?? window.innerHeight);
+        const prev = baselineRef.current;
+        if (!prev || Math.abs(width - prev.width) > 10 || height > prev.height || prev.height - height < 80) {
+          baselineRef.current = { width, height };
+        }
+      };
+      updateBaseline();
+      vv?.addEventListener("resize", updateBaseline);
+      window.addEventListener("resize", updateBaseline);
+      return () => {
+        vv?.removeEventListener("resize", updateBaseline);
+        window.removeEventListener("resize", updateBaseline);
+      };
+    }
+
+    const sync = () => {
+      const baselineHeight = baselineRef.current?.height ?? window.innerHeight;
+      const next = readViewportMetrics(baselineHeight);
+      setMetrics((prev) =>
+        prev && prev.height === next.height && prev.offsetTop === next.offsetTop && prev.compact === next.compact
+          ? prev
+          : next,
+      );
+    };
+    sync();
+    vv?.addEventListener("resize", sync);
+    vv?.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      vv?.removeEventListener("resize", sync);
+      vv?.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [tracking]);
+
+  return metrics;
+}
+
+/** Tells the enclosing Shell to follow `window.visualViewport` while an input has focus, and returns whether the keyboard has shrunk the viewport into compact mode. */
+export function useShellKeyboard(active: boolean): boolean {
+  const { setActive, compact } = useContext(KeyboardViewportContext);
+  useEffect(() => {
+    setActive(active);
+    return () => setActive(false);
+  }, [active, setActive]);
+  return active && compact;
+}
 
 /** "m:ss" for a deadline, counted down from `now`. */
 export function clockText(deadline: number, now: number): string {
@@ -47,20 +129,35 @@ export function ShellHeader({ phase, deadline, now, score, lowMs = 30_000, pause
  */
 export function Shell({ header, phaseKey, watching = false, overlay, children }: { header: ReactNode; phaseKey: string; watching?: boolean; overlay?: ReactNode; children: ReactNode }) {
   const [dock, setDock] = useState<HTMLElement | null>(null);
+  const [keyboardWanted, setKeyboardWanted] = useState(false);
   const obscured = Boolean(overlay);
+  const metrics = useVisualViewport(keyboardWanted && !obscured);
+  const keyboardContext = useMemo(
+    () => ({ setActive: setKeyboardWanted, compact: Boolean(metrics?.compact) }),
+    [metrics?.compact],
+  );
+  const shellStyle = metrics
+    ? ({
+        height: `${metrics.height}px`,
+        "--vv-height": `${metrics.height}px`,
+        ...(metrics.offsetTop > 0 ? { transform: `translateY(${metrics.offsetTop}px)` } : undefined),
+      } as CSSProperties)
+    : undefined;
   return (
-    <DockTarget.Provider value={watching ? null : dock}>
-      <div className="shell">
-        {header}
-        <div className="shell-body">
-          <main className="shell-stage" aria-hidden={obscured || undefined} inert={obscured || undefined}>
-            <div className="shell-phase-body" key={phaseKey}>{children}</div>
-          </main>
-          {!watching && <div className="shell-dock" ref={setDock} aria-hidden={obscured || undefined} inert={obscured || undefined} />}
-          {overlay}
+    <KeyboardViewportContext.Provider value={keyboardContext}>
+      <DockTarget.Provider value={watching ? null : dock}>
+        <div className="shell" data-keyboard={metrics?.compact ? "open" : undefined} style={shellStyle}>
+          {header}
+          <div className="shell-body">
+            <main className="shell-stage" aria-hidden={obscured || undefined} inert={obscured || undefined}>
+              <div className="shell-phase-body" key={phaseKey}>{children}</div>
+            </main>
+            {!watching && <div className="shell-dock" ref={setDock} aria-hidden={obscured || undefined} inert={obscured || undefined} />}
+            {overlay}
+          </div>
         </div>
-      </div>
-    </DockTarget.Provider>
+      </DockTarget.Provider>
+    </KeyboardViewportContext.Provider>
   );
 }
 

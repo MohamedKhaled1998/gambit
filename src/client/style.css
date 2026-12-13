@@ -12,5 +12,6 @@
 @import "./styles/lanterns.css"; /* The Lanterns */
 @import "./styles/pageant.css"; /* The Pageant */
 @import "./styles/masked-cards.css"; /* The Masked Hand and The Masked Table */
+@import "./styles/murmur.css"; /* The Murmur */
 @import "./styles/salon.css"; /* The Salon */
 @import "./styles/arabic.css"; /* Arabic and the language switches */
