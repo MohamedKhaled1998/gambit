@@ -205,7 +205,7 @@ describe("the first betting round", () => {
     expect(v.turn).toBeNull();
     expect(v.pot).toBe(2 + 6);
     expect(v.folded).toEqual([]);
-    expect(brim.nextDeadline(s)).toBeNull();
+    expect(brim.nextDeadline(s)).toBe(T0 + 5_000 + 10_000);
   });
 
   it("gives the pot to the last guest in at once when the other folds, with no Refills or showdown, and opens the next Deal", () => {

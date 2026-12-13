@@ -463,7 +463,7 @@ export interface BrimView {
   /** The Deal now up, or for an ended match the Deals played. */
   deal: number;
   deals: number;
-  step: "dealt" | "picking" | "betting" | "refilling" | "ended";
+  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "ended";
   brim: number;
   /** The guest's own goblet: cards still face down (all three until the Pick is revealed) and cards face up. */
   mine: { down: number[]; up: number[] };
@@ -479,10 +479,14 @@ export interface BrimView {
   raisesLeft: number;
   turn: { guest: GuestId; deadline: number } | null;
   first: GuestId;
-  /** The Pick's ready count while it is open. */
+  /** The Pick's or a Refill's ready count while it is open. */
   ready: { ready: number; of: number } | null;
-  /** Whether this guest has made their Pick (the choice itself stays hidden). */
+  /** Whether this guest has made their Pick or Refill choice (the choice itself stays hidden until it is revealed). */
   sealed: boolean;
+  /** Guests who have settled this Deal: a settle is public once its Refill has revealed. */
+  settled: GuestId[];
+  /** At the showdown, every goblet still in, shown whole; otherwise null. A folded goblet is never shown. */
+  showdown: Record<GuestId, { down: number[]; up: number[]; total: number; spilled: boolean }> | null;
   deadline: number | null;
 }
 
@@ -980,6 +984,7 @@ export type Rejection =
   | "no raises left"
   | "no such hand"
   | "no such card"
+  | "no such choice"
   | "you have left"
   | "not enough guests remain"
   | "the Host cancels the game in the Foyer"

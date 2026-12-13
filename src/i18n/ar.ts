@@ -783,6 +783,7 @@ export const ar: Dictionary = {
     "no raises left": "لا رفع متبقٍّ.",
     "no such hand": "لا يد بهذا الوصف.",
     "no such card": "ليست لديك هذه الورقة.",
+    "no such choice": "هذا الخيار غير موجود.",
     "you have left": "تمت مغادرة اللعبة.",
     "not enough guests remain": "لم يبقَ ضيوف يكفون.",
     "the Host cancels the game in the Foyer": "يلغي المضيف اللعبة من البهو.",

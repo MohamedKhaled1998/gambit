@@ -4,12 +4,12 @@ import { drawInt } from "../random";
 import { duelGuests } from "../ranking";
 import { openSealed, sealedDeadline, sealedReady, sealedResult, submitSealed, tickSealed, type SealedStep } from "../sealed-step";
 import {
-  actBetting, bettingDeadline, firstToAct, openBetting, putIn, tickBetting, type BettingAction, type BettingState,
+  actBetting, bettingDeadline, firstToAct, openBetting, openRound, putIn, tickBetting, type BettingAction, type BettingState,
 } from "../betting";
 import { dealBrim } from "./deal";
 
-/** What a guest may do: turn one of their dealt cards face up (by its place in the deal, from 0) in the Pick, or bet. */
-export type BrimAct = BettingAction | { type: "pick"; card: number };
+/** What a guest may do: turn one of their dealt cards face up (by its place in the deal, from 0) in the Pick, pour or settle in a Refill, or bet. */
+export type BrimAct = BettingAction | { type: "pick"; card: number } | { type: "refill"; choice: "pour" | "settle" };
 
 /** A finished Deal, kept whole for the unmasking; the view shows only what a guest may know. */
 interface DealRecord {
@@ -17,8 +17,17 @@ interface DealRecord {
   brim: number;
   dealt: Record<GuestId, number[]>;
   up: Record<GuestId, number[]>;
+  /** Cards each guest poured face up, in the order they came. */
+  poured: Record<GuestId, number[]>;
+  /** Each goblet's total: all its cards, face-down ones included. */
+  totals: Record<GuestId, number>;
+  spilled: GuestId[];
   folded: GuestId[];
+  /** Whether the goblets were shown at a showdown (false when a guest folded). */
+  showdown: boolean;
   winners: GuestId[];
+  /** What each guest was paid from the pot. */
+  payouts: Record<GuestId, number>;
   pot: number;
 }
 
@@ -37,8 +46,7 @@ export interface BrimState {
   /** Who acts first in this Deal. */
   first: GuestId;
   here: Record<GuestId, boolean>;
-  /** "refilling" is where the Refills begin: the first betting round is over. */
-  step: "dealt" | "picking" | "betting" | "refilling" | "ended";
+  step: "dealt" | "picking" | "betting" | "refilling" | "showdown" | "ended";
   /** The Deal's brim. */
   brim: number;
   /** Each guest's cards as dealt, in the order they were dealt. */
@@ -54,6 +62,12 @@ export interface BrimState {
   /** The Pick: each guest's act is the place of the card they turn up. */
   pick: SealedStep<number> | null;
   betting: BettingState | null;
+  /** The Refill now open, among the guests still in who haven't settled. */
+  refill: SealedStep<"pour" | "settle"> | null;
+  /** Guests who have settled this Deal. */
+  settled: GuestId[];
+  /** When the showdown has been shown long enough. */
+  showdownEndsAt: number | null;
   past: DealRecord[];
 }
 
@@ -85,6 +99,9 @@ export const brim: BrimType = {
       stepEndsAt: null,
       pick: null,
       betting: null,
+      refill: null,
+      settled: [],
+      showdownEndsAt: null,
       past: [],
     };
     openDeal(state, at);
@@ -103,9 +120,18 @@ export const brim: BrimType = {
       afterPick(next, now);
       return { ok: true, state: next };
     }
+    if (action.type === "refill") {
+      if (next.step !== "refilling" || !next.refill) return NO_SUCH_STEP;
+      if (action.choice !== "pour" && action.choice !== "settle") return { ok: false, reason: "no such choice" };
+      const r = submitSealed(next.refill, guest, action.choice);
+      if (!r.ok) return r.reason === "already acted" ? { ok: false, reason: "you have already submitted" } : NO_SUCH_STEP;
+      next.refill = r.state;
+      afterRefill(next, now);
+      return { ok: true, state: next };
+    }
     if (next.step !== "betting" || !next.betting) return NO_SUCH_STEP;
     const r = actBetting(next.betting, guest, action, now);
-    if (!r.ok) return { ok: false, reason: (r.reason === "not your turn" ? "it isn't your turn" : r.reason === "the betting round is over" ? "no such step is running" : r.reason) as Rejection };
+    if (!r.ok) return { ok: false, reason: (r.reason === "not your turn" ? "it isn't your turn" : r.reason === "the betting round is over" ? "no such step is running" : r.reason) };
     next.betting = r.state;
     afterBetting(next, now);
     return { ok: true, state: next };
@@ -119,8 +145,10 @@ export const brim: BrimType = {
   nextDeadline: (state) => deadlineOf(state),
 
   viewFor(state, guest): BrimView {
-    const { betting: b, pick } = state;
+    const { betting: b } = state;
     const open = state.step !== "ended";
+    const ready = state.step === "picking" && state.pick ? sealedReady(state.pick) : state.step === "refilling" && state.refill ? sealedReady(state.refill) : null;
+    const sealed = state.step === "picking" ? !!state.pick && guest in state.pick.acts : state.step === "refilling" && !!state.refill && guest in state.refill.acts;
     return {
       type: "brim",
       deal: state.step === "ended" ? state.past.length : state.dealIndex + 1,
@@ -134,12 +162,14 @@ export const brim: BrimType = {
       cap: open && b ? b.cap : 0,
       room: open && b ? b.cap - Math.min(...b.inDeal.map((g) => b.committed[g]!)) : 0,
       bets: Object.fromEntries(state.guests.map((g) => [g, b?.bets[g] ?? 0])),
-      folded: b ? state.guests.filter((g) => !b.inDeal.includes(g)) : [],
+      folded: open && b ? state.guests.filter((g) => !b.inDeal.includes(g)) : [],
       raisesLeft: b ? Math.max(0, b.maxRaises - b.raises) : state.def.raises,
       turn: b?.turn && state.step === "betting" ? { guest: b.turn.guest, deadline: bettingDeadline(b)! } : null,
       first: state.first,
-      ready: state.step === "picking" && pick ? sealedReady(pick) : null,
-      sealed: state.step === "picking" && !!pick && guest in pick.acts,
+      ready,
+      sealed,
+      settled: open ? [...state.settled] : [],
+      showdown: state.step === "showdown" ? showdownOf(state) : null,
       deadline: deadlineOf(state),
     };
   },
@@ -155,7 +185,9 @@ export const brim: BrimType = {
     if (state.step === "ended" || pausedForMs <= 0) return state;
     const next = structuredClone(state);
     if (next.stepEndsAt !== null) next.stepEndsAt += pausedForMs;
+    if (next.showdownEndsAt !== null) next.showdownEndsAt += pausedForMs;
     if (next.pick) next.pick.endsAt += pausedForMs;
+    if (next.refill) next.refill.endsAt += pausedForMs;
     if (next.betting?.turn) {
       next.betting.turn = {
         ...next.betting.turn,
@@ -176,6 +208,8 @@ function deadlineOf(s: BrimState): number | null {
   if (s.step === "dealt") return s.stepEndsAt;
   if (s.step === "picking") return s.pick ? sealedDeadline(s.pick) : null;
   if (s.step === "betting") return s.betting ? bettingDeadline(s.betting) : null;
+  if (s.step === "refilling") return s.refill ? sealedDeadline(s.refill) : null;
+  if (s.step === "showdown") return s.showdownEndsAt;
   return null;
 }
 
@@ -197,6 +231,11 @@ function step(s: BrimState, at: number): void {
   } else if (s.step === "betting") {
     s.betting = tickBetting(s.betting!, at);
     afterBetting(s, at);
+  } else if (s.step === "refilling") {
+    s.refill = tickSealed(s.refill!, at);
+    afterRefill(s, at);
+  } else if (s.step === "showdown") {
+    payShowdown(s, at);
   }
 }
 
@@ -217,26 +256,98 @@ function afterPick(s: BrimState, at: number): void {
 
 const stacksAfterAnte = (s: BrimState): Record<GuestId, number> => Object.fromEntries(s.guests.map((g) => [g, s.chips[g]! - s.def.ante]));
 
-/** Where betting stands: a fold ends the Deal at once; a finished first round is where the Refills begin. */
+/** Where betting stands: a fold ends the Deal at once; the first round over is where the Refills begin, the second is the showdown. */
 function afterBetting(s: BrimState, at: number): void {
   const b = s.betting!;
-  if (b.status === "won") return closeDeal(s, at, [b.winner!], { [b.winner!]: pot(s) });
-  s.step = b.status === "betting" ? "betting" : "refilling";
+  if (b.status === "won") return closeDeal(s, at, [b.winner!], { [b.winner!]: pot(s) }, false);
+  if (b.status === "betting") {
+    s.step = "betting";
+  } else if (b.round === 0) {
+    openRefill(s, at);
+  } else {
+    s.step = "showdown";
+    s.showdownEndsAt = at + ms(s.def.showdownSeconds);
+  }
 }
 
-function closeDeal(s: BrimState, at: number, winners: GuestId[], payouts: Record<GuestId, number>): void {
+/** Opens the next Refill among the guests still in who haven't settled; when none are left (or the deck is empty, which settles everyone) the second betting round opens. */
+function openRefill(s: BrimState, at: number): void {
+  const b = s.betting!;
+  if (s.deck.length === 0) s.settled = [...b.inDeal];
+  const live = b.inDeal.filter((g) => !s.settled.includes(g));
+  if (live.length === 0) {
+    s.refill = null;
+    s.betting = openRound(b, at);
+    return afterBetting(s, at);
+  }
+  s.refill = openSealed<"pour" | "settle">(live, () => true, "settle", at, ms(s.def.refillSeconds));
+  s.step = "refilling";
+}
+
+/** Once every choice is in, or the Refill's time is up, the choices are revealed together and each pourer gets a card, in seat order from the guest who acts first; one left without a card settles. */
+function afterRefill(s: BrimState, at: number): void {
+  const r = s.refill!;
+  if (r.status !== "revealed") return;
+  const choices = sealedResult(r);
+  const from = s.guests.indexOf(s.first);
+  const order = s.guests.map((_, i) => s.guests[(from + i) % s.guests.length]!).filter((g) => r.guests.includes(g));
+  for (const g of order) {
+    if (choices[g] === "pour" && s.deck.length > 0) s.up[g]!.push(s.deck.shift()!);
+    else s.settled.push(g);
+  }
+  s.refill = null;
+  openRefill(s, at);
+}
+
+const total = (s: BrimState, g: GuestId) => [...s.down[g]!, ...s.up[g]!].reduce((sum, c) => sum + c, 0);
+const count = (s: BrimState, g: GuestId) => s.down[g]!.length + s.up[g]!.length;
+
+/** Every goblet still in, shown whole. */
+function showdownOf(s: BrimState): NonNullable<BrimView["showdown"]> {
+  return Object.fromEntries(s.betting!.inDeal.map((g) => [g, { down: [...s.down[g]!], up: [...s.up[g]!], total: total(s, g), spilled: total(s, g) > s.brim }]));
+}
+
+/** Who takes the pot: the goblets that didn't spill, the total closest to the brim, then more cards, else they split; all spilled, all split. */
+function showdownWinners(s: BrimState, contenders: GuestId[]): GuestId[] {
+  const held = contenders.filter((g) => total(s, g) <= s.brim);
+  if (held.length === 0) return contenders;
+  const best = Math.max(...held.map((g) => total(s, g)));
+  const level = held.filter((g) => total(s, g) === best);
+  const most = Math.max(...level.map((g) => count(s, g)));
+  return level.filter((g) => count(s, g) === most);
+}
+
+/** The showdown has been shown: the pot is paid, split between level goblets with an odd chip to the guest who acted second. */
+function payShowdown(s: BrimState, at: number): void {
+  const winners = showdownWinners(s, s.betting!.inDeal);
+  const whole = pot(s);
+  const share = Math.floor(whole / winners.length);
+  const payouts = Object.fromEntries(winners.map((g) => [g, share]));
+  const odd = whole - share * winners.length;
+  if (odd > 0) payouts[winners.find((g) => g !== s.first) ?? winners[0]!]! += odd;
+  closeDeal(s, at, winners, payouts, true);
+}
+
+function closeDeal(s: BrimState, at: number, winners: GuestId[], payouts: Record<GuestId, number>, showdown: boolean): void {
   const b = s.betting!;
   s.past.push({
     deal: s.dealIndex + 1,
     brim: s.brim,
     dealt: structuredClone(s.dealt),
     up: structuredClone(s.up),
+    poured: Object.fromEntries(s.guests.map((g) => [g, s.up[g]!.slice(1)])),
+    totals: Object.fromEntries(s.guests.map((g) => [g, total(s, g)])),
+    spilled: s.guests.filter((g) => total(s, g) > s.brim),
     folded: s.guests.filter((g) => !b.inDeal.includes(g)),
+    showdown,
     winners: [...winners],
+    payouts: { ...payouts },
     pot: pot(s),
   });
   for (const g of s.guests) s.chips[g] = s.chips[g]! - s.def.ante - putIn(b, g) + (payouts[g] ?? 0);
   s.betting = null;
+  s.refill = null;
+  s.showdownEndsAt = null;
   openDeal(s, at);
 }
 
@@ -248,6 +359,8 @@ function openDeal(s: BrimState, at: number): void {
     s.stepEndsAt = null;
     s.pick = null;
     s.betting = null;
+    s.refill = null;
+    s.showdownEndsAt = null;
     return;
   }
   const dealt = dealBrim(s.def, s.guests.length, s.seed);
@@ -257,6 +370,7 @@ function openDeal(s: BrimState, at: number): void {
   s.down = structuredClone(s.dealt);
   s.up = Object.fromEntries(s.guests.map((g) => [g, []]));
   s.deck = dealt.deck;
+  s.settled = [];
   s.first = firstToAct(s.guests, s.start, s.dealIndex, () => true)!;
   s.step = "dealt";
   s.stepEndsAt = at + ms(s.def.dealShownSeconds);

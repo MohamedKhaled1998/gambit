@@ -759,6 +759,7 @@ export const en = {
     "no raises left": "No raises are left.",
     "no such hand": "There is no such hand.",
     "no such card": "You have no such card.",
+    "no such choice": "There is no such choice.",
     "you have left": "You have left the game.",
     "not enough guests remain": "Not enough guests remain.",
     "the Host cancels the game in the Foyer": "The Host cancels the game in the Foyer.",
