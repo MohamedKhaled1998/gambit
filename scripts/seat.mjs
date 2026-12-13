@@ -12,6 +12,7 @@
 //     --showing N           The Lanterns (--match the-lanterns): every guest, the browser's seat too, seals a Garland and
 //                           plays the Showings before N, so the browser's seat is at Showing N (1–7). Without it,
 //                           --to play leaves The Lanterns at the building step, nothing sealed
+//     --step STEP           The Murmur (--match the-murmur): choosing | search | guess | reveal1 | reveal2 (default: choosing)
 //     --browser host|last   the seat the browser takes: the Host or the last guest (default last)
 //     --base URL            dev server (default http://localhost:8787)
 //
@@ -27,20 +28,22 @@ if (process.argv.includes("--help")) {
 
 const { values: opt } = parseArgs({
   options: {
-    kind: { type: "string", default: "duel" },
+    kind: { type: "string" },
     guests: { type: "string" },
     match: { type: "string" },
     to: { type: "string", default: "play" },
     turns: { type: "string", default: "0" },
     tie: { type: "boolean", default: false },
     showing: { type: "string" },
+    step: { type: "string" },
     browser: { type: "string", default: "last" },
     base: { type: "string", default: "http://localhost:8787" },
   },
 });
 const STEPS = ["foyer", "intro", "think", "play"];
 if (!STEPS.includes(opt.to)) throw new Error(`--to must be one of ${STEPS.join(", ")}`);
-const salon = opt.kind === "salon";
+const kind = opt.kind ?? (opt.match === "the-murmur" ? "salon" : "duel");
+const salon = kind === "salon";
 const count = Number(opt.guests ?? (salon ? 4 : 2));
 const NAMES = ["Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"].slice(0, count);
 const reach = (step) => STEPS.indexOf(opt.to) >= STEPS.indexOf(step);
@@ -65,7 +68,7 @@ function connect(code, token, name) {
   return g;
 }
 
-const res = await fetch(new URL("/api/games", opt.base), { method: "POST", body: JSON.stringify({ name: NAMES[0], kind: opt.kind }) });
+const res = await fetch(new URL("/api/games", opt.base), { method: "POST", body: JSON.stringify({ name: NAMES[0], kind }) });
 const grant = await res.json();
 if (grant.error) throw new Error(grant.error);
 const guests = [connect(grant.code, grant.token, NAMES[0])];
@@ -135,6 +138,68 @@ if (reach("play") && opt.showing && lanterns() && !salon) {
     const shown = g.view.match.view.shown;
     g.act({ type: "show", lantern: v.glows.findIndex((_, i) => !shown.includes(i)) });
     await sleep(400);
+  }
+}
+
+// The Murmur: choose a Password, optionally murmur words, seal Hunches, and advance to choosing | search | guess | reveal1 | reveal2.
+const murmurView = () => (host.view?.match?.view?.type === "murmur" ? host.view.match.view : null);
+const waitFor = async (pred, timeoutMs = 6000) => {
+  const start = Date.now();
+  while (!pred() && Date.now() - start < timeoutMs) await sleep(100);
+};
+const MURMUR_STEPS = ["choosing", "choose", "search", "guess", "reveal1", "reveal2"];
+if (reach("play") && opt.step && murmurView()) {
+  if (!MURMUR_STEPS.includes(opt.step)) throw new Error(`--step must be one of ${MURMUR_STEPS.join(", ")}`);
+  const targetStep = opt.step === "choose" ? "choosing" : opt.step;
+  if (targetStep !== "choosing") {
+    const nearness = JSON.parse(readFileSync(new URL("../src/content/murmur/nearness.json", import.meta.url), "utf8"));
+    const passwords = JSON.parse(readFileSync(new URL("../src/content/murmur/passwords.json", import.meta.url), "utf8"));
+    const keeperGuest = guests.find((g) => g.view?.you === murmurView()?.keeper) ?? host;
+    const pw = keeperGuest.view?.match?.view?.choices?.[0];
+    if (!pw) throw new Error("No dealt Passwords on Keeper view");
+    keeperGuest.act({ type: "choose", password: pw });
+    await waitFor(() => murmurView()?.step === "search");
+
+    const banned = new Set(passwords[pw] ?? [pw]);
+    const row = (nearness[pw] ?? []).filter(([id]) => !banned.has(id));
+    const under = row.filter(([, pct]) => pct < 95);
+    const over = row.filter(([, pct]) => pct >= 95);
+    // Pick representative under-bar murmurs (e.g. near 91%, 78%, 55%) and an over-bar Echo.
+    const midSearchWords = [under[10]?.[0], under[35]?.[0], under[90]?.[0]].filter(Boolean);
+    const echoWord = over[3]?.[0] ?? row[0]?.[0];
+
+    if (targetStep === "search") {
+      for (const w of midSearchWords) {
+        keeperGuest.act({ type: "murmur", word: w });
+        await sleep(180);
+      }
+    } else {
+      for (const w of [midSearchWords[0], midSearchWords[1]].filter(Boolean)) {
+        keeperGuest.act({ type: "murmur", word: w });
+        await sleep(150);
+      }
+      if (echoWord) keeperGuest.act({ type: "murmur", word: echoWord });
+      await waitFor(() => murmurView()?.step === "guess");
+
+      const listeners = guests.filter((g) => g.view?.you !== murmurView()?.keeper);
+      if (targetStep === "guess") {
+        // Seal one non-browser Listener so the "Sealed · 1 of N" counter is populated while the browser can still seal.
+        const helper = listeners.find((g) => g !== browser);
+        const decoy = under[2]?.[0] ?? over[0]?.[0];
+        if (helper && decoy) {
+          helper.act({ type: "hunch", word: decoy });
+          await sleep(250);
+        }
+      } else {
+        // Seal every Listener (one with the Password, others with near words) to open reveal1 and optionally reveal2.
+        listeners.forEach((g, idx) => {
+          const w = idx === 0 ? pw : (under[idx + 1]?.[0] ?? over[idx]?.[0] ?? pw);
+          g.act({ type: "hunch", word: w });
+        });
+        await waitFor(() => murmurView()?.step === "reveal1" || murmurView()?.step === "reveal2");
+        if (targetStep === "reveal2") await waitFor(() => murmurView()?.step === "reveal2", 4000);
+      }
+    }
   }
 }
 
