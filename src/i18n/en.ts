@@ -678,6 +678,13 @@ export const en = {
     "no such Lantern": "There's no such Lantern.",
     "that Lantern has been shown": "That Lantern has already been shown.",
     "it isn't your play in this Showing": "It isn't your play in this Showing.",
+    "only the Keeper can do that": "Only the Keeper can do that.",
+    "the Keeper can't seal a Hunch": "The Keeper can't seal a Hunch.",
+    "that isn't one of your dealt Passwords": "That isn't one of your dealt Passwords.",
+    "that word isn't in the vocabulary": "That word isn't in the vocabulary.",
+    "that's the Password itself": "That's the Password itself.",
+    "that word is on the banned list": "That word is on the banned list.",
+    "that word has already been murmured": "That word has already been murmured.",
   } as const satisfies Record<Rejection, string>,
 
   /** What the server says that isn't a rules rejection. */

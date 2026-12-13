@@ -792,7 +792,14 @@ export type Rejection =
   | "that Garland adds up to too much"
   | "no such Lantern"
   | "that Lantern has been shown"
-  | "it isn't your play in this Showing";
+  | "it isn't your play in this Showing"
+  | "only the Keeper can do that"
+  | "the Keeper can't seal a Hunch"
+  | "that isn't one of your dealt Passwords"
+  | "that word isn't in the vocabulary"
+  | "that's the Password itself"
+  | "that word is on the banned list"
+  | "that word has already been murmured";
 
 export type ApplyResult = { ok: true; state: GameState } | { ok: false; reason: Rejection };
 

@@ -696,6 +696,13 @@ export const ar: Dictionary = {
     "no such Lantern": "لا يوجد فانوس كهذا.",
     "that Lantern has been shown": "عُرض هذا الفانوس من قبل.",
     "it isn't your play in this Showing": "ليس هذا وقت لعبك في هذا العرض.",
+    "only the Keeper can do that": "هذا للحارس وحده.",
+    "the Keeper can't seal a Hunch": "لا يختم الحارس حدسًا.",
+    "that isn't one of your dealt Passwords": "ليست هذه من كلمات السرّ الموزّعة لك.",
+    "that word isn't in the vocabulary": "هذه الكلمة ليست في المعجم.",
+    "that's the Password itself": "تلك هي كلمة السرّ نفسها.",
+    "that word is on the banned list": "هذه الكلمة في القائمة الممنوعة.",
+    "that word has already been murmured": "هذه الكلمة هُمِس بها من قبل.",
   },
 
   serverError: {
