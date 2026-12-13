@@ -97,7 +97,7 @@ A Salon's guests play a **Soirée**: a fixed number of matches, scored in points
 
 Teach less, just before it applies, in full only once.
 
-- **Explainer.** Before a match is first played in a series or Soirée, a short (~45–60 s), language-neutral, captioned Explainer video with localized voiceover teaches its rules, with no worked example. The Host can skip it at once for everyone; otherwise it ends early once every present guest has skipped.
+- **Explainer.** Before a match is first played in a series or Soirée, a short (~45–60 s, longer only when its narration needs it, at most 80 s), language-neutral, captioned Explainer video with localized voiceover teaches its rules, with no worked example. The Host can skip it at once for everyone; otherwise it ends early once every present guest has skipped.
 - **Think time.** After the Explainer, think time lets guests plan a strategy before play starts. Its length is set by the match, one length for the first play and a shorter one for later plays. During think time a guest can watch the Explainer on demand or open the **Rules card**. A "1 of 2 ready" counter shows, and play starts as soon as both guests are ready or think time ends.
 - **Later plays.** A later play of the same match in the same series (a tie replay) skips the Explainer and gives the shorter think time.
 - **Rules button.** A rules button, available all through a match, opens the Rules card.

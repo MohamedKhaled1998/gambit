@@ -35,7 +35,7 @@ const CUES: { startSeconds: number; endSeconds: number; en: string; ar: string }
   },
   {
     startSeconds: 47,
-    endSeconds: 56,
+    endSeconds: 57,
     en: "Most Showings won after seven wins. The match ends early once a lead can't be caught, and a tie is played again.",
     ar: "الأكثر عروضًا بعد سبعة يفوز. وتنتهي المباراة مبكرًا حين يتعذّر اللحاق بالمتقدّم، والتعادل يُعاد.",
   },
@@ -73,7 +73,7 @@ export const THE_LANTERNS: LanternsDef = {
   translations: MATCH_TRANSLATIONS["the-lanterns"],
   explainer: {
     video: "lanterns",
-    durationSeconds: 56,
+    durationSeconds: 57,
     script: { en: script("en"), ar: script("ar") },
     captions: { en: captions("en"), ar: captions("ar") },
   },

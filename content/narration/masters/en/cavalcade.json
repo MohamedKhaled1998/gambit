@@ -1,0 +1,18 @@
+{
+  "id": "en/cavalcade",
+  "script": "Watch four flags glide past: Canada, Nepal, Switzerland and Kenya. In each Procession you see the same flags again, quicker each Parade. When the Search opens, tap flags to mark them. There is one slot per true flag. Seal to lock your marks, or keep the marks you have when time runs out. The Search ends at its deadline or when everyone who is here has sealed. Watch out for lookalikes: Peru looks like Canada, but it's a decoy. The first guest marks Canada and Peru and seals at twelve seconds. The second marks Canada and Switzerland and seals at twenty seconds. The third guest marks Switzerland and Denmark and seals at nine seconds. The fourth leaves the tray empty and never seals. The second guest ranks first with two Sightings. The third and first guests have one each. The third sealed quicker and takes second. The fourth comes last with zero. Play all three Processions, each harder than the last. Most Sightings ranks highest, then the lower total seal time. Still level? Share the place.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "dbea7c3d"
+}

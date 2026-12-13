@@ -1,0 +1,18 @@
+{
+  "id": "en/murmur",
+  "script": "In each Keeping, one guest is Keeper and picks one Password from three sealed cards, while the rest of the table are Listeners. In each Veil, the Keeper murmurs up to six words in forty-five seconds, and every Murmur shows its Nearness percentage. Suppose the Password is honey: bee reads 92.4%. The bar sits at 95%. The first Murmur to reach it — like hive at 96.8% — becomes the Echo and ends the search; six Murmurs or time running out picks the nearest. Each Listener seals one Hunch in twenty-five seconds — say wax, sugar, and nectar. All words turn up first, then two seconds later right Hunches light up. Nobody named honey, so the Keeper takes +1 Rose and opens a second Veil. There, jar hits 95.6% as the Echo; one Listener seals honey, takes 2 Roses, and ends the Keeping. Listeners take 3, 2, or 1 Rose across three Veils; an unnamed Keeper clearing the bar takes +1, +2, or +3, or nothing if short. Every guest keeps once, and most Roses wins, then right Hunches.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "274eecd4"
+}

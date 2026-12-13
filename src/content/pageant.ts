@@ -18,7 +18,7 @@ const CUES = [
   { startSeconds: 40, endSeconds: 46,
     en: "Three Processions get harder, with more flags to remember and more lookalikes in the grid.",
     ar: "تزداد صعوبة المواكب الثلاثة، فترى أعلامًا أكثر وتحار بين أشباه أكثر في الشبكة." },
-  { startSeconds: 46, endSeconds: 56,
+  { startSeconds: 46, endSeconds: 57,
     en: "Most Sightings wins. If level, lower total seal time wins. Still level? Replay. The match ends early if the lead can't be caught.",
     ar: "يفوز صاحب أكثر اللمحات. وعند التساوي يفوز صاحب أقل زمن ختم إجمالي. وإن استمر التعادل تُعاد المباراة. وتنتهي مبكرًا حين يتعذّر اللحاق بالمتقدّم." },
 ];
@@ -54,7 +54,7 @@ export const THE_PAGEANT: PageantDef = {
   translations: MATCH_TRANSLATIONS["the-pageant"],
   explainer: {
     video: "pageant",
-    durationSeconds: 56,
+    durationSeconds: 57,
     script: { en: script("en"), ar: script("ar") },
     captions: { en: captions("en"), ar: captions("ar") },
   },

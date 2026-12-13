@@ -1,0 +1,18 @@
+{
+  "id": "en/pageant",
+  "script": "Watch four flags glide past: Canada, Nepal, Switzerland and Kenya. In each Procession you see the same flags again, quicker each Parade. When the Search opens, tap the flags you remember. They go in the tray. You get one slot per true flag. Seal early, or keep your marks when time runs out. Look closely. Peru looks like Canada, but it never went past. It's a lookalike, and a decoy. One guest marks Canada and Peru and seals at twelve seconds: one Sighting. The other marks Canada and Switzerland at twenty: two Sightings and the lead. Three Processions get harder, with more flags to remember and more lookalikes in the grid. Most Sightings wins. If level, lower total seal time wins. Still level? Replay. The match ends early if the lead can't be caught.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "3eda7656"
+}

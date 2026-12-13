@@ -3,25 +3,25 @@ import { BRIM_SETTINGS, BRIMMING_TABLE_SETTINGS } from "../engine/brim/deal";
 import { MATCH_TRANSLATIONS } from "./translations";
 
 const EN: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 8, text: "Thirty-five cards: one 7, two 6s, three 5s, four 4s, five 3s, six 2s, seven 1s, and seven minus ones." },
-  { startSeconds: 8, endSeconds: 14, text: "Each Deal draws a brim, from 5 to 12. Fill your goblet as close to it as you can without spilling over." },
-  { startSeconds: 14, endSeconds: 20, text: "Both ante one Chip and get three cards face down. In the Pick, turn one of yours face up; the Picks are shown together." },
-  { startSeconds: 20, endSeconds: 26, text: "Then bet, with no checking, capped at the smaller stack, and up to four raises. A fold hands your rival the Pot at once." },
-  { startSeconds: 26, endSeconds: 34, text: "Then come Refills: each guest still in pours another card face up, or settles. Choices are shown together, and settling is final." },
-  { startSeconds: 34, endSeconds: 38, text: "A second betting round follows, with a minimum bet of two." },
-  { startSeconds: 38, endSeconds: 46, text: "At the showdown every card turns up, the face-down ones too. A goblet over the brim spills and loses. Closest wins, then more cards, then the Pot splits." },
-  { startSeconds: 46, endSeconds: 52, text: "Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips tie and are replayed." },
+  { startSeconds: 0, endSeconds: 8.8, text: "Thirty-five cards: one 7, two 6s, three 5s, four 4s, five 3s, six 2s, seven 1s, and seven minus ones." },
+  { startSeconds: 8.8, endSeconds: 15.1, text: "Each Deal draws a brim, from 5 to 12. Fill your goblet as close to it as you can without spilling over." },
+  { startSeconds: 15.1, endSeconds: 22.6, text: "Both ante one Chip and get three cards face down. In the Pick, turn one of yours face up; the Picks are shown together." },
+  { startSeconds: 22.6, endSeconds: 30.5, text: "Then bet, with no checking, capped at the smaller stack, and up to four raises. A fold hands your rival the Pot at once." },
+  { startSeconds: 30.5, endSeconds: 39.1, text: "Then come Refills: each guest still in pours another card face up, or settles. Choices are shown together, and settling is final." },
+  { startSeconds: 39.1, endSeconds: 42.8, text: "A second betting round follows, with a minimum bet of two." },
+  { startSeconds: 42.8, endSeconds: 53.5, text: "At the showdown every card turns up, the face-down ones too. A goblet over the brim spills and loses. Closest wins, then more cards, then the Pot splits." },
+  { startSeconds: 53.5, endSeconds: 64, text: "Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips tie and are replayed." },
 ];
 
 const AR: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 8, text: "35 ورقة: واحدة من 7، واثنتان من 6، وثلاث من 5، وأربع من 4، وخمس من 3، وست من 2، وسبع من 1، وسبع بقيمة ناقص 1." },
-  { startSeconds: 8, endSeconds: 14, text: "في كل توزيعة تُسحب الحافّة، من 5 إلى 12. املأ كأسك أقرب ما تستطيع إليها دون أن يفيض." },
-  { startSeconds: 14, endSeconds: 20, text: "يدفع الضيفان رهان دخول برقاقة واحدة، ويأخذ كل منهما ثلاث أوراق مكتومة. في الاختيار تكشف إحداها، وتُكشف الاختيارات معًا." },
-  { startSeconds: 20, endSeconds: 26, text: "ثم الرهان بلا تمرير، والسقف هو الرصيد الأصغر، وبأربع رفعات على الأكثر. والطيّ يمنح الكومة لخصمك فورًا." },
-  { startSeconds: 26, endSeconds: 34, text: "ثم التعبئة: يختار كل ضيف ما زال في اللعبة أن يسكب ورقة مكشوفة أخرى أو يكتفي. تُكشف الاختيارات معًا، والاكتفاء نهائي." },
-  { startSeconds: 34, endSeconds: 38, text: "ثم رهان ثانٍ، حدّه الأدنى 2." },
-  { startSeconds: 38, endSeconds: 46, text: "في المواجهة تُكشف كل الأوراق، المكتومة أيضًا. الكأس الذي فاض يخسر. ويفوز الأقرب إلى الحافّة، ثم الأكثر أوراقًا، وإلا قُسّمت الكومة." },
-  { startSeconds: 46, endSeconds: 52, text: "يفوز من يملك رقائق أكثر بعد 7 توزيعات، أو من يعجز خصمه عن رهان الدخول. وتساوي الرقائق تعادل يُعاد." },
+  { startSeconds: 0, endSeconds: 8.8, text: "35 ورقة: واحدة من 7، واثنتان من 6، وثلاث من 5، وأربع من 4، وخمس من 3، وست من 2، وسبع من 1، وسبع بقيمة ناقص 1." },
+  { startSeconds: 8.8, endSeconds: 15.1, text: "في كل توزيعة تُسحب الحافّة، من 5 إلى 12. املأ كأسك أقرب ما تستطيع إليها دون أن يفيض." },
+  { startSeconds: 15.1, endSeconds: 22.6, text: "يدفع الضيفان رهان دخول برقاقة واحدة، ويأخذ كل منهما ثلاث أوراق مكتومة. في الاختيار تكشف إحداها، وتُكشف الاختيارات معًا." },
+  { startSeconds: 22.6, endSeconds: 30.5, text: "ثم الرهان بلا تمرير، والسقف هو الرصيد الأصغر، وبأربع رفعات على الأكثر. والطيّ يمنح الكومة لخصمك فورًا." },
+  { startSeconds: 30.5, endSeconds: 39.1, text: "ثم التعبئة: يختار كل ضيف ما زال في اللعبة أن يسكب ورقة مكشوفة أخرى أو يكتفي. تُكشف الاختيارات معًا، والاكتفاء نهائي." },
+  { startSeconds: 39.1, endSeconds: 42.8, text: "ثم رهان ثانٍ، حدّه الأدنى 2." },
+  { startSeconds: 42.8, endSeconds: 53.5, text: "في المواجهة تُكشف كل الأوراق، المكتومة أيضًا. الكأس الذي فاض يخسر. ويفوز الأقرب إلى الحافّة، ثم الأكثر أوراقًا، وإلا قُسّمت الكومة." },
+  { startSeconds: 53.5, endSeconds: 64, text: "يفوز من يملك رقائق أكثر بعد 7 توزيعات، أو من يعجز خصمه عن رهان الدخول. وتساوي الرقائق تعادل يُعاد." },
 ];
 
 const join = (cues: CaptionCue[]) => cues.map((c) => c.text).join(" ");
@@ -56,7 +56,7 @@ export const THE_BRIM: BrimDef = {
   translations: MATCH_TRANSLATIONS["the-brim"],
   explainer: {
     video: "brim",
-    durationSeconds: 52,
+    durationSeconds: 64,
     script: { en: join(EN), ar: join(AR) },
     captions: { en: EN, ar: AR },
   },
@@ -65,25 +65,25 @@ export const THE_BRIM: BrimDef = {
 };
 
 const TABLE_EN: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 8, text: "Thirty-five cards: one 7, two 6s, three 5s, four 4s, five 3s, six 2s, seven 1s, and seven minus ones." },
-  { startSeconds: 8, endSeconds: 14, text: "Each Deal draws a brim, from 5 to 12. Fill your goblet as close to it as you can without spilling over." },
-  { startSeconds: 14, endSeconds: 22, text: "Three to six guests each ante one Chip and get three cards face down. In the Pick, turn one of yours face up; the Picks are shown together." },
-  { startSeconds: 22, endSeconds: 30, text: "Then bet in seat order, with no checking. The cap is the smallest stack, with up to four raises. If all but one fold, that guest takes the Pot." },
-  { startSeconds: 30, endSeconds: 38, text: "Then come Refills: each guest still in pours another card face up, or settles. Choices are shown together, and settling is final." },
-  { startSeconds: 38, endSeconds: 42, text: "A second betting round follows, with a minimum bet of two." },
-  { startSeconds: 42, endSeconds: 50, text: "At the showdown every card turns up. A spilled goblet loses. Closest wins, then more cards, then the Pot splits, odd Chips in seat order." },
-  { startSeconds: 50, endSeconds: 58, text: "Can't pay the ante and you are out, for good. After eight Deals Chips rank the table, then out guests, last out highest, then leavers." },
+  { startSeconds: 0, endSeconds: 9.4, text: "Thirty-five cards: one 7, two 6s, three 5s, four 4s, five 3s, six 2s, seven 1s, and seven minus ones." },
+  { startSeconds: 9.4, endSeconds: 15.7, text: "Each Deal draws a brim, from 5 to 12. Fill your goblet as close to it as you can without spilling over." },
+  { startSeconds: 15.7, endSeconds: 23.8, text: "Three to six guests each ante one Chip and get three cards face down. In the Pick, turn one of yours face up; the Picks are shown together." },
+  { startSeconds: 23.8, endSeconds: 33, text: "Then bet in seat order, with no checking. The cap is the smallest stack, with up to four raises. If all but one fold, that guest takes the Pot." },
+  { startSeconds: 33, endSeconds: 41.7, text: "Then come Refills: each guest still in pours another card face up, or settles. Choices are shown together, and settling is final." },
+  { startSeconds: 41.7, endSeconds: 45.3, text: "A second betting round follows, with a minimum bet of two." },
+  { startSeconds: 45.3, endSeconds: 55.4, text: "At the showdown every card turns up. A spilled goblet loses. Closest wins, then more cards, then the Pot splits, odd Chips in seat order." },
+  { startSeconds: 55.4, endSeconds: 71, text: "Can't pay the ante and you are out, for good. After eight Deals Chips rank the table, then out guests, last out highest, then leavers." },
 ];
 
 const TABLE_AR: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 8, text: AR[0]!.text },
-  { startSeconds: 8, endSeconds: 14, text: AR[1]!.text },
-  { startSeconds: 14, endSeconds: 22, text: "يدفع كل ضيف، من ثلاثة إلى ستة، رهان دخول برقاقة واحدة، ويأخذ ثلاث أوراق مكتومة. في الاختيار تكشف إحداها، وتُكشف الاختيارات معًا." },
-  { startSeconds: 22, endSeconds: 30, text: "ثم الرهان بترتيب المقاعد وبلا تمرير، والسقف هو الرصيد الأصغر، وبأربع رفعات على الأكثر. وإذا طوى الجميع إلا ضيفًا واحدًا أخذ الكومة." },
-  { startSeconds: 30, endSeconds: 38, text: AR[4]!.text },
-  { startSeconds: 38, endSeconds: 42, text: AR[5]!.text },
-  { startSeconds: 42, endSeconds: 50, text: "في المواجهة تُكشف كل الأوراق. الكأس الذي فاض يخسر. ويفوز الأقرب إلى الحافّة، ثم الأكثر أوراقًا، وإلا قُسّمت الكومة، والرقاقة الفردية بترتيب المقاعد." },
-  { startSeconds: 50, endSeconds: 58, text: "من عجز عن رهان الدخول خرج بلا عودة. وبعد 8 توزيعات تحدد الرقائق ترتيب الطاولة، ثم الخارجون وأعلاهم آخرهم خروجًا، ثم المغادرون." },
+  { startSeconds: 0, endSeconds: 9.4, text: AR[0]!.text },
+  { startSeconds: 9.4, endSeconds: 15.7, text: AR[1]!.text },
+  { startSeconds: 15.7, endSeconds: 23.8, text: "يدفع كل ضيف، من ثلاثة إلى ستة، رهان دخول برقاقة واحدة، ويأخذ ثلاث أوراق مكتومة. في الاختيار تكشف إحداها، وتُكشف الاختيارات معًا." },
+  { startSeconds: 23.8, endSeconds: 33, text: "ثم الرهان بترتيب المقاعد وبلا تمرير، والسقف هو الرصيد الأصغر، وبأربع رفعات على الأكثر. وإذا طوى الجميع إلا ضيفًا واحدًا أخذ الكومة." },
+  { startSeconds: 33, endSeconds: 41.7, text: AR[4]!.text },
+  { startSeconds: 41.7, endSeconds: 45.3, text: AR[5]!.text },
+  { startSeconds: 45.3, endSeconds: 55.4, text: "في المواجهة تُكشف كل الأوراق. الكأس الذي فاض يخسر. ويفوز الأقرب إلى الحافّة، ثم الأكثر أوراقًا، وإلا قُسّمت الكومة، والرقاقة الفردية بترتيب المقاعد." },
+  { startSeconds: 55.4, endSeconds: 71, text: "من عجز عن رهان الدخول خرج بلا عودة. وبعد 8 توزيعات تحدد الرقائق ترتيب الطاولة، ثم الخارجون وأعلاهم آخرهم خروجًا، ثم المغادرون." },
 ];
 
 /** The Brimming Table: three to six guests fill goblets round one table for eight Deals; a guest who can't pay the ante goes out, and the Chips rank the table. Like The Brim, its Explainer has no worked example. */
@@ -116,7 +116,7 @@ export const THE_BRIMMING_TABLE: BrimDef = {
   translations: MATCH_TRANSLATIONS["the-brimming-table"],
   explainer: {
     video: "brimming-table",
-    durationSeconds: 58,
+    durationSeconds: 71,
     script: { en: join(TABLE_EN), ar: join(TABLE_AR) },
     captions: { en: TABLE_EN, ar: TABLE_AR },
   },

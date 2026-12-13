@@ -3,25 +3,25 @@ import { FOLLIES_SETTINGS, FOLLY_SETTINGS } from "../engine/folly/boards";
 import { MATCH_TRANSLATIONS } from "./translations";
 
 const EN: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 6, text: "Sixteen blocks stand on four Plinths: Capstones numbered two to seven, and Bricks marked plus, minus, or times." },
-  { startSeconds: 6, endSeconds: 11, text: "Read a tower from the top down, multiplying before adding or subtracting." },
-  { startSeconds: 11, endSeconds: 16, text: "A valid tower is one whole stack: a Capstone on top, only Bricks below, matching the Commission's height and number." },
-  { startSeconds: 16, endSeconds: 22, text: "A move lifts top blocks onto another Plinth, or flips top blocks in place." },
-  { startSeconds: 22, endSeconds: 29, text: "For each Commission, pledge one to nine moves. The first Pledge starts the thirty-second Undercut, where only a strictly lower Pledge counts." },
-  { startSeconds: 29, endSeconds: 39, text: "Suppose the Commission is twenty-five, four high. One stack tops times three, plus seven; another holds two, plus two. One guest pledges three; the other undercuts with two." },
-  { startSeconds: 39, endSeconds: 49, text: "The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three to make twenty-five." },
-  { startSeconds: 49, endSeconds: 58, text: "Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to three Laurels wins, or most after eight builds; ties replay." },
+  { startSeconds: 0, endSeconds: 7.7, text: "Sixteen blocks stand on four Plinths: Capstones numbered two to seven, and Bricks marked plus, minus, or times." },
+  { startSeconds: 7.7, endSeconds: 12.7, text: "Read a tower from the top down, multiplying before adding or subtracting." },
+  { startSeconds: 12.7, endSeconds: 20.2, text: "A valid tower is one whole stack: a Capstone on top, only Bricks below, matching the Commission's height and number." },
+  { startSeconds: 20.2, endSeconds: 25.1, text: "A move lifts top blocks onto another Plinth, or flips top blocks in place." },
+  { startSeconds: 25.1, endSeconds: 34.1, text: "For each Commission, pledge one to nine moves. The first Pledge starts the thirty-second Undercut, where only a strictly lower Pledge counts." },
+  { startSeconds: 34.1, endSeconds: 47.5, text: "Suppose the Commission is twenty-five, four high. One stack tops times three, plus seven; another holds two, plus two. One guest pledges three; the other undercuts with two." },
+  { startSeconds: 47.5, endSeconds: 58.6, text: "The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three to make twenty-five." },
+  { startSeconds: 58.6, endSeconds: 71, text: "Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to three Laurels wins, or most after eight builds; ties replay." },
 ];
 
 const AR: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 6, text: "تقف 16 كتلة على 4 قواعد: أحجار الذروة بأرقام من 2 إلى 7، وطوب بإشارات الجمع والطرح والضرب." },
-  { startSeconds: 6, endSeconds: 11, text: "اقرأ البرج من الأعلى إلى الأسفل، مع تقديم الضرب قبل الجمع والطرح." },
-  { startSeconds: 11, endSeconds: 16, text: "البرج الصحيح عمود كامل: حجر الذروة في أعلاه، والطوب تحته، ويطابق ارتفاع التكليف وعدده." },
-  { startSeconds: 16, endSeconds: 22, text: "النقلة ترفع أعلى الكتل إلى قاعدة أخرى، أو تقلبها في مكانها." },
-  { startSeconds: 22, endSeconds: 29, text: "في كل تكليف تعهّدْ من 1 إلى 9 نقلات. التعهّد الأول يفتح المناقصة لمدّة 30 ثانية، ولا يُقبل فيها إلا تعهّد أقلّ." },
-  { startSeconds: 29, endSeconds: 39, text: "لنفترض أن التكليف هو 25 بارتفاع 4. عمود في أعلاه ⁦×3⁩ ثم ⁦+7⁩، وآخر فيه ⁦2⁩ ثم ⁦+2⁩. يتعهّد ضيف بـ 3، ويدخل الآخر المناقصة بـ 2." },
-  { startSeconds: 39, endSeconds: 49, text: "أقلّ تعهّد يصبح البنّاء ويبني أمام الجميع: ارفع ⁦×3 +7⁩ فوق ⁦2 +2⁩، ثم اقلب أعلى ثلاث كتل ليقوم البرج ⁦2 +7 ×3 +2 = 25⁩." },
-  { startSeconds: 49, endSeconds: 58, text: "البرج القائم يمنح ورقة غار واحدة، أو ورقتين من المناقصة، والإخفاق يخسرهما. الأول إلى 3 من أوراق الغار يفوز، أو الأكثر بعد 8 تكليفات، وتُكشف طريقة الدار في الختام." },
+  { startSeconds: 0, endSeconds: 7.7, text: "تقف 16 كتلة على 4 قواعد: أحجار الذروة بأرقام من 2 إلى 7، وطوب بإشارات الجمع والطرح والضرب." },
+  { startSeconds: 7.7, endSeconds: 12.7, text: "اقرأ البرج من الأعلى إلى الأسفل، مع تقديم الضرب قبل الجمع والطرح." },
+  { startSeconds: 12.7, endSeconds: 20.2, text: "البرج الصحيح عمود كامل: حجر الذروة في أعلاه، والطوب تحته، ويطابق ارتفاع التكليف وعدده." },
+  { startSeconds: 20.2, endSeconds: 25.1, text: "النقلة ترفع أعلى الكتل إلى قاعدة أخرى، أو تقلبها في مكانها." },
+  { startSeconds: 25.1, endSeconds: 34.1, text: "في كل تكليف تعهّدْ من 1 إلى 9 نقلات. التعهّد الأول يفتح المناقصة لمدّة 30 ثانية، ولا يُقبل فيها إلا تعهّد أقلّ." },
+  { startSeconds: 34.1, endSeconds: 47.5, text: "لنفترض أن التكليف هو 25 بارتفاع 4. عمود في أعلاه ⁦×3⁩ ثم ⁦+7⁩، وآخر فيه ⁦2⁩ ثم ⁦+2⁩. يتعهّد ضيف بـ 3، ويدخل الآخر المناقصة بـ 2." },
+  { startSeconds: 47.5, endSeconds: 58.6, text: "أقلّ تعهّد يصبح البنّاء ويبني أمام الجميع: ارفع ⁦×3 +7⁩ فوق ⁦2 +2⁩، ثم اقلب أعلى ثلاث كتل ليقوم البرج ⁦2 +7 ×3 +2 = 25⁩." },
+  { startSeconds: 58.6, endSeconds: 71, text: "البرج القائم يمنح ورقة غار واحدة، أو ورقتين من المناقصة، والإخفاق يخسرهما. الأول إلى 3 من أوراق الغار يفوز، أو الأكثر بعد 8 تكليفات، وتُكشف طريقة الدار في الختام." },
 ];
 
 const join = (cues: CaptionCue[]) => cues.map((c) => c.text).join(" ");
@@ -56,7 +56,7 @@ export const THE_FOLLY: FollyDef = {
   translations: MATCH_TRANSLATIONS["the-folly"],
   explainer: {
     video: "folly",
-    durationSeconds: 58,
+    durationSeconds: 71,
     script: { en: join(EN), ar: join(AR) },
     captions: { en: EN, ar: AR },
   },
@@ -65,25 +65,25 @@ export const THE_FOLLY: FollyDef = {
 };
 
 const FOLLIES_EN: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 6, text: EN[0]!.text },
-  { startSeconds: 6, endSeconds: 11, text: EN[1]!.text },
-  { startSeconds: 11, endSeconds: 16, text: EN[2]!.text },
-  { startSeconds: 16, endSeconds: 22, text: EN[3]!.text },
-  { startSeconds: 22, endSeconds: 30, text: "Three to six guests round one table pledge one to nine moves. The first Pledge starts the thirty-second Undercut, ending once everyone here has pledged or lowest is one." },
-  { startSeconds: 30, endSeconds: 40, text: "Suppose the Commission is twenty-five, four high. One guest pledges four; another undercuts with three, and a third with two. The fourth lets it stand." },
-  { startSeconds: 40, endSeconds: 50, text: "The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three. An absent Mason gets a five-second Grace." },
-  { startSeconds: 50, endSeconds: 60, text: "Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to five Laurels wins, or ten builds end it, ranked by Laurels then towers stood." },
+  { startSeconds: 0, endSeconds: 7.8, text: EN[0]!.text },
+  { startSeconds: 7.8, endSeconds: 12.9, text: EN[1]!.text },
+  { startSeconds: 12.9, endSeconds: 20.5, text: EN[2]!.text },
+  { startSeconds: 20.5, endSeconds: 25.4, text: EN[3]!.text },
+  { startSeconds: 25.4, endSeconds: 36.4, text: "Three to six guests round one table pledge one to nine moves. The first Pledge starts the thirty-second Undercut, ending once everyone here has pledged or lowest is one." },
+  { startSeconds: 36.4, endSeconds: 46.7, text: "Suppose the Commission is twenty-five, four high. One guest pledges four; another undercuts with three, and a third with two. The fourth lets it stand." },
+  { startSeconds: 46.7, endSeconds: 60.9, text: "The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three. An absent Mason gets a five-second Grace." },
+  { startSeconds: 60.9, endSeconds: 74, text: "Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to five Laurels wins, or ten builds end it, ranked by Laurels then towers stood." },
 ];
 
 const FOLLIES_AR: CaptionCue[] = [
-  { startSeconds: 0, endSeconds: 6, text: AR[0]!.text },
-  { startSeconds: 6, endSeconds: 11, text: AR[1]!.text },
-  { startSeconds: 11, endSeconds: 16, text: AR[2]!.text },
-  { startSeconds: 16, endSeconds: 22, text: AR[3]!.text },
-  { startSeconds: 22, endSeconds: 30, text: "من 3 إلى 6 ضيوف حول طاولة واحدة يتعهّدون من 1 إلى 9 نقلات. التعهّد الأول يفتح المناقصة لمدّة 30 ثانية، وتنتهي حين يتعهّد كل الحاضرين أو يبلغ أقلّ تعهّد 1." },
-  { startSeconds: 30, endSeconds: 40, text: "لنفترض أن التكليف هو 25 بارتفاع 4. يتعهّد ضيف بـ 4، ويناقصه ثانٍ بـ 3، وثالث بـ 2، ويتركه الرابع." },
-  { startSeconds: 40, endSeconds: 50, text: "أقلّ تعهّد يصبح البنّاء ويبني أمام الجميع: ارفع ⁦×3 +7⁩ فوق ⁦2 +2⁩، ثم اقلب أعلى ثلاث كتل. والبنّاء الغائب ينال مهلة 5 ثوانٍ." },
-  { startSeconds: 50, endSeconds: 60, text: "البرج القائم يمنح ورقة غار، أو ورقتين من المناقصة، والإخفاق يخسرهما. الأول إلى 5 من أوراق الغار يفوز، أو تنتهي بعد 10 أبراج، والترتيب بأوراق الغار ثم الأبراج القائمة، وتُكشف طريقة الدار في الختام." },
+  { startSeconds: 0, endSeconds: 7.8, text: AR[0]!.text },
+  { startSeconds: 7.8, endSeconds: 12.9, text: AR[1]!.text },
+  { startSeconds: 12.9, endSeconds: 20.5, text: AR[2]!.text },
+  { startSeconds: 20.5, endSeconds: 25.4, text: AR[3]!.text },
+  { startSeconds: 25.4, endSeconds: 36.4, text: "من 3 إلى 6 ضيوف حول طاولة واحدة يتعهّدون من 1 إلى 9 نقلات. التعهّد الأول يفتح المناقصة لمدّة 30 ثانية، وتنتهي حين يتعهّد كل الحاضرين أو يبلغ أقلّ تعهّد 1." },
+  { startSeconds: 36.4, endSeconds: 46.7, text: "لنفترض أن التكليف هو 25 بارتفاع 4. يتعهّد ضيف بـ 4، ويناقصه ثانٍ بـ 3، وثالث بـ 2، ويتركه الرابع." },
+  { startSeconds: 46.7, endSeconds: 60.9, text: "أقلّ تعهّد يصبح البنّاء ويبني أمام الجميع: ارفع ⁦×3 +7⁩ فوق ⁦2 +2⁩، ثم اقلب أعلى ثلاث كتل. والبنّاء الغائب ينال مهلة 5 ثوانٍ." },
+  { startSeconds: 60.9, endSeconds: 74, text: "البرج القائم يمنح ورقة غار، أو ورقتين من المناقصة، والإخفاق يخسرهما. الأول إلى 5 من أوراق الغار يفوز، أو تنتهي بعد 10 أبراج، والترتيب بأوراق الغار ثم الأبراج القائمة، وتُكشف طريقة الدار في الختام." },
 ];
 
 /** The Follies: three to six guests round one table pledge how few moves they need to build the Commission's tower, and the lowest Pledge builds it live. */
@@ -118,7 +118,7 @@ export const THE_FOLLIES: FollyDef = {
   translations: MATCH_TRANSLATIONS["the-follies"],
   explainer: {
     video: "follies",
-    durationSeconds: 60,
+    durationSeconds: 74,
     script: { en: join(FOLLIES_EN), ar: join(FOLLIES_AR) },
     captions: { en: FOLLIES_EN, ar: FOLLIES_AR },
   },

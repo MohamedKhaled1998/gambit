@@ -1,0 +1,18 @@
+{
+  "id": "en/brimming-table",
+  "script": "Thirty-five cards: one 7, two 6s, three 5s, four 4s, five 3s, six 2s, seven 1s, and seven minus ones. Each Deal draws a brim, from 5 to 12. Fill your goblet as close to it as you can without spilling over. Three to six guests each ante one Chip and get three cards face down. In the Pick, turn one of yours face up; the Picks are shown together. Then bet in seat order, with no checking. The cap is the smallest stack, with up to four raises. If all but one fold, that guest takes the Pot. Then come Refills: each guest still in pours another card face up, or settles. Choices are shown together, and settling is final. A second betting round follows, with a minimum bet of two. At the showdown every card turns up. A spilled goblet loses. Closest wins, then more cards, then the Pot splits, odd Chips in seat order. Can't pay the ante and you are out, for good. After eight Deals Chips rank the table, then out guests, last out highest, then leavers.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "290988d4"
+}

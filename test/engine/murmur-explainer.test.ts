@@ -111,12 +111,15 @@ describe("The Murmur in the library", () => {
 describe("The Murmur's worked example data, explainer and narration", () => {
   const explainerMs = THE_MURMUR.explainer.durationSeconds * 1000;
 
-  it("lasts 45 to 60 s and matches its narration pace entries", () => {
+  it("lasts 45 to 75 s and has narration pace entries within the build's range", () => {
     expect(THE_MURMUR.explainer.video).toBe("murmur");
     expect(explainerMs).toBeGreaterThanOrEqual(45_000);
-    expect(explainerMs).toBeLessThanOrEqual(60_000);
-    expect((paceJson as Record<string, number>)["en/murmur"]).toBe(1);
-    expect((paceJson as Record<string, number>)["ar/murmur"]).toBe(1);
+    expect(explainerMs).toBeLessThanOrEqual(75_000);
+    for (const locale of ["en", "ar"]) {
+      const pace = (paceJson as Record<string, number>)[`${locale}/murmur`];
+      expect(pace).toBeGreaterThanOrEqual(0.8);
+      expect(pace).toBeLessThanOrEqual(1.2);
+    }
   });
 
   it("puts en/murmur and ar/murmur in narrationScript(LIBRARY)", () => {

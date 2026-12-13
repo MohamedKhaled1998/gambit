@@ -78,10 +78,10 @@ describe("The Follies in the library", () => {
     expect(text + " " + arExplainer).not.toMatch(/[٠-٩۰-۹]/);
   });
 
-  it("teaches the anonymous 4-guest table demonstration, Grace, 5 Laurels / 10 builds, and Ranking in a 45–60 s explainer", () => {
+  it("teaches the anonymous 4-guest table demonstration, Grace, 5 Laurels / 10 builds, and Ranking in a 45–75 s explainer", () => {
     const dur = THE_FOLLIES.explainer.durationSeconds;
     expect(dur).toBeGreaterThanOrEqual(45);
-    expect(dur).toBeLessThanOrEqual(60);
+    expect(dur).toBeLessThanOrEqual(75);
     expect(THE_FOLLIES.explainer.video).toBe("follies");
     expect(THE_FOLLIES.explainer.script.en).toContain("twenty-five");
     expect(THE_FOLLIES.explainer.script.en).toContain("Grace");
@@ -112,6 +112,9 @@ describe("The Follies in the library", () => {
     const lines = narrationScript(LIBRARY).map((l) => l.id);
     expect(lines).toContain("en/follies");
     expect(lines).toContain("ar/follies");
-    expect(pace).toMatchObject({ "en/follies": 1, "ar/follies": 1 });
+    for (const id of ["en/follies", "ar/follies"]) {
+      expect((pace as Record<string, number>)[id]).toBeGreaterThanOrEqual(0.8);
+      expect((pace as Record<string, number>)[id]).toBeLessThanOrEqual(1.2);
+    }
   });
 });

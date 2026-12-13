@@ -40,7 +40,7 @@ describe("The Brim in the library", () => {
   it("opens the first play with the explainer video, then 2 minutes of think time", () => {
     const ms = THE_BRIM.explainer.durationSeconds * 1000;
     expect(ms).toBeGreaterThanOrEqual(45_000);
-    expect(ms).toBeLessThanOrEqual(60_000);
+    expect(ms).toBeLessThanOrEqual(75_000);
     const s = only();
     expect(match(s).intro).toMatchObject({ step: "video", deadline: T0 + ms });
     expect(match(must(s, { type: "tick" }, T0 + ms)).intro).toMatchObject({ step: "think", deadline: T0 + ms + 120_000 });

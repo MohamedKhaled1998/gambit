@@ -1,0 +1,18 @@
+{
+  "id": "en/follies",
+  "script": "Sixteen blocks stand on four Plinths: Capstones numbered two to seven, and Bricks marked plus, minus, or times. Read a tower from the top down, multiplying before adding or subtracting. A valid tower is one whole stack: a Capstone on top, only Bricks below, matching the Commission's height and number. A move lifts top blocks onto another Plinth, or flips top blocks in place. Three to six guests round one table pledge one to nine moves. The first Pledge starts the thirty-second Undercut, ending once everyone here has pledged or lowest is one. Suppose the Commission is twenty-five, four high. One guest pledges four; another undercuts with three, and a third with two. The fourth lets it stand. The lowest Pledge is the Mason, building live with Undo and Submit tower: lift times three, plus seven onto two, plus two, then flip the top three. An absent Mason gets a five-second Grace. Stand the tower for one Laurel, or two from the Undercut; fall short and lose them. First to five Laurels wins, or ten builds end it, ranked by Laurels then towers stood.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "940102f5"
+}

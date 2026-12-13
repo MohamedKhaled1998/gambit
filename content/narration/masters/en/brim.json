@@ -1,0 +1,18 @@
+{
+  "id": "en/brim",
+  "script": "Thirty-five cards: one 7, two 6s, three 5s, four 4s, five 3s, six 2s, seven 1s, and seven minus ones. Each Deal draws a brim, from 5 to 12. Fill your goblet as close to it as you can without spilling over. Both ante one Chip and get three cards face down. In the Pick, turn one of yours face up; the Picks are shown together. Then bet, with no checking, capped at the smaller stack, and up to four raises. A fold hands your rival the Pot at once. Then come Refills: each guest still in pours another card face up, or settles. Choices are shown together, and settling is final. A second betting round follows, with a minimum bet of two. At the showdown every card turns up, the face-down ones too. A goblet over the brim spills and loses. Closest wins, then more cards, then the Pot splits. Hold more Chips after seven Deals to win, or leave your rival unable to ante. Equal Chips tie and are replayed.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "3e0f29c5"
+}

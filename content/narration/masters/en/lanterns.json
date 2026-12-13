@@ -1,0 +1,18 @@
+{
+  "id": "en/lanterns",
+  "script": "Each guest hangs seven Lanterns on a Garland. A Lantern's place sets its glow: dim at the ends, brightest in the middle, marked by one to four rays. Hide a Fortune from zero to nine in each Lantern. Fortunes never go down, none appears more than twice, and they add up to thirty or less. This Garland is fine; this one goes down, so it isn't. Each Showing, the leader shows one Lantern. The rival sees only its glow, never its place or its Fortune, then answers with one of their own. Both Fortunes are revealed together. The higher Fortune wins the Showing; equal Fortunes are Even. The winner leads the next Showing, and an Even passes the lead. Leading is the harder seat: your rival answers knowing your glow. Most Showings won after seven wins. The match ends early once a lead can't be caught, and a tie is played again.",
+  "locale": "en",
+  "model": "eleven_multilingual_v2",
+  "voice": "yxZuzyJawMRIjA3cs4TF",
+  "voiceId": "yxZuzyJawMRIjA3cs4TF",
+  "settings": {
+    "stability": 0.7,
+    "similarityBoost": 0.8,
+    "style": 0,
+    "speakerBoost": true,
+    "seed": 20261210,
+    "format": "wav_24000",
+    "provider": "ElevenLabs"
+  },
+  "scriptHash": "9eef5bf4"
+}

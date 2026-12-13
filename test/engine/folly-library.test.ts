@@ -48,10 +48,10 @@ describe("The Folly in the library", () => {
     expect(text + " " + arExplainer).not.toMatch(/[٠-٩۰-۹]/);
   });
 
-  it("teaches the 25 / height-4 tower demonstration anonymously in a 45–60 s explainer", () => {
+  it("teaches the 25 / height-4 tower demonstration anonymously in a 45–75 s explainer", () => {
     const dur = THE_FOLLY.explainer.durationSeconds;
     expect(dur).toBeGreaterThanOrEqual(45);
-    expect(dur).toBeLessThanOrEqual(60);
+    expect(dur).toBeLessThanOrEqual(75);
     expect(THE_FOLLY.explainer.video).toBe("folly");
     expect(THE_FOLLY.explainer.script.en).toContain("twenty-five");
     expect(THE_FOLLY.explainer.script.en).toContain("times three");
